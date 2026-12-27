@@ -189,13 +189,13 @@ async function tmdb(path,p,K){
 const why=e=>e.message==='cle'?'La clé TMDB est refusée. Vérifie-la dans Mon compte.':e.message==='reseau'?'Pas de connexion à TMDB. Vérifie ton accès à internet.':"TMDB n'a pas répondu correctement. Réessaie dans un instant.";
 const date=d=>/^\d{4}-\d\d-\d\d$/.test(d||'')?d:null,path=p=>/^\/[\w.-]+$/.test(p||'')?p:'';
 const lieux=d=>{const p=d['watch/providers']?.results?.FR||{};return {on:[...(p.flatrate||[]),...(p.free||[]),...(p.ads||[])].map(x=>String(x.provider_name)).slice(0,8),loc:!!(p.rent?.length||p.buy?.length)}};
+const video=d=>(d.videos?.results||[]).filter(v=>v.site==='YouTube'&&/^[\w-]{5,20}$/.test(v.key)).sort((a,b)=>(b.type==='Trailer')-(a.type==='Trailer')||(b.iso_639_1==='fr')-(a.iso_639_1==='fr'))[0]?.key||'';
 async function fiche(type,id){
   id=+id;if(!(id>0))throw Error('tmdb');
   const film=type==='movie',ex={append_to_response:'videos,watch/providers'+(film?',release_dates':''),include_video_language:'fr,en'};
   const d=await api((film?'movie/':'tv/')+id,ex);
   let syn=d.overview;if(!syn)syn=(await api((film?'movie/':'tv/')+id,{language:'en-US'}).catch(()=>({}))).overview||'';
-  const vid=(d.videos?.results||[]).filter(v=>v.site==='YouTube'&&/^[\w-]{5,20}$/.test(v.key)).sort((a,b)=>(b.type==='Trailer')-(a.type==='Trailer')||(b.iso_639_1==='fr')-(a.iso_639_1==='fr'))[0];
-  const o={tid:type+id,film,title:d.title||d.name||'Sans titre',genre:(d.genres||[]).slice(0,2).map(g=>g.name).join(', '),syn,img:path(d.poster_path),bd:path(d.backdrop_path),vid:vid?.key||'',
+  const o={tid:type+id,film,title:d.title||d.name||'Sans titre',genre:(d.genres||[]).slice(0,2).map(g=>g.name).join(', '),syn,img:path(d.poster_path),bd:path(d.backdrop_path),vid:video(d),
     ...lieux(d),v:+d.vote_average||0,nv:+d.vote_count||0,upd:Date.now()};
   if(film){const fr=d.release_dates?.results?.find(x=>x.iso_3166_1==='FR')?.release_dates?.filter(x=>x.type===3||x.type===2).map(x=>x.release_date.slice(0,10)).sort()[0];
     o.date=date(fr)||date(d.release_date);o.year=(date(d.release_date)||'').slice(0,4);o.run=d.runtime||0;o.net='';o.ended=d.status==='Released';return o}
@@ -323,7 +323,9 @@ function render(){
   document.querySelectorAll('main [data-s]').forEach(r=>pos[r.dataset.s]=r.scrollLeft);
   const ok=pret(),home=!recup&&ok&&tab==='accueil';$('ttl').textContent=ok&&!recup?TI[tab==='compte'&&sous||tab]:'Tv-Geek';$('ret').hidden=!(ok&&tab==='compte'&&sous);$('plus').hidden=!ok||!!recup||tab==='compte';$('gear').hidden=!ok;$('gear').className=tab==='compte'?'on':'';$('hd').className=home?'home':'';document.querySelector('nav').hidden=!ok;
   document.querySelectorAll('nav button').forEach(b=>{const o=b.dataset.tab===tab;b.className=o?'on':'';o?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
+  const av=document.activeElement,ds=$('main').contains(av)&&av.dataset.a?{...av.dataset}:null;
   $('main').innerHTML=V[recup?'recup':ok?tab:'cle']();
+  if(ds)[...$('main').querySelectorAll('[data-a]')].find(e=>['a','id','v','t'].every(c=>e.dataset[c]===ds[c]))?.focus({preventScroll:true});
   document.querySelectorAll('main [data-s]').forEach(r=>{if(pos[r.dataset.s])r.scrollLeft=pos[r.dataset.s]});
   for(const [i,v] of keep)if(v&&$(i))$(i).value=v;
   if(champs.includes(f)&&$(f)){$(f).focus();if(f==='q')$(f).setSelectionRange(q.length,q.length)}
@@ -357,7 +359,7 @@ function detail(){
   ${s.film?`<button class="btn large ${v.length?'alt':''}" data-a="ep" data-n="1" data-e="1">${v.length?'':CK}${v.length?'Marquer comme pas vu':"J'ai vu ce film"}</button>`:nx?`<button class="btn large" data-a="ep" data-n="${nx[0]}" data-e="${nx[1]}">${CK}J'ai vu ${multi?code(...nx):"l'épisode "+nx[1]}</button>`:s.attente?'':`<div class="etat">${CK}${s.ended?'Série terminée':'Tu es à jour'}</div>`}
   ${!s.film&&!v.length&&nx?`<label for="pos">Où en es-tu ?<select id="pos"><option value="">Pas commencée</option><option value="all">J'ai tout vu</option>${l.map(([n,e])=>`<option value="${n}x${e}">Vu jusqu'à ${code(n,e)}</option>`).join('')}</select></label>`:''}
   ${syn(s)}
-  <div class="acts">${s.vid?`<a class="btn alt" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${esc(s.vid)}">Bande-annonce</a>`:''}<button class="btn alt" data-a="stop">${s.stop?'Reprendre':'Mettre de côté'}</button></div>
+  <div class="acts">${annonce(cur,s)}<button class="btn alt" data-a="stop">${s.stop?'Reprendre':'Mettre de côté'}</button></div>
   ${S?`<div><div class="rail chips sais">${s.seasons.map(x=>`<button class="chip ${x.n===sais?'on':''}" data-a="sais" data-n="${x.n}" aria-pressed="${x.n===sais}">Saison ${x.n}</button>`).join('')}</div>
     <div class="tt" style="margin:0"><span class="dim" style="flex:1">${c} vu${c>1?'s':''} sur ${S.e.length}${l.length?`, ${dur(sum(s,l))} à rattraper en tout`:''}</span><button class="lien" data-a="season" data-n="${sais}">${c&&c>=S.e.filter(e=>aired(s,sais,e)).length?'Tout décocher':'Tout cocher'}</button></div>
     ${S.e.map(e=>{const [t,dt,r]=info(s,sais,e),on=seen(s,sais,e),a=aired(s,sais,e);return `<div class="ep"><span>${e}</span><div><b>${esc(t)||'Épisode '+e}</b><span class="dim">${[a?dt?court(dt):'':dt?'Sort le '+court(dt):'Pas encore daté',r?mn(r):''].filter(Boolean).join(', ')}</span></div>${a||on?`<button class="ck ${on?'on':'fut'}" data-a="ep" data-n="${sais}" data-e="${e}" aria-pressed="${on}" aria-label="Épisode ${e} vu">${CK}</button>`:''}</div>`}).join('')}</div>`:''}
@@ -366,7 +368,7 @@ function detail(){
   <div class="acts"><button class="btn alt" data-a="upd">Actualiser la fiche</button><button class="${confirmDel?'btn':'btn alt'}" data-a="del">${confirmDel?'Confirmer la suppression':'Supprimer de ma liste'}</button></div>${confirmDel?'<p class="dim">Les épisodes cochés seront effacés aussi.</p>':''}</div>`;
   if(to)d.append(TO);remet(d,cur,rails);d.scrollTop=y;const r=d.querySelector('.sais');if(r){r.scrollLeft=rx;if(!rx)r.querySelector('.on')?.scrollIntoView({block:'nearest',inline:'center'});d.scrollTop=y}}
 function apercu(){const x=pv,d=$('dlg'),to=TO.parentNode===d,y=d.scrollTop,rails=glisse(d);
-  d.innerHTML=tete(x,[(x.t==='tv'?'Série':'Film')+(x.y?' de '+x.y:'')])+`<div class="db">${avis(x.t+x.id,x)}${regarder(x.t+x.id,x,!x.on&&!x.echec,x.echec)}<button class="btn large" data-a="sugadd">Ajouter à ma liste</button><div class="acts"><button class="btn alt" data-a="sugvu">Déjà vu</button><button class="btn alt" data-a="sugnon">Pas intéressé</button></div>${syn(x)}${x.par?.length?`<p class="dim">Suggéré parce que tu as vu ${esc(x.par.slice(0,3).join(', '))}.</p>`:''}${sup(x.t+x.id)}</div>`;
+  d.innerHTML=tete(x,[(x.t==='tv'?'Série':'Film')+(x.y?' de '+x.y:'')])+`<div class="db">${avis(x.t+x.id,x)}${regarder(x.t+x.id,x,!x.on&&!x.echec,x.echec)}<button class="btn large" data-a="sugadd">Ajouter à ma liste</button><div class="acts">${annonce(x.t+x.id,x)}<button class="btn alt" data-a="sugvu">Déjà vu</button><button class="btn alt" data-a="sugnon">Pas intéressé</button></div>${syn(x)}${x.par?.length?`<p class="dim">Suggéré parce que tu as vu ${esc(x.par.slice(0,3).join(', '))}.</p>`:''}${sup(x.t+x.id)}</div>`;
   if(to)d.append(TO);remet(d,x.t+x.id,rails);d.scrollTop=y;
 }
 
@@ -376,15 +378,18 @@ const boutiques=d=>{const p=d['watch/providers']?.results?.FR||{},f=l=>{const m=
 async function chargeSup(id){
   if(!ID.test(id)||!pret()||sups.has(id)&&!sups.get(id).echec)return;
   const o={run:true},[t,n]=split(id);sups.set(id,o);
-  try{const d=await api(t+'/'+n,{append_to_response:'credits,recommendations,watch/providers'}),C=d.credits||{},noms=l=>[...new Set((l||[]).map(x=>String(x.name)))].slice(0,3).join(', ');
+  try{const d=await api(t+'/'+n,{append_to_response:'credits,recommendations,watch/providers,videos',include_video_language:'fr,en'}),C=d.credits||{},noms=l=>[...new Set((l||[]).map(x=>String(x.name)))].slice(0,3).join(', ');
     o.par=t==='tv'?noms(d.created_by):noms(C.crew?.filter(x=>x.job==='Director'));
     o.cast=(C.cast||[]).slice(0,15).map(x=>({n:String(x.name||''),r:String(x.character||'').replace(/ ?\((voice|uncredited)\)/g,''),img:path(x.profile_path)})).filter(x=>x.n);
     o.sim=(d.recommendations?.results||[]).map(x=>mini(x,x.media_type||t)).filter(x=>ID.test(x.t+x.id)&&x.img).slice(0,15);
-    Object.assign(o,boutiques(d));o.lieux=lieux(d);o.net=d.networks?.[0]?.name||''}catch{o.echec=true}
+    Object.assign(o,boutiques(d));o.vid=video(d);o.lieux=lieux(d);o.net=d.networks?.[0]?.name||''}catch{o.echec=true}
   o.run=false;if(sups.size>80)sups.delete(sups.keys().next().value);
   if(pv&&vueId()===id)complete(pv);
   if($('dlg').open&&vueId()===id)detail()}
 const complete=x=>{const o=sups.get(x.t+x.id);if(!o||o.run)return;if(o.echec)x.echec=!x.on;else Object.assign(x,o.lieux,{net:o.net,echec:false})};
+/* Sans vidéo connue de TMDB, le bouton ouvre la recherche YouTube. */
+const annonce=(id,s)=>{const o=sups.get(id),v=s.vid||o?.vid,u=v?'watch?v='+encodeURIComponent(v):'results?search_query='+encodeURIComponent([s.title,s.y||s.year,'bande-annonce'].filter(Boolean).join(' '));
+  return !v&&(!o||o.run)?'<button class="btn alt" disabled>Bande-annonce</button>':`<a class="btn alt" target="_blank" rel="noopener" href="https://www.youtube.com/${u}">${v?'Bande-annonce':'Chercher la bande-annonce'}</a>`};
 const vueId=()=>pv?pv.t+pv.id:cur;
 const vod=id=>{const o=sups.get(id),l=(t,L)=>L?.length?`<div><span class="dim">${t} :</span>${L.map(x=>`<b>${x.logo?im(x.logo,'w92'):''}${esc(x.n)}</b>`).join('')}</div>`:'';
   if(!o?.louer?.length&&!o?.acheter?.length)return '';const [t,n]=split(id);
