@@ -45,7 +45,7 @@ header{position:sticky;top:0;z-index:3;background:var(--bg);padding-top:env(safe
 #gear,#plus{width:44px;height:44px;border-radius:50%;background:var(--sf);display:grid;place-items:center;flex:none}
 #gear.on{background:var(--ac);color:var(--dk)}#plus{background:var(--ac);color:var(--dk)}#plus span,#plus .loupe{display:none}
 .home .top h1{flex:none;font-size:23px}
-.home #plus{flex:1;border-radius:10px;background:var(--sf);color:var(--mu);display:flex;align-items:center;gap:9px;padding:0 13px}.home #plus span,.home #plus .loupe{display:block}.home #plus .croix{display:none}
+.home #plus{flex:1;border-radius:10px;background:var(--sf);color:var(--mu);display:flex;align-items:center;gap:9px;padding:0 13px}.home #plus span,.home #plus .loupe{display:block}.home #plus .croix{display:none}.home #plus span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #note{background:var(--sf);padding:12px 0;font-size:15px}
 main{padding-top:8px;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 main section{margin-bottom:30px}
@@ -116,7 +116,7 @@ html{scrollbar-gutter:stable}.chips{flex-wrap:wrap;margin-inline:0;padding-inlin
 body{padding-left:104px}nav{inset:0 auto 0 0;width:104px;border-top:0;border-right:1px solid var(--ln);display:flex;align-items:center}nav div{grid-template-columns:1fr;width:100%;gap:10px}nav button{padding:14px 0}
 .home #plus{max-width:460px;margin-right:auto}main{padding-bottom:60px}.liste{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 40px}.toast{bottom:24px}
 .rail{scrollbar-width:thin;scrollbar-color:#3d5164 transparent;padding-bottom:8px}.rail::-webkit-scrollbar{display:block;height:8px}
-dialog{height:min(100%,920px);margin:auto;border-radius:16px}.db{padding-bottom:40px}}
+dialog{height:min(100%,920px);margin:auto;border-radius:16px}.db{padding-bottom:100px}}
 .ggl{display:grid;gap:14px}.ggl p{text-align:center}
 html:has(dialog[open]){overflow:hidden}
 </style>
@@ -270,7 +270,7 @@ function decouvrir(){
   const ong=`<div class="ong" role="group" aria-label="Type">${[['tout','Tout'],['tv','Séries'],['movie','Films']].map(([v,l])=>`<button data-a="gen" data-v="${v}" class="${v===gen?'on':''}" aria-pressed="${v===gen}">${l}</button>`).join('')}</div>`;
   if(plat){const o=pop[plat+gen];if(!o)populaires();const l=o?.l||[],n=cat?.find(c=>c.id===plat)?.n||'cette plateforme';
     return `<section><div class="tt"><h2>${esc(n)}</h2>${ong}</div>${l.length?`<div class="grid" id="dec">${l.map(carte).join('')}</div>`:`<p class="dim">${o?.err?esc(o.err):o?.fin?'Rien à afficher ici pour le moment.':'Chargement…'}</p>`}${l.length&&!o.fin||o?.err?`<button class="btn alt large plus" data-a="suite">${o.err?'Réessayer':'Voir plus'}</button>`:''}</section>`}
-  const R=reco;if(!R)return `<section><div class="tt"><h2>Pour toi</h2></div><p class="dim">${recoErr?esc(recoErr):'Recherche de suggestions pour toi…'}</p></section>`;
+  const R=reco;if(!R)return `<section><div class="tt"><h2>Pour toi</h2></div><p class="dim">${recoErr?esc(recoErr):'Recherche de suggestions pour toi…'}</p>${recoErr?'<button class="btn alt large plus" data-a="reessayer">Réessayer</button>':''}</section>`;
   if(!R.pour.length)return sec('Pour toi','<p class="dim">Coche des épisodes ou des films vus : cette page te proposera alors des titres proches de tes goûts.</p>');
   const l=R.pour.filter(x=>!shows[x.t+x.id]&&!non.has(x.t+x.id)&&parType(x));
   return `<section><div class="tt"><h2>Pour toi</h2>${ong}</div><div class="grid" id="dec">${l.slice(0,nReco).map(carte).join('')||'<p class="dim" style="grid-column:1/-1">Rien à afficher ici pour le moment.</p>'}</div>${l.length>nReco?'<button class="btn alt large plus" data-a="suite">Voir plus</button>':''}</section>`}
@@ -300,11 +300,11 @@ series(){
 compte(){return sous?V[sous]():monCompte()},
 plats(){catalogue();return `<div class="cpt"><p>Choisis les plateformes que tu as. Elles s'afficheront en haut de l'accueil, sur cet appareil.</p>${cat?.length?`<div class="choix">${cat.map(c=>{const o=plats.includes(c.id);return `<button class="chip ${o?'on':''}" data-a="monplat" data-v="${c.id}" aria-pressed="${o}">${c.logo?im(c.logo,'w92'):''}${esc(c.n)}</button>`}).join('')}</div>`:'<p class="dim">Chargement…</p>'}</div>`},
 stats(){
-  const a=all(),tv=a.filter(s=>!s.film),T=s=>sum(s,vus(s)),m=a.reduce((t,s)=>t+T(s),0),n=tv.reduce((t,s)=>t+vus(s).length,0),l=a.filter(s=>!s.stop).reduce((t,s)=>t+sum(s,miss(s)),0),mo=[];
+  const a=all(),tv=a.filter(s=>!s.film),fv=a.filter(s=>s.film&&seen(s,1,1)).length,T=s=>sum(s,vus(s)),m=a.reduce((t,s)=>t+T(s),0),n=tv.reduce((t,s)=>t+vus(s).length,0),l=a.filter(s=>!s.stop).reduce((t,s)=>t+sum(s,miss(s)),0),mo=[];
   for(let i=5;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);mo.push({k:day(d).slice(0,7),l:d.toLocaleDateString('fr-FR',{month:'long'}),n:0})}
   for(const s of tv)for(const t of Object.values(s.w))if(t){const x=mo.find(x=>x.k===day(new Date(t)).slice(0,7));if(x)x.n++}
   const mx=Math.max(1,...mo.map(x=>x.n)),top=a.filter(T).sort((x,y)=>T(y)-T(x)).slice(0,5),bar=(l,p,v)=>`<div class="h"><span>${esc(l)}</span><span class="bar"><i style="width:${p}%"></i></span><span>${v}</span></div>`;
-  return `<section class="nums"><div><b>${dur(m)}</b>devant l'écran</div><div><b>${n}</b>épisodes vus</div><div><b>${a.filter(s=>s.film&&seen(s,1,1)).length}</b>films vus</div><div><b>${dur(l)}</b>à rattraper</div></section>`
+  return `<section class="nums"><div><b>${dur(m)}</b>devant l'écran</div><div><b>${n}</b>${n>1?'épisodes vus':'épisode vu'}</div><div><b>${fv}</b>${fv>1?'films vus':'film vu'}</div><div><b>${dur(l)}</b>à rattraper</div></section>`
   +sec('Épisodes par mois',mo.map(x=>bar(x.l,x.n/mx*100,x.n)).join('')+'<p class="dim">Seuls les épisodes cochés un par un comptent ici, pas ceux marqués en bloc.</p>')
   +sec('Ce que tu as le plus regardé',top.map(s=>bar(s.title,T(s)/T(top[0])*100,dur(T(s)))).join(''))},
 sauv(){return `<div class="cpt"><p>${compte?'Ta liste est déjà gardée en ligne, sur ton compte. Tu peux aussi en télécharger une copie.':"Ta liste est enregistrée uniquement sur cet appareil. Garde une copie de temps en temps : effacer les données du navigateur l'efface aussi."}</p><div class="acts"><button class="btn" data-a="export">Télécharger une copie</button><button class="btn alt" data-a="file">Restaurer un fichier</button></div><label for="imp">Ou coller une copie<small>Les données copiées depuis l'ancienne version fonctionnent aussi.</small><textarea id="imp" rows="3"></textarea></label><div class="acts"><button class="btn alt" data-a="restore">Restaurer</button></div></div>`},
@@ -390,6 +390,16 @@ async function search(){const t=$('s').value.trim(),n=++seq;$('msg').textContent
   try{const r=await(t?api('search/multi',{query:t}):api('trending/all/week'));if(n!==seq)return;found=(r.results||[]).filter(x=>x.media_type==='tv'||x.media_type==='movie');$('msg').textContent=!t?'Tendances de la semaine':found.length?'':'Aucun résultat. Essaie le titre original.';drawFound()}
   catch(e){if(n===seq){$('msg').textContent=why(e)}}}
 
+/* --- bouton retour du téléphone et du navigateur ---
+   Chaque écran ouvert ajoute une étape à l'historique : p = étape ajoutée par l'appli, d = une fenêtre (fiche ou recherche) est ouverte. */
+/* Après une panne, les suggestions sont redemandées. */
+const relance=()=>{if(recoErr){recoErr='';recoSig=''}};
+function va(t,s=''){relance();const c=t!==tab||s!==sous;tab=t;sous=s;conf='';cmsg='';ordre={};if(c)history.pushState({tab,sous,p:1},'');render();scrollTo(0,0)}
+const ouverte=()=>document.querySelector('dialog[open]');
+function montre(d){if(!d.open)d.showModal();if(!history.state?.d)history.pushState({tab,sous,p:1,d:1},'')}
+addEventListener('popstate',e=>{const s=e.state;if(!s?.tab)return;if(s.d){if(!ouverte())history.back();return}
+  ouverte()?.close();if(s.tab===tab&&s.sous===sous)return;tab=s.tab;sous=s.sous;conf='';cmsg='';ordre={};render()});
+
 /* --- actions --- */
 const back=(id,w,l)=>{if(shows[id]){shows[id].w=w;shows[id].last=l||0;save(id);render()}};
 function tick(id,n,e){
@@ -400,7 +410,7 @@ function tick(id,n,e){
   const L=eps(s),i=L.findIndex(y=>y[0]===n&&y[1]===e),m=L.slice(0,i).filter(y=>!seen(s,...y));
   if(m.length)toast(code(n,e)+' vu.',m.length>1?'Cocher les '+m.length+' précédents':'Cocher le précédent',()=>{const s=shows[id];if(!s)return;for(const y of m)s.w[k(...y)]??=0;save(id);render()});
   else toast(s.title+(s.film?'':' '+code(n,e))+' : vu','Annuler',undo)}
-function open(id){pv=null;cur=id;confirmDel=false;const s=shows[id],nx=next(s);sais=s.film?0:nx?nx[0]:s.seasons.at(-1)?.n||0;chercheNote(id);if(TO.parentNode!==document.body)document.body.append(TO);detail();if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;if(!ou(s).length||Date.now()-(s.upd||0)>216e5)verifie(id)}
+function open(id){pv=null;cur=id;confirmDel=false;const s=shows[id],nx=next(s);sais=s.film?0:nx?nx[0]:s.seasons.at(-1)?.n||0;chercheNote(id);if(TO.parentNode!==document.body)document.body.append(TO);detail();montre($('dlg'));$('dlg').scrollTop=0;if(!ou(s).length||Date.now()-(s.upd||0)>216e5)verifie(id)}
 async function restore(txt){
   let d;try{d=JSON.parse(txt)}catch{}const S=d?.shows;if(!S||typeof S!=='object')return toast('Cette copie ne peut pas être lue');
   let n=0,ko=[];const L=Object.values(S).filter(o=>o&&typeof o.title==='string');
@@ -414,8 +424,8 @@ async function restore(txt){
   catch(e){note(why(e)+' Relance la restauration pour continuer.')}
   if($('imp')&&!ko.length)$('imp').value='';render();toast(n?n+(n>1?' titres restaurés':' titre restauré'):'Aucun nouveau titre à restaurer')}
 const A={
-  add(){$('s').value='';found=[];$('res').innerHTML='';$('addd').showModal();search()},
-  voirsug(b){const x=trouve(b.dataset.t,b.dataset.id);if(!x)return;pv=x;chercheNote(x.t+x.id);apercu();$('dlg').showModal();$('dlg').scrollTop=0},
+  add(){$('s').value='';found=[];$('res').innerHTML='';montre($('addd'));search()},
+  voirsug(b){const x=trouve(b.dataset.t,b.dataset.id);if(!x)return;pv=x;chercheNote(x.t+x.id);apercu();montre($('dlg'));$('dlg').scrollTop=0},
   async sugadd(b){const x=pv;b.disabled=true;try{const i=await add(x.t,x.id);if(pv!==x)return render();open(i);render();toast(x.title+' : ajouté')}catch(e){b.disabled=false;toast(why(e))}},
   async sugvu(b){const x=pv;b.disabled=true;try{const i=await add(x.t,x.id),s=shows[i];for(const y of miss(s))s.w[k(...y)]??=0;s.last=Date.now();save(i);if(pv===x)$('dlg').close();render();toast(x.title+' : marqué comme vu','Ouvrir',()=>shows[i]&&open(i))}catch(e){b.disabled=false;toast(why(e))}},
   sugnon(){const x=pv,i=x.t+x.id,s=()=>LS.set('ms-non',JSON.stringify([...non]));non.add(i);s();$('dlg').close();toast(x.title+' ne sera plus proposé','Annuler',()=>{non.delete(i);s();render()})},
@@ -432,7 +442,7 @@ const A={
   async upd(b){b.disabled=true;try{await maj(cur);render();toast('Fiche actualisée')}catch(e){b.disabled=false;toast(why(e))}},
   del(){if(!confirmDel){confirmDel=true;return detail()}const id=cur,s=shows[id];delete shows[id];save(id);$('dlg').close();render();toast(s.title+' : supprimé','Annuler',()=>{shows[id]=s;save(id);render()})},
   gen(b){gen=b.dataset.v;nReco=12;render()},plat(b){plat=+b.dataset.v;render()},suite(b){b.disabled=true;if(plat)populaires();else{nReco+=12;render()}},
-  choisir(){tab='compte';sous='plats';render();scrollTo(0,0)},sous(b){sous=b.dataset.v;conf='';cmsg='';render();scrollTo(0,0)},sais(b){sais=+b.dataset.n;detail()},
+  reessayer(){relance();render()},choisir(){va('compte','plats')},sous(b){const v=b.dataset.v;if(!v&&history.state?.p)history.back();else va('compte',v)},sais(b){sais=+b.dataset.n;detail()},
   monplat(b){const v=+b.dataset.v;plats=plats.includes(v)?plats.filter(x=>x!==v):[...plats,v];LS.set('ms-plats',JSON.stringify(plats));plat=0;render()},
   type(b){type=b.dataset.v;filt='tous';q='';render()},
   filt(b){filt=b.dataset.v;render()},
@@ -445,12 +455,12 @@ const A={
   export(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:2,shows})],{type:'application/json'}));a.download='tv-geek-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9999)},
   file(){$('file').value='';$('file').click()},restore(){restore($('imp').value)}
 };
-document.addEventListener('click',ev=>{const t=ev.target.closest('[data-tab]');if(t){tab=t.dataset.tab;sous='';conf='';ordre={};cmsg='';render();scrollTo(0,0);return}const b=ev.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b)});
+document.addEventListener('click',ev=>{const t=ev.target.closest('[data-tab]');if(t)return va(t.dataset.tab);const b=ev.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b)});
 document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='q'){q=t.value;$('grid').innerHTML=grid()}if(t.id==='s'){clearTimeout(st);st=setTimeout(search,350)}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='key')document.querySelector('[data-a=key]').click()});
 document.addEventListener('change',ev=>{if(ev.target.id==='file'&&ev.target.files[0])ev.target.files[0].text().then(restore);
   if(ev.target.id==='pos'&&ev.target.value){const s=shows[cur],v=ev.target.value,id=cur,was={...s.w},l=s.last;for(const [n,e] of miss(s)){s.w[k(n,e)]=0;if(v===k(n,e))break}s.last=Date.now();save(id);const nx=next(s);sais=nx?nx[0]:sais;render();toast('Progression enregistrée','Annuler',()=>back(id,was,l))}});
-for(const d of [$('dlg'),$('addd')])d.addEventListener('close',()=>{if(d.id==='dlg'&&!d.open)pv=null;if(TO.parentNode===d)document.body.append(TO);render()});
+for(const d of [$('dlg'),$('addd')])d.addEventListener('close',()=>{if(d.id==='dlg'&&!d.open)pv=null;if(TO.parentNode===d)document.body.append(TO);if(history.state?.d&&!ouverte())history.back();render()});
 for(const d of [$('dlg'),$('addd')])d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()});
 let ts;addEventListener('storage',()=>{clearTimeout(ts);ts=setTimeout(()=>{load();key=LS.get('ms-cle')||'';ses=lit('ms-session');compte=lit('ms-compte');plats=[].concat(lit('ms-plats')||[]);render()},120)});
 
@@ -499,9 +509,9 @@ function pose(id,p){if(!p)delete shows[id];else{const {t,...x}=p;shows[id]={...(
 function plusTard(){if(!ses)return;clearTimeout(minuteur);minuteur=setTimeout(synchro,1500)}
 function synchro(){
   if(!ses)return Promise.resolve();encore=true;
-  return course??=(async()=>{let recu=false;
+  course??=(async()=>{let recu=false;
     while(encore&&ses){encore=false;erreur='';majEtat();try{recu=await seul(echange)||recu}catch(e){erreur=e.message;break}}
-    encore=false;course=null;if(recu||!ses){render();auto()}else majEtat()})()}
+    encore=false;course=null;if(recu||!ses){render();auto()}else majEtat()})();majEtat();return course}
 async function echange(){
   let recu=false;
   for(let tour=0;tour<300;tour++){
@@ -558,7 +568,7 @@ async function entrer(b,nouveau){
   catch(e){b.disabled=false;dire(e.texte||dit(e))}}
 Object.assign(A,{
   connecter(b){return entrer(b,false)},inscrire(b){return entrer(b,true)},sync(){synchro()},
-  vers(){tab='compte';sous='';render();scrollTo(0,0)},plustard(){LS.set('ms-plus-tard','1');render()},
+  vers(){va('compte')},plustard(){LS.set('ms-plus-tard','1');render()},
   async oubli(b){const m=$('mail').value.trim();if(!/^\S+@\S+\.\S+$/.test(m))return dire("Écris d'abord ton adresse mail au-dessus.");b.disabled=true;
     try{await appel('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:m});dire('Si un compte existe pour cette adresse, un mail vient de partir avec un lien pour changer le mot de passe.')}catch(e){dire(dit(e))}b.disabled=false},
   async nouveau(b){const p=$('mdp2').value;if(p.length<8)return dire('Le mot de passe doit faire au moins 8 caractères.');b.disabled=true;
@@ -570,7 +580,7 @@ Object.assign(A,{
     try{await seul(async()=>{await avec(at=>appel('/rest/v1/rpc/tv_supprimer_compte',{},{jeton:at}));delie()});conf='';render();toast('Compte supprimé')}catch(e){conf='';cmsg=dit(e);render()}}
 });
 document.addEventListener('submit',e=>e.preventDefault());
-addEventListener('online',()=>synchro());setInterval(()=>{if(!document.hidden)synchro()},6e4);
+addEventListener('online',()=>{synchro();if(recoErr&&tab==='accueil'&&pret()){relance();render()}});setInterval(()=>{if(!document.hidden)synchro()},6e4);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden||aEnvoyer().length)synchro()});
 
 /* --- connexion avec Google (PKCE) : le code de retour ne sert à rien sans le secret gardé par l'appareil qui a lancé la connexion --- */
@@ -614,7 +624,9 @@ if(demenage())location.replace(NEUF);
 retourGoogle();retourMail();
 const inv=location.hash.match(/^#cle=([\w.-]{20,600})$/);
 if(inv){if(!key){key=inv[1];LS.set('ms-cle',key)}history.replaceState(null,'',location.pathname)}
-const adresse=()=>{if(IOS&&!ICONE&&key&&sansRelais&&/^http/.test(location.protocol))history.replaceState(null,'',location.pathname+'#cle='+key)};adresse();
+const adresse=()=>{if(IOS&&!ICONE&&key&&sansRelais&&/^http/.test(location.protocol))history.replaceState(history.state,'',location.pathname+'#cle='+key)};adresse();
+/* Après un rechargement, on reste sur le même écran. */
+const avant=history.state;if(tab==='accueil'&&avant?.tab){tab=avant.tab;sous=avant.sous;if(avant.d)history.back()}else history.replaceState({tab,sous},'');
 load();render();auto();synchro();navigator.storage?.persist?.().catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if($('main').contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;render();auto()}});
 /* Ouverture sans connexion */
