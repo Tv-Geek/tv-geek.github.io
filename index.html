@@ -148,7 +148,7 @@ html:has(dialog[open]){overflow:hidden}
 <button data-tab="series"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v17l-6-5-6 5z"/></svg>Ma liste</button>
 </div></nav>
 <dialog id="dlg" closedby="none" aria-label="Fiche"></dialog>
-<dialog id="addd" closedby="none" aria-label="Chercher une série, un film ou une personne"><div class="rech"><input id="s" type="search" placeholder="Titre, acteur ou réalisateur" aria-label="Titre d'une série ou d'un film, ou nom d'une personne" autocomplete="off"><button class="lien" data-a="close">Fermer</button></div><p id="msg" role="status"></p><div id="res"></div></dialog>
+<dialog id="addd" closedby="none" aria-label="Chercher une série, un film ou une personne"><div class="rech"><input id="s" type="search" maxlength="150" placeholder="Titre, acteur ou réalisateur" aria-label="Titre d'une série ou d'un film, ou nom d'une personne" autocomplete="off"><button class="lien" data-a="close">Fermer</button></div><p id="msg" role="status"></p><div id="res"></div></dialog>
 <div class="toast" id="toast" role="status" hidden><span></span><button></button></div>
 <input type="file" id="file" accept=".json,application/json" hidden>
 <script>
@@ -392,16 +392,19 @@ function grid(){const nf=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').to
   const a=all().filter(s=>!!s.film===(type==='film')&&(filt==='tous'||(filt==='fav'?s.fav:state(s)===filt))&&nf(s.title).includes(nf(q))).sort((x,y)=>x.title.localeCompare(y.title,'fr'));
   return a.map(s=>`<button class="aff" ${vers(s)}><span class="post">${art(s)}</span><span class="bar"><i style="width:${pc(s)}%"></i></span><span class="dim">${avance(s)}</span></button>`).join('')||'<p class="dim" style="grid-column:1/-1">Rien à afficher ici pour le moment.</p>'}
 const TI={notifs:'Notifications',accueil:'Tv-Geek',explorer:'Explorer',voir:'À voir',venir:'À venir',series:'Ma liste',compte:'Mon compte',plats:'Mes plateformes',stats:'Mes stats',sauv:'Sauvegarde'};
+/* Au clavier : on reste sur le même bouton quand la page ou la fiche est redessinée. */
+const vise=z=>{const a=document.activeElement;return z.contains(a)&&a.dataset.a?{...a.dataset}:null};
+const revise=(z,ds,C)=>{if(ds)[...z.querySelectorAll('[data-a]')].find(e=>C.every(c=>e.dataset[c]===ds[c]))?.focus({preventScroll:true})};
 function render(){
   const f=document.activeElement?.id,champs=['q','imp','key','mail','mdp','mdp2'],keep=champs.slice(1).map(i=>[i,$(i)?.value]),pos={};
   document.querySelectorAll('main [data-s]').forEach(r=>pos[r.dataset.s]=r.scrollLeft);
   const ok=pret(),home=!recup&&ok&&tab==='accueil';$('ttl').textContent=ok&&!recup?TI[tab==='compte'&&sous||tab]:'Tv-Geek';$('ret').hidden=!(ok&&tab==='compte'&&sous);$('plus').hidden=!ok||!!recup||tab==='compte';$('gear').hidden=!ok;$('gear').className=tab==='compte'?'on':'';$('hd').className=home?'home':'';document.querySelector('nav').hidden=!ok;
   document.querySelectorAll('nav button').forEach(b=>{const o=b.dataset.tab===tab;b.className=o?'on':'';o?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
-  const av=document.activeElement,ds=$('main').contains(av)&&av.dataset.a?{...av.dataset}:null;
+  const ds=vise($('main'));
   /* Explorer : les menus restent en place si rien n'y change, sinon un menu ouvert se refermerait sous le doigt. */
   if(!recup&&ok&&tab==='explorer'&&$('expl')&&fh===filtres())$('expl').innerHTML=resultats();else $('main').innerHTML=V[recup?'recup':ok?tab:'cle']();
   if(/^f-/.test(f)&&document.activeElement!==$(f))$(f)?.focus({preventScroll:true});
-  if(ds)[...$('main').querySelectorAll('[data-a]')].find(e=>['a','id','v','t'].every(c=>e.dataset[c]===ds[c]))?.focus({preventScroll:true});
+  revise($('main'),ds,['a','id','v','t']);
   document.querySelectorAll('main [data-s]').forEach(r=>{if(pos[r.dataset.s])r.scrollLeft=pos[r.dataset.s]});
   for(const [i,v] of keep)if(v&&$(i))$(i).value=v;
   if(champs.includes(f)&&$(f)){$(f).focus();if(f==='q')$(f).setSelectionRange(q.length,q.length)}
@@ -520,8 +523,8 @@ function sup(id){const o=sups.get(id);
   const sim=o.sim.filter(x=>!non.has(x.t+x.id));
   return `<div class="sup">${o.cast.length||o.par.length?`<section><h3>Casting</h3>${o.par.length?`<div class="par"><span class="dim">${id.startsWith('tv')?'Créée':'Réalisé'} par</span>${o.par.map(x=>`<button class="lien" data-a="qui" data-id="${x.id}">${esc(x.n)}</button>`).join('')}</div>`:''}${o.cast.length?`<div class="rail" data-s="cast" role="group" aria-label="Casting">${o.cast.map(tuile).join('')}</div>`:''}</section>`:''}${sim.length?`<section><h3>Titres similaires</h3><div class="rail" data-s="sim">${sim.map(x=>`<div style="width:116px">${boite(x,`<span class="dim">${esc(x.title)}</span>`,'sim')}</div>`).join('')}</div></section>`:''}</div>`}
 /* Une fiche redessinée garde la position de ses rangées ; une autre fiche repart du début. */
-const glisse=d=>({id:d.dataset.vue,p:[...d.querySelectorAll('.sup [data-s]')].map(r=>[r.dataset.s,r.scrollLeft])});
-const remet=(d,id,g)=>{d.dataset.vue=id;if(g.id===id)for(const [k,x] of g.p){const r=d.querySelector(`.sup [data-s=${k}]`);if(r&&x)r.scrollLeft=x}};
+const glisse=d=>({id:d.dataset.vue,b:vise(d),p:[...d.querySelectorAll('.sup [data-s]')].map(r=>[r.dataset.s,r.scrollLeft])});
+const remet=(d,id,g)=>{d.dataset.vue=id;if(g.id===id)for(const [k,x] of g.p){const r=d.querySelector(`.sup [data-s=${k}]`);if(r&&x)r.scrollLeft=x}if(g.id===id)revise(d,g.b,['a','id','v','t','n','e'])};
 
 /* --- personnes : page d'un acteur ou d'un réalisateur, suivi et prochaines sorties --- */
 const pers=new Map();
@@ -615,11 +618,14 @@ async function search(){const t=$('s').value.trim(),n=++seq;$('msg').textContent
 const relance=()=>{if(recoErr){recoErr='';recoSig=''}for(const [c,o] of expl)if(o.err&&!o.l.length)expl.delete(c)};
 function va(t,s=''){relance();const c=t!==tab||s!==sous;tab=t;sous=s;conf='';cmsg='';ordre={};if(c)history.pushState({tab,sous,p:1},'');render();scrollTo(0,0)}
 const ouverte=()=>document.querySelector('dialog[open]');
-function montre(d,f){const h=history.state,surRech=!d.open&&f&&$('addd').open&&h?.d&&!h.f,suite=d.open&&h?.d&&h.f&&f&&h.f!==f;if(!d.open)d.showModal();
+let depart=null;
+function montre(d,f){if(!ouverte())depart=vise($('main'));const h=history.state,surRech=!d.open&&f&&$('addd').open&&h?.d&&!h.f,suite=d.open&&h?.d&&h.f&&f&&h.f!==f;if(!d.open)d.showModal();
   if(!h?.d)history.pushState({tab,sous,p:1,d:1,f},'');else if(suite||surRech)history.pushState({tab,sous,p:1,d:h.d+1,f},'');else if(f&&h.f!==f)history.replaceState({...h,f},'');
   d.querySelector('.fh [data-a=close]')?.setAttribute('aria-label',history.state.d>1?'Retour':'Fermer')}
 /* Position de la fiche quittée, à noter avant d'en dessiner une autre. */
 const repere=()=>{if($('dlg').open&&history.state?.f&&history.state.f===vueId())history.replaceState({...history.state,y:$('dlg').scrollTop},'')};
+/* Ferme toutes les fenêtres empilées, puis continue. */
+const sansFenetre=f=>{const d=history.state?.d;if(d){addEventListener('popstate',f,{once:true});history.go(-d)}else f()};
 const quitte=()=>{if($('dlg').open&&history.state?.d>1)history.back();else $('dlg').close()};
 function revoir(s){if(SID.test(s.f)&&estP(s.f))voirQui(s.f);else if(shows[s.f])open(s.f);else if(connus.has(s.f))voir(connus.get(s.f));else return $('dlg').close();$('dlg').scrollTop=s.y||0;if(!TO.hidden)$('dlg').append(TO)}
 function voir(x){repere();qui=null;connus.set(x.t+x.id,x);pv=x;cur=null;sais=0;noteEp='';palm=false;chercheNote(x.t+x.id);chargeSup(x.t+x.id);complete(x);apercu();montre($('dlg'),x.t+x.id);$('dlg').scrollTop=0}
@@ -705,7 +711,7 @@ document.addEventListener('change',ev=>{const fi=/^f-(genre|annee|note|duree|pla
    Les navigateurs qui ne le connaissent pas envoient cancel : on revient alors d'une seule étape, même quand la fermeture ne peut pas être refusée. */
 let forcee=false;$('dlg').addEventListener('cancel',e=>{if(e.target!==$('dlg')||!(history.state?.d>1))return;if(e.cancelable){e.preventDefault();quitte()}else forcee=true});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||!ouverte()||e.target.id==='s'&&e.target.value)return;e.preventDefault();$('dlg').open?quitte():$('addd').close()});
-for(const d of [$('dlg'),$('addd')])d.addEventListener('close',()=>{if(forcee&&d.id==='dlg'){forcee=false;if(!d.open&&history.state?.d>1){d.showModal();return history.back()}}if(d.id==='dlg'&&!d.open)pv=qui=null;if(TO.parentNode===d)(ouverte()||document.body).append(TO);const h=history.state;if(h?.d&&!ouverte())history.go(-h.d);else if(d.id==='dlg'&&!d.open&&h?.f&&$('addd').open)history.go(1-h.d);if(d.id==='dlg'&&$('addd').open)drawFound();render()});
+for(const d of [$('dlg'),$('addd')])d.addEventListener('close',()=>{if(forcee&&d.id==='dlg'){forcee=false;if(!d.open&&history.state?.d>1){d.showModal();return history.back()}}if(d.id==='dlg'&&!d.open)pv=qui=null;if(TO.parentNode===d)(ouverte()||document.body).append(TO);const h=history.state;if(h?.d&&!ouverte())history.go(-h.d);else if(d.id==='dlg'&&!d.open&&h?.f&&$('addd').open)history.go(1-h.d);if(d.id==='dlg'&&$('addd').open)drawFound();render();if(!ouverte()&&!$('main').contains(document.activeElement))revise($('main'),depart,['a','id','v','t'])});
 for(const d of [$('dlg'),$('addd')])d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()});
 let ts;addEventListener('storage',()=>{clearTimeout(ts);ts=setTimeout(()=>{load();key=LS.get('ms-cle')||'';ses=lit('ms-session');compte=lit('ms-compte');plats=[].concat(lit('ms-plats')||[]);render()},120)});
 
@@ -770,8 +776,8 @@ async function echange(){
     for(const {id,p} of lot)if(id in r.acceptes){compte.r[id]=r.acceptes[id];if(meme(frais(id),p))LS.del('ms-d:'+id);else LS.set('ms-d:'+id,JSON.stringify(p))}
     const recoit=(x,force)=>{const id=x.id;if(!SID.test(id)||!force&&x.rev<=(compte.r[id]||0))return;
       const recue=norme(id,x.data),l=frais(id),sale=LS.get('ms-d:'+id)!==null,b=norme(id,lit('ms-d:'+id));
-      /* Un appareil resté sur l'ancienne version renvoie la ligne sans les notes par épisode : on garde les nôtres et on les renvoie. */
-      const d=recue&&l&&ID.test(id)&&!x.data.ne?{...recue,ne:sale?b?.ne||{}:l.ne}:recue,f=sale?fusion(b,l,d):d;
+      /* Un appareil resté sur une ancienne version renvoie la ligne sans la cloche ou sans les notes par épisode : on garde les nôtres et on les renvoie. */
+      const d=recue&&l&&ID.test(id)?{...recue,...(x.data.ne?{}:{ne:sale?b?.ne||{}:l.ne}),...('notif' in x.data?{}:{notif:sale?!!b?.notif:l.notif})}:recue,f=sale?fusion(b,l,d):d;
       if(!meme(f,l)){pose(id,f);recu=true}compte.r[id]=x.rev;meme(f,recue)?LS.del('ms-d:'+id):LS.set('ms-d:'+id,JSON.stringify(recue))};
     r.conflits.forEach(x=>recoit(x,true));r.lignes.forEach(x=>recoit(x));
     compte.rev=r.rev;compte.ok=Date.now();if(!LS.set('ms-compte',JSON.stringify(compte)))throw Error('plein');
@@ -896,7 +902,7 @@ A.notifon=async b=>{b.disabled=true;nmsg='';let etape='autorisation';
 const suivables=()=>all().filter(avertit).sort((a,b)=>a.title.localeCompare(b.title,'fr')),nCloches=()=>suivables().filter(s=>s.notif).length;
 A.cloche=async b=>{const id=b.dataset.id||cur,s=shows[id];if(!s)return;s.notif=!s.notif;save(id);nmsg='';const t=s.title,on=s.notif;
   if(!on||notifOn()){render();return toast(on?t+' : tu seras prévenu':t+' : notifications coupées')}
-  const page=m=>{if(ouverte())ouverte().close();direNotif(m)};
+  const page=m=>sansFenetre(()=>direNotif(m));
   if(!NP||!ses||IOS&&!ICONE||Notification.permission==='denied')return page('');
   try{const p=await Notification.requestPermission();if(p!=='granted')return page(p==='denied'?'':"L'autorisation n'a pas été donnée. Appuie sur Activer, puis choisis Autoriser.");
     await abonne(await enreg());render();toast(t+' : tu seras prévenu')}
@@ -923,7 +929,7 @@ V.notifs=()=>{const c=x=>`<div class="cpt"><div class="carte">${x}${nmsg?`<p id=
   if(Notification.permission==='denied')return c('<p>Les notifications sont bloquées pour Tv-Geek.</p>'+(/Android/.test(navigator.userAgent)?`<p>Pour les autoriser :</p><ol style="margin:0;padding-left:20px;display:grid;gap:8px"><li>Appuie longtemps sur l'icône Tv-Geek (ou Chrome), puis sur « Infos sur l'appli ».</li><li>Ouvre « Notifications » et autorise-les.</li><li>Dans Chrome, ouvre le menu, puis Paramètres, Paramètres des sites, Notifications, et autorise tv-geek.github.io.</li></ol><p>Reviens ensuite ici.</p>`:'<p>Autorise-les dans les réglages de ton navigateur, puis reviens ici.</p>'));
   return notifOn()?c(`<div class="etat">${CK}Activées sur cet appareil</div><div class="acts"><button class="btn" data-a="notiftest">Envoyer un test</button><button class="btn alt" style="background:var(--ln)" data-a="notifoff">Désactiver</button></div>`):c('<p>Reçois un message sur cet appareil le jour où un épisode de tes séries choisies sort, même quand l\'appli est fermée.</p><button class="btn" data-a="notifon">Activer les notifications</button>')};
 /* Ouverture depuis une notification : la fiche de la série, ou À venir s'il y en a plusieurs. */
-function aller(id){if(shows[id]){if($('addd').open)$('addd').close();open(id)}else{document.querySelector('dialog[open]')?.close();va('venir')}}
+function aller(id){if(shows[id]){if($('addd').open)$('addd').close();open(id)}else sansFenetre(()=>va('venir'))}
 if(NP)navigator.serviceWorker.addEventListener('message',e=>{const v=e.data?.ouvre;if(typeof v==='string'&&/^(tv\d{1,9})?$/.test(v))aller(v)});
 
 /* --- démarrage --- */
