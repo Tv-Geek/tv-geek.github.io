@@ -60,6 +60,7 @@ main section{margin-bottom:30px}
 .post{position:relative;display:block;aspect-ratio:2/3;border-radius:9px;overflow:hidden;background:linear-gradient(160deg,#2b3d4f,#16212c)}
 .post img,.vue img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ph{position:absolute;left:10px;right:10px;bottom:10px;font-weight:800;font-size:15px;line-height:1.1;overflow-wrap:anywhere;text-align:left}
+.cl{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--mu)}.cl.on{color:var(--ac)}.cl.on svg{fill:currentColor}
 .marque{position:absolute;top:7px;right:7px;width:28px;height:28px;border-radius:50%;background:var(--ac);color:var(--dk);display:grid;place-items:center}
 .vue{position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:11px;overflow:hidden;background:linear-gradient(160deg,#2b3d4f,#16212c)}
 .vue .av{position:absolute;inset:auto 0 0;height:5px;background:#0009}.av i,.bar i{display:block;height:100%;background:var(--ac)}
@@ -255,6 +256,8 @@ const aVoir=k=>fige(k,all().filter(s=>!s.stop&&next(s)).sort((x,y)=>(vus(y).leng
 const sortis=s=>s.film?1:eps(s).filter(([n,e])=>aired(s,n,e)||seen(s,n,e)).length;
 const pc=s=>vus(s).length/Math.max(1,sortis(s))*100;
 const coche=(s,n,e)=>`<button class="ck" data-a="tick" data-id="${esc(s.id)}" data-n="${n}" data-e="${e}" aria-label="Marquer ${lbl(s,n,e)} de ${esc(s.title)} comme vu">${CK}</button>`;
+const CL='M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 21h4',avertit=s=>!ANCIEN&&!s.film&&!s.ended&&!s.stop;
+const cloche=s=>avertit(s)?`<button class="cl ${s.notif?'on':''}" data-a="cloche" data-id="${esc(s.id)}" aria-pressed="${!!s.notif}" aria-label="Me prévenir des nouveaux épisodes de ${esc(s.title)}">${ic(CL,24)}</button>`:'';
 const vers=s=>`data-a="open" data-id="${esc(s.id)}" aria-label="Fiche de ${esc(s.title)}"`;
 const infos=(s,n,e)=>[mins(s,n,e)?mn(mins(s,n,e)):'',lieu(s)].filter(Boolean).map(esc).join(', ');
 const sec=(t,h,x='')=>h?`<section><div class="tt"><h2>${t}</h2>${x}</div>${h}</section>`:'';
@@ -301,8 +304,8 @@ venir(){
   for(const s of live)for(const [n,e] of eps(s)){const d=info(s,n,e)[1];if(d&&d>=t&&!seen(s,n,e))((by[d]??={})[s.id]??={s,l:[]}).l.push([n,e])}
   const no=live.filter(s=>!s.ended&&!s.attente&&!eps(s).some(x=>{const d=info(s,...x)[1];return d&&d>=t}));
   if(!Object.keys(by).length&&!no.length)return vide('Rien au programme','Les prochains épisodes de tes séries apparaîtront ici, jour par jour.',!live.length);
-  return proposeNotif()+Object.keys(by).sort().map(d=>sec(longd(d),`<div class="liste">${Object.values(by[d]).map(({s,l})=>`<div class="row"><button class="post" ${vers(s)}>${art(s,'w185')}</button><div><b>${esc(s.title)}</b><span>${lbl(s,...l[0])}${l.length>1?` et ${l.length-1} autre${l.length>2?'s':''}`:info(s,...l[0])[0]?' : '+esc(info(s,...l[0])[0]):''}</span><span class="dim">${esc(lieu(s)||s.net||'')}</span></div><span class="when">${jours(d)?jours(d)+' j':''}</span></div>`).join('')}</div>`)).join('')
-    +sec('Sans date connue',no.length?`<div class="liste">${no.map(s=>`<div class="row"><button class="post" ${vers(s)}>${art(s,'w185')}</button><div><b>${esc(s.title)}</b><span class="dim">${esc(lieu(s)||s.net||'')}</span></div></div>`).join('')}</div>`:'')+'<p class="dim">Dates fournies par TMDB, souvent celles du pays d\'origine. Mise à jour automatique une fois par jour.</p>'},
+  return proposeNotif()+Object.keys(by).sort().map(d=>sec(longd(d),`<div class="liste">${Object.values(by[d]).map(({s,l})=>`<div class="row"><button class="post" ${vers(s)}>${art(s,'w185')}</button><div><b>${esc(s.title)}</b><span>${lbl(s,...l[0])}${l.length>1?` et ${l.length-1} autre${l.length>2?'s':''}`:info(s,...l[0])[0]?' : '+esc(info(s,...l[0])[0]):''}</span><span class="dim">${esc(lieu(s)||s.net||'')}</span></div><span class="when">${jours(d)?jours(d)+' j':''}</span>${cloche(s)}</div>`).join('')}</div>`)).join('')
+    +sec('Sans date connue',no.length?`<div class="liste">${no.map(s=>`<div class="row"><button class="post" ${vers(s)}>${art(s,'w185')}</button><div><b>${esc(s.title)}</b><span class="dim">${esc(lieu(s)||s.net||'')}</span></div>${cloche(s)}</div>`).join('')}</div>`:'')+'<p class="dim">Dates fournies par TMDB, souvent celles du pays d\'origine. Mise à jour automatique une fois par jour.</p>'},
 series(){
   if(!all().length)return vide('Ta liste est vide','Commence par ce que tu regardes en ce moment.');
   const N=f=>all().filter(s=>!!s.film===f).length,F=type==='tv'?[['tous','Tout'],['cours','En cours'],['new','À commencer'],['jour','À jour'],['fin','Terminées'],['stop','De côté'],['fav','Favorites']]:[['tous','Tout'],['new','À voir'],['fin','Vus'],['stop','De côté'],['fav','Favoris']];
@@ -364,6 +367,7 @@ function detail(){
   const S=s.film?null:s.seasons.find(x=>x.n===sais),c=S?S.e.filter(e=>seen(s,sais,e)).length:0;
   d.innerHTML=tete(s,[(s.film?'Film':'Série')+(s.year?' de '+s.year:''),s.genre,s.film?(s.run?mn(s.run):''):s.ended?'terminée':'en cours'],true)+`<div class="db">${avis(cur,s)}${regarder(cur,s,s.attente||verif.has(cur),rate.has(cur))}
   ${s.film?`<button class="btn large ${v.length?'alt':''}" data-a="ep" data-n="1" data-e="1">${v.length?'':CK}${v.length?'Marquer comme pas vu':"J'ai vu ce film"}</button>`:nx?`<button class="btn large" data-a="ep" data-n="${nx[0]}" data-e="${nx[1]}">${CK}J'ai vu ${multi?code(...nx):"l'épisode "+nx[1]}</button>`:s.attente?'':`<div class="etat">${CK}${s.ended?'Série terminée':'Tu es à jour'}</div>`}
+  ${avertit(s)?`<button class="btn large alt" data-a="cloche" aria-pressed="${!!s.notif}"${s.notif?' style="color:var(--ac)"':''}>${ic(CL,22)}${s.notif?'Tu seras prévenu':'Me prévenir des nouveaux épisodes'}</button>`:''}
   ${!s.film&&!v.length&&nx?`<label for="pos">Où en es-tu ?<select id="pos"><option value="">Pas commencée</option><option value="all">J'ai tout vu</option>${l.map(([n,e])=>`<option value="${n}x${e}">Vu jusqu'à ${code(n,e)}</option>`).join('')}</select></label>`:''}
   ${syn(s)}
   <div class="acts">${annonce(cur,s)}<button class="btn alt" data-a="stop">${s.stop?'Reprendre':'Mettre de côté'}</button></div>
@@ -483,7 +487,7 @@ async function restore(txt){
     else{type=o.film?'movie':'tv';const y=+o.year?{[o.film?'primary_release_year':'first_air_date_year']:+o.year}:{};let r=await api('search/'+type,{query:o.title,...y});if(!r.results?.length)r=await api('search/'+type,{query:o.title});id=r.results?.[0]?.id}
     if(!id){ko.push(o.title);continue}if(shows[type+id])continue;
     const w={};for(const [a,t] of Object.entries(o.w||{}))if(/^\d+x\d+$/.test(a))w[a]=Number(t)||0;
-    try{await add(type,id,{w,fav:!!o.fav,stop:!!o.stop,rate:Math.min(5,Math.max(0,Number(o.rate)||0)),added:Number(o.added)||0,last:Number(o.last)||0});n++}catch(e){if(e.message!=='tmdb')throw e;ko.push(o.title)}}
+    try{await add(type,id,{w,fav:!!o.fav,stop:!!o.stop,notif:o.notif===true,rate:Math.min(5,Math.max(0,Number(o.rate)||0)),added:Number(o.added)||0,last:Number(o.last)||0});n++}catch(e){if(e.message!=='tmdb')throw e;ko.push(o.title)}}
     note(ko.length?'Pas retrouvé, à ajouter à la main : '+ko.join(', '):'')}
   catch(e){note(why(e)+' Relance la restauration pour continuer.')}
   if($('imp')&&!ko.length)$('imp').value='';render();toast(n?n+(n>1?' titres restaurés':' titre restauré'):'Aucun nouveau titre à restaurer')}
@@ -541,14 +545,14 @@ const seul=(()=>{let f=Promise.resolve();return g=>navigator.locks?navigator.loc
 /* Ce qui voyage : la progression, jamais les fiches TMDB. Tout est revérifié à l'arrivée. */
 const ID=/^(tv|movie)[1-9]\d{0,8}$/,ent=x=>+x>0&&+x<1e14?Math.floor(+x):0;
 function perso(d){if(!d||typeof d!=='object')return null;const w={};for(const a of Object.keys(d.w||{}).sort())if(/^\d{1,4}x\d{1,5}$/.test(a))w[a]=ent(d.w[a]);
-  return {t:String(d.title??d.t??'').slice(0,200)||'Sans titre',w,fav:d.fav===true,stop:d.stop===true,rate:Math.min(5,ent(d.rate)),added:ent(d.added),last:ent(d.last)}}
+  return {t:String(d.title??d.t??'').slice(0,200)||'Sans titre',w,fav:d.fav===true,stop:d.stop===true,notif:d.notif===true,rate:Math.min(5,ent(d.rate)),added:ent(d.added),last:ent(d.last)}}
 function meme(a,b){const f=x=>x&&JSON.stringify({...x,t:0});return f(a)===f(b)}
 /* b : dernière version commune (null si aucune), l : ici, r : en ligne */
 function fusion(b,l,r){
   if(!r)return b&&meme(b,l)?null:l;if(!l)return b&&!meme(b,r)?r:null;
   const w={},o={...r,w};
   for(const x of [...new Set([...Object.keys(l.w),...Object.keys(r.w)])].sort()){const L=x in l.w,R=x in r.w;if(!b||(L===(x in b.w)?R:L))w[x]=Math.max(l.w[x]||0,r.w[x]||0)}
-  if(b)for(const c of ['fav','stop','rate']){if(l[c]!==b[c])o[c]=l[c]}else{o.fav=l.fav||r.fav;o.stop=l.stop&&r.stop;o.rate=r.rate||l.rate}
+  if(b)for(const c of ['fav','stop','notif','rate']){if(l[c]!==b[c])o[c]=l[c]}else{o.fav=l.fav||r.fav;o.notif=l.notif||r.notif;o.stop=l.stop&&r.stop;o.rate=r.rate||l.rate}
   o.added=Math.min(l.added||r.added,r.added||l.added);o.last=Math.max(l.last,r.last);return o}
 
 async function appel(chemin,corps,{jeton,methode='POST'}={}){
@@ -602,7 +606,7 @@ function majEtat(){if($('etat'))$('etat').textContent=etat()}
 const rang=(a,v,t,d)=>`<button class="rang" data-a="${a}" data-v="${v}"><span><b>${t}</b><span class="dim">${d}</span></span>${ic('M9 5l7 7-7 7',20)}</button>`;
 function monCompte(){
   const m=`<p id="cmsg" role="status">${esc(cmsg)}</p>`,perdus=conf==='deco'?`<p>Des changements ne sont pas envoyés. Si tu te déconnectes maintenant, ils seront perdus.</p>`:'',deco=`<button class="btn alt" data-a="deco">${conf==='deco'?'Se déconnecter quand même':'Se déconnecter'}</button>`;
-  const autres=`<div>${rang('sous','notifs','Notifications',notifOn()?'Activées sur cet appareil':'Être prévenu quand un épisode sort')}${rang('sous','plats','Mes plateformes','Choisis celles que tu as')}${rang('sous','stats','Mes stats','Temps passé, épisodes par mois')}${rang('invite','','Inviter quelqu\'un','Chacun a sa liste et son compte'+(sansRelais&&key?'. Le lien contient ta clé TMDB':''))}${rang('sous','sauv','Sauvegarde','Télécharger ou restaurer une copie')}</div>`;
+  const autres=`<div>${rang('sous','notifs','Notifications',!notifOn()?'Être prévenu quand un épisode sort':nCloches()?nCloches()+(nCloches()>1?' séries te préviennent':' série te prévient'):'Aucune série choisie')}${rang('sous','plats','Mes plateformes','Choisis celles que tu as')}${rang('sous','stats','Mes stats','Temps passé, épisodes par mois')}${rang('invite','','Inviter quelqu\'un','Chacun a sa liste et son compte'+(sansRelais&&key?'. Le lien contient ta clé TMDB':''))}${rang('sous','sauv','Sauvegarde','Télécharger ou restaurer une copie')}</div>`;
   const bas=`${sansRelais?`<div class="carte"><h2>Changer de clé</h2>${cle()}</div>`:''}<div class="cred"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB"><p class="dim">This product uses the TMDB API but is not endorsed or certified by TMDB. Disponibilité en streaming : JustWatch.</p></div>`;
   if(ses)return `<div class="cpt" id="compte"><div class="carte"><b style="overflow-wrap:anywhere">${esc(ses.email)}</b><p id="etat" role="status">${esc(etat())}</p>${m}<div class="acts"><button class="btn" data-a="sync">Synchroniser</button></div></div>${autres}
     ${perdus}<div class="acts">${deco}</div><p class="dim">Se déconnecter retire ta liste de cet appareil. Elle reste sur ton compte.</p>
@@ -702,22 +706,42 @@ async function abonne(reg){
 async function suisNotif(){const x=lit('ms-notif');if(!NP||!ses||x?.uid!==ses.uid)return;
   try{if(Notification.permission!=='granted'){await retireNotif(await jeton());muet();return render()}
     const a=await abonnement();if(!a||a.endpoint!==x.e||Date.now()-x.le>6048e5)await abonne(await enreg())}catch{}}
-A.notifon=async b=>{b.disabled=true;
-  try{const p=await Notification.requestPermission();if(p!=='granted'){render();return toast(p==='denied'?'Les notifications sont bloquées pour ce site':"Les notifications n'ont pas été autorisées")}
-    const reg=await enreg();await abonne(reg);render();toast('Notifications activées');
-    reg.showNotification('Notifications activées',{body:'Tu seras prévenu ici quand un épisode sort.',icon:'icon-3-192.png',badge:'badge.png',lang:'fr'}).catch(()=>{})}
-  catch(e){b.disabled=false;if(!ses)render();toast(DIT[e.message]||"Les notifications n'ont pas pu être activées. Réessaie dans un instant.")}};
-A.notifoff=async b=>{b.disabled=true;try{await retireNotif(await jeton())}catch{}muet();render();toast('Notifications désactivées')};
+/* Ce qui bloque reste affiché sur la page Notifications : un message de quelques secondes ne suffit pas. */
+let nmsg='';const direNotif=t=>{nmsg=t;if(sous!=='notifs')va('compte','notifs');else render()};
+A.notifon=async b=>{b.disabled=true;nmsg='';let etape='autorisation';
+  try{const p=await Notification.requestPermission();if(p!=='granted')return direNotif(p==='denied'?'':"Ton téléphone ou ton navigateur n'a pas donné l'autorisation. Appuie de nouveau sur Activer, puis choisis Autoriser.");
+    etape='appareil';const reg=await enreg();etape='inscription';await abonne(reg);direNotif('Presque fini : envoi d\'un test…');await essai()}
+  catch(e){direNotif((DIT[e.message]||(etape==='inscription'&&e.name==='AbortError'?"Le service de notifications du navigateur ne répond pas. Vérifie ta connexion, ou essaie avec Chrome.":"Les notifications n'ont pas pu être activées."))+` (${etape}, ${e.name}${e.status?' '+e.status:''})`)}};
+/* La cloche d'une série. La première allumée demande aussi l'autorisation de l'appareil. */
+const suivables=()=>all().filter(avertit).sort((a,b)=>a.title.localeCompare(b.title,'fr')),nCloches=()=>suivables().filter(s=>s.notif).length;
+A.cloche=async b=>{const id=b.dataset.id||cur,s=shows[id];if(!s)return;s.notif=!s.notif;save(id);nmsg='';const t=s.title,on=s.notif;
+  if(!on||notifOn()){render();return toast(on?t+' : tu seras prévenu':t+' : notifications coupées')}
+  const page=m=>{if(ouverte())ouverte().close();direNotif(m)};
+  if(!NP||!ses||IOS&&!ICONE||Notification.permission==='denied')return page('');
+  try{const p=await Notification.requestPermission();if(p!=='granted')return page(p==='denied'?'':"L'autorisation n'a pas été donnée. Appuie sur Activer, puis choisis Autoriser.");
+    await abonne(await enreg());render();toast(t+' : tu seras prévenu')}
+  catch(e){page(DIT[e.message]||"Les notifications n'ont pas pu être activées sur cet appareil.")}};
+A.cloches=b=>{const on=b.dataset.v==='1';for(const {id} of suivables())if(!!shows[id].notif!==on){shows[id].notif=on;save(id)}render()};
+/* Un vrai envoi, par le même chemin que celui du soir. */
+async function essai(encore=true){
+  const reg=await enreg(),a=await reg.pushManager.getSubscription();if(!a)throw Error('inconnu');
+  const r=await avec(at=>appel('/functions/v1/notif',{endpoint:a.endpoint},{jeton:at}));
+  if(r?.r==='perdu'&&encore){await a.unsubscribe();await abonne(reg);return essai(false)}
+  direNotif(r?.r==='ok'?'Test envoyé. Il doit arriver en quelques secondes. Rien ne vient ? Regarde si les notifications sont autorisées pour Tv-Geek et pour Chrome dans les réglages du téléphone, et si le mode Ne pas déranger est coupé.':"Le test n'est pas parti. Réessaie dans un instant.")}
+A.notiftest=async b=>{b.disabled=true;try{await essai()}catch(e){direNotif(DIT[e.message]||"Le test n'est pas parti. Réessaie dans un instant.")}};
+A.notifoff=async b=>{b.disabled=true;try{await retireNotif(await jeton())}catch{}muet();nmsg='';render();toast('Notifications désactivées')};
 A.notifnon=()=>{LS.set('ms-notif-non','1');render()};A.notifs=()=>va('compte','notifs');
-function proposeNotif(){if(ANCIEN||notifOn()||LS.get('ms-notif-non')||!NP&&!IOS||NP&&Notification.permission==='denied'||!all().some(s=>!s.film&&!s.stop))return '';
+function proposeNotif(){if(notifOn()&&!nCloches()&&suivables().length&&!LS.get('ms-notif-non'))return `<div class="inv"><p>Choisis les séries qui te préviennent : appuie sur leur cloche.</p><button class="lien" data-a="notifnon">Non merci</button><button class="btn" style="min-height:44px;padding:6px 16px" data-a="notifs">Choisir</button></div>`;
+  if(ANCIEN||notifOn()||LS.get('ms-notif-non')||!NP&&!IOS||NP&&Notification.permission==='denied'||!all().some(s=>!s.film&&!s.stop))return '';
   return `<div class="inv"><p>Être prévenu le jour où un épisode sort.</p><button class="lien" data-a="notifnon">Non merci</button><button class="btn" style="min-height:44px;padding:6px 16px" data-a="${NP&&ses?'notifon':'notifs'}">Activer</button></div>`}
-V.notifs=()=>{const c=x=>`<div class="cpt"><div class="carte">${x}</div><p class="dim">Une notification par jour au plus, vers 18 h, pour les séries de ta liste. Celles mises de côté et les épisodes déjà vus ne comptent pas. Les dates sont souvent celles du pays d'origine.</p></div>`;
+const choixSeries=()=>{const l=suivables(),n=nCloches();return l.length?`<section style="margin:0"><div class="tt" style="margin-bottom:4px"><h2>Séries</h2><button class="lien" data-a="cloches" data-v="${n<l.length?1:0}">${n<l.length?'Tout activer':'Tout couper'}</button></div>${l.map(s=>`<button class="rang" data-a="cloche" data-id="${esc(s.id)}" aria-pressed="${!!s.notif}"><span><b>${esc(s.title)}</b></span><span class="cl ${s.notif?'on':''}" style="flex:none">${ic(CL,24)}</span></button>`).join('')}</section>`:''};
+V.notifs=()=>{const c=x=>`<div class="cpt"><div class="carte">${x}${nmsg?`<p id="nmsg" role="status">${esc(nmsg)}</p>`:''}</div><p class="dim">Une notification par jour au plus, vers 18 h, pour les séries dont la cloche est allumée. Les épisodes déjà vus ne comptent pas. Les dates sont souvent celles du pays d'origine.</p>${ses&&!ANCIEN?choixSeries():''}</div>`;
   if(ANCIEN)return c(`<p>Les notifications marchent sur la nouvelle adresse, <b>tv-geek.github.io</b>.</p><a class="btn" href="${NEUF}">Ouvrir la nouvelle adresse</a>`);
   if(IOS&&!ICONE)return c("<p>Sur iPhone, les notifications marchent seulement depuis l'icône de l'appli. Appuie sur Partager, puis « Sur l'écran d'accueil ». Ouvre ensuite Tv-Geek depuis cette icône et reviens ici.</p>");
   if(!NP)return c(IOS?"<p>Supprime l'icône Tv-Geek de ton écran d'accueil, puis ajoute-la de nouveau depuis Safari. Il faut aussi iOS 16.4 ou plus récent.</p>":'<p>Ce navigateur ne gère pas les notifications. Essaie avec Chrome, Edge ou Firefox.</p>');
   if(!ses)return c('<p>Il faut un compte : c\'est lui qui sait quelles séries tu suis quand l\'appli est fermée.</p><button class="btn" data-a="vers">Mon compte</button>');
-  if(Notification.permission==='denied')return c("<p>Les notifications sont bloquées pour ce site. Autorise-les dans les réglages de ton navigateur ou de l'appli, puis reviens ici.</p>");
-  return notifOn()?c(`<div class="etat">${CK}Activées sur cet appareil</div><button class="btn alt" style="background:var(--ln)" data-a="notifoff">Désactiver</button>`):c('<p>Reçois un message sur cet appareil le jour où un épisode sort, même quand l\'appli est fermée.</p><button class="btn" data-a="notifon">Activer les notifications</button>')};
+  if(Notification.permission==='denied')return c('<p>Les notifications sont bloquées pour Tv-Geek.</p>'+(/Android/.test(navigator.userAgent)?`<p>Pour les autoriser :</p><ol style="margin:0;padding-left:20px;display:grid;gap:8px"><li>Appuie longtemps sur l'icône Tv-Geek (ou Chrome), puis sur « Infos sur l'appli ».</li><li>Ouvre « Notifications » et autorise-les.</li><li>Dans Chrome, ouvre le menu, puis Paramètres, Paramètres des sites, Notifications, et autorise tv-geek.github.io.</li></ol><p>Reviens ensuite ici.</p>`:'<p>Autorise-les dans les réglages de ton navigateur, puis reviens ici.</p>'));
+  return notifOn()?c(`<div class="etat">${CK}Activées sur cet appareil</div><div class="acts"><button class="btn" data-a="notiftest">Envoyer un test</button><button class="btn alt" style="background:var(--ln)" data-a="notifoff">Désactiver</button></div>`):c('<p>Reçois un message sur cet appareil le jour où un épisode de tes séries choisies sort, même quand l\'appli est fermée.</p><button class="btn" data-a="notifon">Activer les notifications</button>')};
 /* Ouverture depuis une notification : la fiche de la série, ou À venir s'il y en a plusieurs. */
 function aller(id){if(shows[id]){if($('addd').open)$('addd').close();open(id)}else{document.querySelector('dialog[open]')?.close();va('venir')}}
 if(NP)navigator.serviceWorker.addEventListener('message',e=>{const v=e.data?.ouvre;if(typeof v==='string'&&/^(tv\d{1,9})?$/.test(v))aller(v)});
