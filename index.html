@@ -109,6 +109,7 @@ label{font-weight:700;display:grid;gap:7px}label small{font-weight:500;color:var
 .choix{display:flex;flex-wrap:wrap;gap:8px}
 .nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.nums div{background:var(--sf);border-radius:12px;padding:14px 16px;color:var(--mu)}.nums b{display:block;font-size:28px;font-weight:800;color:var(--tx);line-height:1.15}
 .h{display:grid;grid-template-columns:minmax(0,36%) minmax(0,1fr) 54px;gap:10px;align-items:center;padding:6px 0;font-size:15px}.h .bar{height:14px;border-radius:4px}.h span:last-child{text-align:right;font-weight:700}
+.pied{margin-top:26px}.pied a{display:inline-block;padding:10px 0}
 .cred{display:flex;gap:14px;align-items:center;margin-top:34px}.cred img{width:80px}
 @media(min-width:620px){.inv p{flex:1}.grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:22px 14px}.nums{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:900px){
@@ -125,6 +126,7 @@ html:has(dialog[open]){overflow:hidden}
 <header id="hd"><div class="top wrap"><button id="ret" data-a="sous" data-v="" aria-label="Retour" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="ttl">Tv-Geek</h1><button id="plus" data-a="add" aria-label="Chercher ou ajouter une série ou un film"><svg class="loupe" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500l5 5"/></svg><svg class="croix" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Série ou film</span></button><button id="gear" data-tab="compte" aria-label="Mon compte"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/></svg></button></div></header>
 <div id="note" role="status" hidden><div class="wrap"></div></div>
 <main class="wrap" id="main"></main>
+<noscript><p class="wrap">Tv-Geek sert à suivre ses séries et ses films, épisode par épisode. L'appli a besoin de JavaScript. <a href="confidentialite.html">Confidentialité</a></p></noscript>
 <nav aria-label="Sections"><div>
 <button data-tab="accueil"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Accueil</button>
 <button data-tab="voir"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>À voir</button>
@@ -140,6 +142,7 @@ html:has(dialog[open]){overflow:hidden}
 'use strict';
 
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CONF='<a class="lien" href="confidentialite.html">Confidentialité</a>';
 const pad=n=>String(n).padStart(2,'0'),day=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),today=()=>day(new Date());
 const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{note("Impossible d'enregistrer sur cet appareil. Vérifie que la navigation privée est désactivée et qu'il reste de la place.");return false}},del(k){try{localStorage.removeItem(k)}catch{}}};
 let shows={},tab='accueil',type='tv',pv=null,filt='tous',q='',found=[],cur=null,sous='',confirmDel=false,key=LS.get('ms-cle')||'',adding=new Set();
@@ -280,7 +283,7 @@ accueil(){suggest();catalogue();
   return (m.length?`<div class="rail chips" data-s="plat" role="group" aria-label="Plateformes"><button class="chip ${plat?'':'on'}" data-a="plat" data-v="0" aria-pressed="${!plat}">Toutes</button>${m.map(p=>`<button class="chip ${p.id===plat?'on':''}" data-a="plat" data-v="${p.id}" aria-pressed="${p.id===plat}">${p.logo?im(p.logo,'w92'):''}${esc(p.n)}</button>`).join('')}<button class="chip" data-a="choisir">Choisir</button></div>`:'')
     +(plat?'':invitation()+(IOS&&!ICONE?`<section class="carte"><h2>Installer sur iPhone</h2><p>Appuie sur Partager, puis « Sur l'écran d'accueil ». Connecte-toi ensuite à ton compte depuis l'icône pour retrouver ta liste.</p></section>`:'')
       +(l.length?sec(l.some(s=>vus(s).length)?'Continuer':'À commencer',`<div class="rail" data-s="cont">${l.map(grande).join('')}</div>`):all().length?'':`<section class="carte"><h2>Ta liste est vide</h2><p>Ajoute une série ou un film, puis indique où tu en es.</p><button class="btn" data-a="add">Ajouter un titre</button></section>`)+tops())
-    +decouvrir()},
+    +decouvrir()+`<p class="dim pied">Tv-Geek, pour suivre tes séries et tes films épisode par épisode. ${CONF}</p>`},
 voir(){
   const a=aVoir('v'),lim=Date.now()-30*864e5,st=a.filter(s=>vus(s).length),nw=a.filter(s=>!vus(s).length),L=l=>l.length?`<div class="liste">${l.map(row).join('')}</div>`:'';
   if(!all().length)return vide('Ta liste est vide','Cherche une série ou un film, ajoute-le, puis indique où tu en es.');
@@ -526,7 +529,7 @@ const rang=(a,v,t,d)=>`<button class="rang" data-a="${a}" data-v="${v}"><span><b
 function monCompte(){
   const m=`<p id="cmsg" role="status">${esc(cmsg)}</p>`,perdus=conf==='deco'?`<p>Des changements ne sont pas envoyés. Si tu te déconnectes maintenant, ils seront perdus.</p>`:'',deco=`<button class="btn alt" data-a="deco">${conf==='deco'?'Se déconnecter quand même':'Se déconnecter'}</button>`;
   const autres=`<div>${rang('sous','plats','Mes plateformes','Choisis celles que tu as')}${rang('sous','stats','Mes stats','Temps passé, épisodes par mois')}${rang('invite','','Inviter quelqu\'un','Chacun a sa liste et son compte'+(sansRelais&&key?'. Le lien contient ta clé TMDB':''))}${rang('sous','sauv','Sauvegarde','Télécharger ou restaurer une copie')}</div>`;
-  const bas=`${sansRelais?`<div class="carte"><h2>Changer de clé</h2>${cle()}</div>`:''}<div class="cred"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB"><p class="dim">This product uses the TMDB API but is not endorsed or certified by TMDB. Disponibilité en streaming : JustWatch.</p></div>`;
+  const bas=`${sansRelais?`<div class="carte"><h2>Changer de clé</h2>${cle()}</div>`:''}<div class="cred"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB"><p class="dim">This product uses the TMDB API but is not endorsed or certified by TMDB. Disponibilité en streaming : JustWatch.</p></div><p class="pied">${CONF}</p>`;
   if(ses)return `<div class="cpt" id="compte"><div class="carte"><b style="overflow-wrap:anywhere">${esc(ses.email)}</b><p id="etat" role="status">${esc(etat())}</p>${m}<div class="acts"><button class="btn" data-a="sync">Synchroniser</button></div></div>${autres}
     ${perdus}<div class="acts">${deco}</div><p class="dim">Se déconnecter retire ta liste de cet appareil. Elle reste sur ton compte.</p>
     ${conf==='suppr'?'<p>Ton compte et ta liste en ligne seront effacés pour de bon. La liste de cet appareil reste ici.</p>':''}<div class="acts"><button class="${conf==='suppr'?'btn':'lien non'}" data-a="suppr">${conf==='suppr'?'Confirmer la suppression du compte':'Supprimer mon compte'}</button></div>${bas}</div>`;
