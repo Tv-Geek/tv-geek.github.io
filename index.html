@@ -424,8 +424,19 @@ const trouve=(t,id)=>[...(reco?.pour||[]),...(reco?.tend||[]),...Object.values(p
 /* --- recherche --- */
 let seq=0,st;
 function drawFound(){$('res').innerHTML=found.map((r,i)=>{const id=r.media_type+r.id,has=!!shows[id],t=r.title||r.name||'?',w=adding.has(id),y=(r.release_date||r.first_air_date||'').slice(0,4);return `<div class="found"><button class="post" data-a="pick" data-i="${i}" aria-label="${has?'Ouvrir':'Ajouter'} ${esc(t)}">${art({title:t,img:path(r.poster_path)},'w185')}</button><div><b>${esc(t)}</b><div class="dim">${r.media_type==='movie'?'Film':'Série'}${y?' de '+esc(y):''}</div><p>${esc(r.overview)}</p></div><button class="ck ${has?'on':''}" data-a="pick" data-i="${i}" ${w?'disabled':''} aria-label="${has?'Ouvrir la fiche de':'Ajouter'} ${esc(t)}">${has?CK:w?'…':ic('M12 5v14M5 12h14',22,2.6)}</button></div>`}).join('')}
+/* Faute de frappe : TMDB ne trouve que les débuts de mots exacts. On cherche des morceaux du titre, puis on garde les titres qui ressemblent à ce qui a été écrit. */
+const plat1=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+function ressemble(a,b){if(!a||!b)return 0;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const l=[i];for(let j=1;j<=b.length;j++)l[j]=Math.min(p[j]+1,l[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=l}return 1-p[b.length]/Math.max(a.length,b.length)}
+async function proches(t){
+  const x=plat1(t).slice(0,60);if(x.length<4)return [];const mots=x.split(' ').filter(m=>m.length>2).sort((a,b)=>b.length-a.length),M=new Set();
+  for(const c of [.75,.6,.45])if(x.length*c>=3)M.add(x.slice(0,Math.ceil(x.length*c)).trim());
+  if(mots.length>1)for(const m of mots.slice(0,3)){M.add(m);if(m.length>4)M.add(m.slice(0,-1))}if(mots[0]?.length>5)M.add(mots[0].slice(0,4));M.delete(x);
+  const R=await Promise.all([...M].slice(0,9).map(query=>api('search/multi',{query}).catch(()=>({})))),V=new Map();
+  for(const o of R.flatMap(r=>r.results||[])){if(o.media_type!=='tv'&&o.media_type!=='movie')continue;const n=Math.max(...[o.title,o.name,o.original_title,o.original_name].map(y=>ressemble(x,plat1(y))));if(n>=.65)V.set(o.media_type+o.id,{o,n:n+Math.min(.15,Math.log10(1+(o.vote_count||0))/30)})}
+  return [...V.values()].sort((a,b)=>b.n-a.n).slice(0,6).map(v=>v.o)}
 async function search(){const t=$('s').value.trim(),n=++seq;$('msg').textContent='Recherche…';
-  try{const r=await(t?api('search/multi',{query:t}):api('trending/all/week'));if(n!==seq)return;found=(r.results||[]).filter(x=>x.media_type==='tv'||x.media_type==='movie');$('msg').textContent=!t?'Tendances de la semaine':found.length?'':'Aucun résultat. Essaie le titre original.';drawFound()}
+  try{const r=await(t?api('search/multi',{query:t}):api('trending/all/week'));if(n!==seq)return;let l=(r.results||[]).filter(x=>x.media_type==='tv'||x.media_type==='movie'),aide=false;if(t&&!l.length){l=await proches(t);if(n!==seq)return;aide=l.length>0}
+    found=l;$('msg').textContent=!t?'Tendances de la semaine':aide?`Tu voulais dire : ${l[0].title||l[0].name} ?`:l.length?'':'Aucun résultat. Essaie le titre original.';drawFound()}
   catch(e){if(n===seq){$('msg').textContent=why(e)}}}
 
 /* --- bouton retour du téléphone et du navigateur ---
