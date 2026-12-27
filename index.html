@@ -147,8 +147,8 @@ html:has(dialog[open]){overflow:hidden}
 <button data-tab="venir"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 11h16M9 3v5M15 3v5"/></svg>À venir</button>
 <button data-tab="series"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v17l-6-5-6 5z"/></svg>Ma liste</button>
 </div></nav>
-<dialog id="dlg" aria-label="Fiche"></dialog>
-<dialog id="addd" aria-label="Chercher une série, un film ou une personne"><div class="rech"><input id="s" type="search" placeholder="Titre, acteur ou réalisateur" aria-label="Titre d'une série ou d'un film, ou nom d'une personne" autocomplete="off"><button class="lien" data-a="close">Fermer</button></div><p id="msg" role="status"></p><div id="res"></div></dialog>
+<dialog id="dlg" closedby="none" aria-label="Fiche"></dialog>
+<dialog id="addd" closedby="none" aria-label="Chercher une série, un film ou une personne"><div class="rech"><input id="s" type="search" placeholder="Titre, acteur ou réalisateur" aria-label="Titre d'une série ou d'un film, ou nom d'une personne" autocomplete="off"><button class="lien" data-a="close">Fermer</button></div><p id="msg" role="status"></p><div id="res"></div></dialog>
 <div class="toast" id="toast" role="status" hidden><span></span><button></button></div>
 <input type="file" id="file" accept=".json,application/json" hidden>
 <script>
@@ -701,7 +701,11 @@ document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='q'){q=t.valu
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='key')document.querySelector('[data-a=key]').click()});
 document.addEventListener('change',ev=>{const fi=/^f-(genre|annee|note|duree|plat|tri)$/.exec(ev.target.id);if(fi)return filtre(fi[1],ev.target.value);if(ev.target.id==='file'&&ev.target.files[0])ev.target.files[0].text().then(restore);
   if(ev.target.id==='pos'&&ev.target.value){const s=shows[cur],v=ev.target.value,id=cur,was={...s.w},l=s.last;for(const [n,e] of miss(s)){s.w[k(n,e)]=0;if(v===k(n,e))break}s.last=Date.now();save(id);const nx=next(s);sais=nx?nx[0]:sais;render();toast('Progression enregistrée','Annuler',()=>back(id,was,l))}});
-for(const d of [$('dlg'),$('addd')])d.addEventListener('close',()=>{if(d.id==='dlg'&&!d.open)pv=qui=null;if(TO.parentNode===d)(ouverte()||document.body).append(TO);const h=history.state;if(h?.d&&!ouverte())history.go(-h.d);else if(d.id==='dlg'&&!d.open&&h?.f&&$('addd').open)history.go(1-h.d);if(d.id==='dlg'&&$('addd').open)drawFound();render()});
+/* Sur Android, le bouton retour ferme la fenêtre ouverte sans passer par l'historique : il sauterait toutes les fiches empilées. closedby=none l'évite.
+   Les navigateurs qui ne le connaissent pas envoient cancel : on revient alors d'une seule étape, même quand la fermeture ne peut pas être refusée. */
+let forcee=false;$('dlg').addEventListener('cancel',e=>{if(e.target!==$('dlg')||!(history.state?.d>1))return;if(e.cancelable){e.preventDefault();quitte()}else forcee=true});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||!ouverte()||e.target.id==='s'&&e.target.value)return;e.preventDefault();$('dlg').open?quitte():$('addd').close()});
+for(const d of [$('dlg'),$('addd')])d.addEventListener('close',()=>{if(forcee&&d.id==='dlg'){forcee=false;if(!d.open&&history.state?.d>1){d.showModal();return history.back()}}if(d.id==='dlg'&&!d.open)pv=qui=null;if(TO.parentNode===d)(ouverte()||document.body).append(TO);const h=history.state;if(h?.d&&!ouverte())history.go(-h.d);else if(d.id==='dlg'&&!d.open&&h?.f&&$('addd').open)history.go(1-h.d);if(d.id==='dlg'&&$('addd').open)drawFound();render()});
 for(const d of [$('dlg'),$('addd')])d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()});
 let ts;addEventListener('storage',()=>{clearTimeout(ts);ts=setTimeout(()=>{load();key=LS.get('ms-cle')||'';ses=lit('ms-session');compte=lit('ms-compte');plats=[].concat(lit('ms-plats')||[]);render()},120)});
 
