@@ -687,7 +687,7 @@ function retourMail(){const h=new URLSearchParams(location.hash.slice(1)),at=h.g
   if(!pret())note(cmsg)}
 
 /* --- notifications : la base envoie un message par jour au plus, vers 18 h, si une série de la liste a un épisode ce jour-là --- */
-const PUSHK='__PUSHK__',NP='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
+const PUSHK='BL5pito-MR4UVhc54s9taTJaeHYTOsL4FdeFkzSzpDPy9RG_K9uNEuWWSSzQ6_4KoyXCrPcBu5bfWhZzbXolcp4',NP='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
 const notifOn=()=>{const x=lit('ms-notif');return NP&&!!ses&&x?.uid===ses.uid&&Notification.permission==='granted'};
 const enreg=async()=>{await navigator.serviceWorker.register('sw.js');return navigator.serviceWorker.ready};
 const abonnement=async()=>NP?(await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription():null;
