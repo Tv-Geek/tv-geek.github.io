@@ -95,6 +95,9 @@ dialog::backdrop{background:#05090dd9}
 .db{padding:16px 20px calc(110px + env(safe-area-inset-bottom));display:grid;gap:18px}
 .avis{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}.note{display:flex;align-items:center;gap:8px}.note b{font-size:26px;font-weight:800;line-height:1}.note .dim{margin-left:-4px}.src{border:1px solid #5b6e80;border-radius:6px;padding:2px 7px;font-weight:800;font-size:13px}.buzz{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px;color:var(--ac)}a.lien{display:flex;align-items:center;min-height:44px;width:100%;text-decoration:none}
 .ou{background:var(--sf);border-radius:12px;padding:13px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}.ou>.dim{width:100%}.ou b{display:flex;align-items:center;gap:9px}.ou img{width:32px;height:32px;border-radius:8px}
+.vod{flex-basis:100%;display:grid;gap:10px;border-top:1px solid var(--ln);padding-top:12px}.vod>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}.vod .dim{width:100%}.vod .lien{width:auto;font-size:15px}
+.sup{display:grid;gap:22px}.sup h3{font-size:17px;margin-bottom:10px}.sup:empty{display:none}
+.act{width:96px}.act .post{border-radius:12px;aspect-ratio:4/5}.act b,.act .dim{display:block;font-size:14px;line-height:1.25;overflow-wrap:anywhere}.act b{margin-top:7px;font-weight:700}.act .dim{font-size:13px}
 .sais{margin-bottom:4px;padding-block:3px}.sais .chip.on{background:var(--tx)}
 .ep{display:flex;align-items:center;gap:14px;min-height:64px;border-bottom:1px solid var(--ln);padding:6px 0}.ep>span:first-child{width:24px;font-size:18px;font-weight:700;color:var(--mu)}.ep>div{flex:1}.ep b{display:block;font-weight:600;line-height:1.25}
 .etat{display:flex;align-items:center;gap:10px;font-weight:700}.etat svg{color:var(--ac)}
@@ -261,7 +264,7 @@ const court=d=>d?new Date(d+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',
 const cle=()=>`<label for="key">Clé TMDB<small>Clé API courte ou jeton d'accès. Elle reste enregistrée sur cet appareil.</small><input id="key" type="password" autocomplete="off" spellcheck="false"></label><button class="btn" data-a="key">Enregistrer la clé</button>`;
 function grande(s){const [n,e]=next(s);return `<div class="gde"><button class="vue" ${vers(s)}>${paysage(s)}<span class="av"><i style="width:${pc(s)}%"></i></span></button><div><div><b>${esc(s.title)}</b><span class="dim">${[lbl(s,n,e),mins(s,n,e)?mn(mins(s,n,e)):''].filter(Boolean).join(', ')}</span></div>${coche(s,n,e)}</div></div>`}
 function row(s){const [n,e]=next(s),t=info(s,n,e)[0],N=sortis(s),v=vus(s).length;return `<div class="row"><button class="post" ${vers(s)}>${art(s,'w185')}</button><div><b>${esc(s.title)}</b><span>${s.film?'Film':`${lbl(s,n,e)}${t?' : '+esc(t):''}`}</span><span class="dim">${infos(s,n,e)}</span>${s.film?'':`<span class="p"><span class="bar"><i style="width:${v/N*100}%"></i></span><span class="dim">${v} sur ${N}</span></span>`}</div>${coche(s,n,e)}</div>`}
-const boite=(x,bas)=>{const i=x.t+x.id,s=shows[i];return `<button class="aff" ${s?`data-a="open" data-id="${i}"`:`data-a="voirsug" data-t="${x.t}" data-id="${x.id}"`} aria-label="${s?'Fiche de':'Découvrir'} ${esc(x.title)}"><span class="post">${art(x)}${s?`<span class="marque">${ic('M5 12.500l5 5L19.500 7',18,3)}</span>`:''}</span>${bas}</button>`};
+const boite=(x,bas,a)=>{const i=x.t+x.id,s=shows[i];return `<button class="aff" ${a?`data-a="${a}" data-id="${i}"`:s?`data-a="open" data-id="${i}"`:`data-a="voirsug" data-t="${x.t}" data-id="${x.id}"`} aria-label="${s?'Fiche de':'Découvrir'} ${esc(x.title)}"><span class="post">${art(x)}${s?`<span class="marque">${ic('M5 12.500l5 5L19.500 7',18,3)}</span>`:''}</span>${bas}</button>`};
 const carte=x=>boite(x,`<span class="dim">${[x.t==='tv'?'Série':'Film',x.y].filter(Boolean).map(esc).join(', ')}</span>`);
 const topDe=t=>(reco?.tend||[]).filter(x=>x.t===t);
 function tops(){const h=[['tv','Top séries du moment'],['movie','Top films du moment']].map(([t,n])=>{const l=topDe(t).slice(0,10);return l.length?sec(n,`<div class="rail" data-s="top${t}">${l.map((x,i)=>`<div style="width:128px">${boite(x,`<span class="rg"><b>${i+1}</b><span>${esc(x.title)}</span></span>`)}</div>`).join('')}</div>`,'<span class="dim">cette semaine</span>'):''}).join('');return h&&`<div id="tops">${h}</div>`}
@@ -341,16 +344,16 @@ function avis(id,s){
 
 /* --- fiche --- */
 let sais=0;
-const tete=(s,meta,coeur)=>`<div class="fh">${s.bd||s.img?im(s.bd||s.img,s.bd?'w1280':'w780'):''}<div class="bt"><button data-a="close" aria-label="Fermer">${ic('M15 5l-7 7 7 7',22,2.4)}</button>${coeur?`<button data-a="fav" class="${s.fav?'on':''}" aria-pressed="${!!s.fav}" aria-label="Favori">${ic('M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500C21 11.500 19 15 12 20z')}</button>`:''}</div><div class="ti"><h2>${esc(s.title)}</h2><p>${meta.filter(Boolean).map(esc).join(', ')}</p></div></div>`;
-const regarder=(s,cherche,echec)=>{const l=ou(s),o=origine(s);return `<div class="ou"><span class="dim">À voir sur :</span>${l.length?l.map(n=>`<b>${logo(n)}${esc(n)}</b>`).join(''):cherche?'<b>Recherche…</b>':o?`<b>${logo(o)}${esc(o)}</b><span class="dim" style="width:auto">plateforme d'origine</span>`:echec?"<b>Je n'ai pas pu vérifier, pas de connexion</b>":`<b>${s.loc?"En location ou à l'achat":'Pas encore en streaming'}</b>`}</div>`};
+const tete=(s,meta,coeur)=>`<div class="fh">${s.bd||s.img?im(s.bd||s.img,s.bd?'w1280':'w780'):''}<div class="bt"><button data-a="close" aria-label="${history.state?.d>1?'Retour':'Fermer'}">${ic('M15 5l-7 7 7 7',22,2.4)}</button>${coeur?`<button data-a="fav" class="${s.fav?'on':''}" aria-pressed="${!!s.fav}" aria-label="Favori">${ic('M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500C21 11.500 19 15 12 20z')}</button>`:''}</div><div class="ti"><h2>${esc(s.title)}</h2><p>${meta.filter(Boolean).map(esc).join(', ')}</p></div></div>`;
+const regarder=(id,s,cherche,echec)=>{const l=ou(s),o=origine(s);return `<div class="ou"><span class="dim">À voir sur :</span>${l.length?l.map(n=>`<b>${logo(n)}${esc(n)}</b>`).join(''):cherche?'<b>Recherche…</b>':o?`<b>${logo(o)}${esc(o)}</b><span class="dim" style="width:auto">plateforme d'origine</span>`:echec?"<b>Je n'ai pas pu vérifier, pas de connexion</b>":`<b>${s.loc?"En location ou à l'achat":'Pas encore en streaming'}</b>`}${vod(id)}</div>`};
 const syn=s=>`<p>${esc(s.syn)||'Pas de résumé disponible sur TMDB.'}</p>`;
 function detail(){
   if(pv)return apercu();
   const s=shows[cur],d=$('dlg');if(!s){d.close();return}
-  const y=d.scrollTop,rx=d.querySelector('.sais')?.scrollLeft||0,to=TO.parentNode===d,v=vus(s),l=miss(s),nx=next(s),multi=!s.film&&s.seasons.length>1;
+  const y=d.scrollTop,rx=d.querySelector('.sais')?.scrollLeft||0,to=TO.parentNode===d,rails=glisse(d),v=vus(s),l=miss(s),nx=next(s),multi=!s.film&&s.seasons.length>1;
   if(!s.film&&!s.seasons.some(x=>x.n===sais))sais=nx?nx[0]:s.seasons.at(-1)?.n;
   const S=s.film?null:s.seasons.find(x=>x.n===sais),c=S?S.e.filter(e=>seen(s,sais,e)).length:0;
-  d.innerHTML=tete(s,[(s.film?'Film':'Série')+(s.year?' de '+s.year:''),s.genre,s.film?(s.run?mn(s.run):''):s.ended?'terminée':'en cours'],true)+`<div class="db">${avis(cur,s)}${regarder(s,s.attente||verif.has(cur),rate.has(cur))}
+  d.innerHTML=tete(s,[(s.film?'Film':'Série')+(s.year?' de '+s.year:''),s.genre,s.film?(s.run?mn(s.run):''):s.ended?'terminée':'en cours'],true)+`<div class="db">${avis(cur,s)}${regarder(cur,s,s.attente||verif.has(cur),rate.has(cur))}
   ${s.film?`<button class="btn large ${v.length?'alt':''}" data-a="ep" data-n="1" data-e="1">${v.length?'':CK}${v.length?'Marquer comme pas vu':"J'ai vu ce film"}</button>`:nx?`<button class="btn large" data-a="ep" data-n="${nx[0]}" data-e="${nx[1]}">${CK}J'ai vu ${multi?code(...nx):"l'épisode "+nx[1]}</button>`:s.attente?'':`<div class="etat">${CK}${s.ended?'Série terminée':'Tu es à jour'}</div>`}
   ${!s.film&&!v.length&&nx?`<label for="pos">Où en es-tu ?<select id="pos"><option value="">Pas commencée</option><option value="all">J'ai tout vu</option>${l.map(([n,e])=>`<option value="${n}x${e}">Vu jusqu'à ${code(n,e)}</option>`).join('')}</select></label>`:''}
   ${syn(s)}
@@ -359,12 +362,42 @@ function detail(){
     <div class="tt" style="margin:0"><span class="dim" style="flex:1">${c} vu${c>1?'s':''} sur ${S.e.length}${l.length?`, ${dur(sum(s,l))} à rattraper en tout`:''}</span><button class="lien" data-a="season" data-n="${sais}">${c&&c>=S.e.filter(e=>aired(s,sais,e)).length?'Tout décocher':'Tout cocher'}</button></div>
     ${S.e.map(e=>{const [t,dt,r]=info(s,sais,e),on=seen(s,sais,e),a=aired(s,sais,e);return `<div class="ep"><span>${e}</span><div><b>${esc(t)||'Épisode '+e}</b><span class="dim">${[a?dt?court(dt):'':dt?'Sort le '+court(dt):'Pas encore daté',r?mn(r):''].filter(Boolean).join(', ')}</span></div>${a||on?`<button class="ck ${on?'on':'fut'}" data-a="ep" data-n="${sais}" data-e="${e}" aria-pressed="${on}" aria-label="Épisode ${e} vu">${CK}</button>`:''}</div>`}).join('')}</div>`:''}
   <div><h3 style="font-size:17px">Ma note</h3><div class="stars" role="group" aria-label="Ma note">${[1,2,3,4,5].map(i=>`<button data-a="rate" data-v="${i}" class="${i<=(s.rate||0)?'on':''}" aria-label="${i} sur 5">★</button>`).join('')}</div></div>
+  ${sup(cur)}
   <div class="acts"><button class="btn alt" data-a="upd">Actualiser la fiche</button><button class="${confirmDel?'btn':'btn alt'}" data-a="del">${confirmDel?'Confirmer la suppression':'Supprimer de ma liste'}</button></div>${confirmDel?'<p class="dim">Les épisodes cochés seront effacés aussi.</p>':''}</div>`;
-  if(to)d.append(TO);d.scrollTop=y;const r=d.querySelector('.sais');if(r){r.scrollLeft=rx;if(!rx)r.querySelector('.on')?.scrollIntoView({block:'nearest',inline:'center'});d.scrollTop=y}}
-function apercu(){const x=pv,d=$('dlg'),to=TO.parentNode===d,y=d.scrollTop;
-  d.innerHTML=tete(x,[(x.t==='tv'?'Série':'Film')+(x.y?' de '+x.y:'')])+`<div class="db">${avis(x.t+x.id,x)}${regarder(x,!x.on&&!x.echec,x.echec)}<button class="btn large" data-a="sugadd">Ajouter à ma liste</button><div class="acts"><button class="btn alt" data-a="sugvu">Déjà vu</button><button class="btn alt" data-a="sugnon">Pas intéressé</button></div>${syn(x)}${x.par?.length?`<p class="dim">Suggéré parce que tu as vu ${esc(x.par.slice(0,3).join(', '))}.</p>`:''}</div>`;
-  if(to)d.append(TO);d.scrollTop=y;
-  if(!x.on&&!x.chargement&&!x.echec){x.chargement=true;x.echec=false;api((x.t==='tv'?'tv/':'movie/')+x.id,{append_to_response:'watch/providers'}).then(r=>{Object.assign(x,lieux(r));x.net=r.networks?.[0]?.name||''}).catch(()=>{x.echec=true}).finally(()=>{x.chargement=false;if(pv===x&&d.open)apercu()})}}
+  if(to)d.append(TO);remet(d,cur,rails);d.scrollTop=y;const r=d.querySelector('.sais');if(r){r.scrollLeft=rx;if(!rx)r.querySelector('.on')?.scrollIntoView({block:'nearest',inline:'center'});d.scrollTop=y}}
+function apercu(){const x=pv,d=$('dlg'),to=TO.parentNode===d,y=d.scrollTop,rails=glisse(d);
+  d.innerHTML=tete(x,[(x.t==='tv'?'Série':'Film')+(x.y?' de '+x.y:'')])+`<div class="db">${avis(x.t+x.id,x)}${regarder(x.t+x.id,x,!x.on&&!x.echec,x.echec)}<button class="btn large" data-a="sugadd">Ajouter à ma liste</button><div class="acts"><button class="btn alt" data-a="sugvu">Déjà vu</button><button class="btn alt" data-a="sugnon">Pas intéressé</button></div>${syn(x)}${x.par?.length?`<p class="dim">Suggéré parce que tu as vu ${esc(x.par.slice(0,3).join(', '))}.</p>`:''}${sup(x.t+x.id)}</div>`;
+  if(to)d.append(TO);remet(d,x.t+x.id,rails);d.scrollTop=y;
+}
+
+/* --- casting, titres similaires, location et achat : gardés en mémoire le temps de la visite --- */
+const sups=new Map(),connus=new Map();
+const boutiques=d=>{const p=d['watch/providers']?.results?.FR||{},f=l=>{const m=new Map();for(const x of l||[]){const n=nomP(String(x.provider_name));if(!bis(n)&&!m.has(n))m.set(n,{n,logo:path(x.logo_path)})}return [...m.values()]};return {louer:f(p.rent),acheter:f(p.buy)}};
+async function chargeSup(id){
+  if(!ID.test(id)||!pret()||sups.has(id)&&!sups.get(id).echec)return;
+  const o={run:true},[t,n]=split(id);sups.set(id,o);
+  try{const d=await api(t+'/'+n,{append_to_response:'credits,recommendations,watch/providers'}),C=d.credits||{},noms=l=>[...new Set((l||[]).map(x=>String(x.name)))].slice(0,3).join(', ');
+    o.par=t==='tv'?noms(d.created_by):noms(C.crew?.filter(x=>x.job==='Director'));
+    o.cast=(C.cast||[]).slice(0,15).map(x=>({n:String(x.name||''),r:String(x.character||'').replace(/ ?\((voice|uncredited)\)/g,''),img:path(x.profile_path)})).filter(x=>x.n);
+    o.sim=(d.recommendations?.results||[]).map(x=>mini(x,x.media_type||t)).filter(x=>ID.test(x.t+x.id)&&x.img).slice(0,15);
+    Object.assign(o,boutiques(d));o.lieux=lieux(d);o.net=d.networks?.[0]?.name||''}catch{o.echec=true}
+  o.run=false;if(sups.size>80)sups.delete(sups.keys().next().value);
+  if(pv&&vueId()===id)complete(pv);
+  if($('dlg').open&&vueId()===id)detail()}
+const complete=x=>{const o=sups.get(x.t+x.id);if(!o||o.run)return;if(o.echec)x.echec=!x.on;else Object.assign(x,o.lieux,{net:o.net,echec:false})};
+const vueId=()=>pv?pv.t+pv.id:cur;
+const vod=id=>{const o=sups.get(id),l=(t,L)=>L?.length?`<div><span class="dim">${t} :</span>${L.map(x=>`<b>${x.logo?im(x.logo,'w92'):''}${esc(x.n)}</b>`).join('')}</div>`:'';
+  if(!o?.louer?.length&&!o?.acheter?.length)return '';const [t,n]=split(id);
+  const a=(x,L)=>L.some(y=>y.n===x.n);
+  return `<div class="vod">${l('À louer ou à acheter sur',o.louer.filter(x=>a(x,o.acheter)))}${l('À louer sur',o.louer.filter(x=>!a(x,o.acheter)))}${l('À acheter sur',o.acheter.filter(x=>!a(x,o.louer)))}<div><a class="lien" target="_blank" rel="noopener" href="https://www.themoviedb.org/${t}/${n}/watch?locale=FR">Voir les offres</a><span class="dim" style="width:auto">Source : JustWatch</span></div></div>`};
+function sup(id){const o=sups.get(id);
+  if(!o||o.run)return `<div class="sup"><p class="dim" role="status">Chargement du casting…</p></div>`;
+  if(o.echec)return `<div class="sup"><p class="dim">Le casting et les titres similaires n'ont pas pu être chargés.</p><button class="btn alt" data-a="resup">Réessayer</button></div>`;
+  const sim=o.sim.filter(x=>!non.has(x.t+x.id));
+  return `<div class="sup">${o.cast.length||o.par?`<section><h3>Casting</h3>${o.par?`<p class="dim" style="margin-bottom:10px">${id.startsWith('tv')?'Créée':'Réalisé'} par ${esc(o.par)}</p>`:''}${o.cast.length?`<div class="rail" data-s="cast" tabindex="0" role="group" aria-label="Casting">${o.cast.map(x=>`<div class="act"><span class="post">${x.img?im(x.img,'w185'):`<span class="ph">${esc(x.n.split(/\s+/).map(m=>m[0]).join('').slice(0,3))}</span>`}</span><b>${esc(x.n)}</b>${x.r?`<span class="dim">${esc(x.r)}</span>`:''}</div>`).join('')}</div>`:''}</section>`:''}${sim.length?`<section><h3>Titres similaires</h3><div class="rail" data-s="sim">${sim.map(x=>`<div style="width:116px">${boite(x,`<span class="dim">${esc(x.title)}</span>`,'sim')}</div>`).join('')}</div></section>`:''}</div>`}
+/* Une fiche redessinée garde la position de ses rangées ; une autre fiche repart du début. */
+const glisse=d=>({id:d.dataset.vue,p:[...d.querySelectorAll('.sup [data-s]')].map(r=>[r.dataset.s,r.scrollLeft])});
+const remet=(d,id,g)=>{d.dataset.vue=id;if(g.id===id)for(const [k,x] of g.p){const r=d.querySelector(`.sup [data-s=${k}]`);if(r&&x)r.scrollLeft=x}};
 
 /* --- suggestions : recommandations TMDB à partir des titres vus --- */
 let reco=null,recoSig='',recoRun=false,recoErr='',non=new Set((()=>{try{return JSON.parse(LS.get('ms-non'))||[]}catch{return []}})());
@@ -391,13 +424,21 @@ async function search(){const t=$('s').value.trim(),n=++seq;$('msg').textContent
   catch(e){if(n===seq){$('msg').textContent=why(e)}}}
 
 /* --- bouton retour du téléphone et du navigateur ---
-   Chaque écran ouvert ajoute une étape à l'historique : p = étape ajoutée par l'appli, d = une fenêtre (fiche ou recherche) est ouverte. */
+   Chaque écran ouvert ajoute une étape à l'historique : p = étape ajoutée par l'appli, d = une fenêtre (fiche ou recherche) est ouverte.
+   d compte les fiches empilées quand on passe d'un titre à un titre similaire, f = titre affiché, y = position dans la fiche. */
 /* Après une panne, les suggestions sont redemandées. */
 const relance=()=>{if(recoErr){recoErr='';recoSig=''}};
 function va(t,s=''){relance();const c=t!==tab||s!==sous;tab=t;sous=s;conf='';cmsg='';ordre={};if(c)history.pushState({tab,sous,p:1},'');render();scrollTo(0,0)}
 const ouverte=()=>document.querySelector('dialog[open]');
-function montre(d){if(!d.open)d.showModal();if(!history.state?.d)history.pushState({tab,sous,p:1,d:1},'')}
-addEventListener('popstate',e=>{const s=e.state;if(!s?.tab)return;if(s.d){if(!ouverte())history.back();return}
+function montre(d,f){const h=history.state,suite=d.open&&h?.d&&h.f&&f&&h.f!==f;if(!d.open)d.showModal();
+  if(!h?.d)history.pushState({tab,sous,p:1,d:1,f},'');else if(suite)history.pushState({tab,sous,p:1,d:h.d+1,f},'');else if(f&&h.f!==f)history.replaceState({...h,f},'');
+  d.querySelector('.fh [data-a=close]')?.setAttribute('aria-label',history.state.d>1?'Retour':'Fermer')}
+/* Position de la fiche quittée, à noter avant d'en dessiner une autre. */
+const repere=()=>{if($('dlg').open&&history.state?.f&&history.state.f===vueId())history.replaceState({...history.state,y:$('dlg').scrollTop},'')};
+const quitte=()=>{if($('dlg').open&&history.state?.d>1)history.back();else $('dlg').close()};
+function revoir(s){if(shows[s.f])open(s.f);else if(connus.has(s.f))voir(connus.get(s.f));else return $('dlg').close();$('dlg').scrollTop=s.y||0;if(!TO.hidden)$('dlg').append(TO)}
+function voir(x){repere();connus.set(x.t+x.id,x);pv=x;cur=null;chercheNote(x.t+x.id);chargeSup(x.t+x.id);complete(x);apercu();montre($('dlg'),x.t+x.id);$('dlg').scrollTop=0}
+addEventListener('popstate',e=>{const s=e.state;if(!s?.tab)return;if(s.d){if(!ouverte())history.back();else if($('dlg').open&&s.f)revoir(s);return}
   ouverte()?.close();if(s.tab===tab&&s.sous===sous)return;tab=s.tab;sous=s.sous;conf='';cmsg='';ordre={};render()});
 
 /* --- actions --- */
@@ -410,7 +451,7 @@ function tick(id,n,e){
   const L=eps(s),i=L.findIndex(y=>y[0]===n&&y[1]===e),m=L.slice(0,i).filter(y=>!seen(s,...y));
   if(m.length)toast(code(n,e)+' vu.',m.length>1?'Cocher les '+m.length+' précédents':'Cocher le précédent',()=>{const s=shows[id];if(!s)return;for(const y of m)s.w[k(...y)]??=0;save(id);render()});
   else toast(s.title+(s.film?'':' '+code(n,e))+' : vu','Annuler',undo)}
-function open(id){pv=null;cur=id;confirmDel=false;const s=shows[id],nx=next(s);sais=s.film?0:nx?nx[0]:s.seasons.at(-1)?.n||0;chercheNote(id);if(TO.parentNode!==document.body)document.body.append(TO);detail();montre($('dlg'));$('dlg').scrollTop=0;if(!ou(s).length||Date.now()-(s.upd||0)>216e5)verifie(id)}
+function open(id){repere();pv=null;cur=id;chargeSup(id);confirmDel=false;const s=shows[id],nx=next(s);sais=s.film?0:nx?nx[0]:s.seasons.at(-1)?.n||0;chercheNote(id);if(TO.parentNode!==document.body)document.body.append(TO);detail();montre($('dlg'),id);$('dlg').scrollTop=0;if(!ou(s).length||Date.now()-(s.upd||0)>216e5)verifie(id)}
 async function restore(txt){
   let d;try{d=JSON.parse(txt)}catch{}const S=d?.shows;if(!S||typeof S!=='object')return toast('Cette copie ne peut pas être lue');
   let n=0,ko=[];const L=Object.values(S).filter(o=>o&&typeof o.title==='string');
@@ -425,11 +466,13 @@ async function restore(txt){
   if($('imp')&&!ko.length)$('imp').value='';render();toast(n?n+(n>1?' titres restaurés':' titre restauré'):'Aucun nouveau titre à restaurer')}
 const A={
   add(){$('s').value='';found=[];$('res').innerHTML='';montre($('addd'));search()},
-  voirsug(b){const x=trouve(b.dataset.t,b.dataset.id);if(!x)return;pv=x;chercheNote(x.t+x.id);apercu();montre($('dlg'));$('dlg').scrollTop=0},
+  voirsug(b){const x=trouve(b.dataset.t,b.dataset.id);if(x)voir(x)},
+  sim(b){const i=b.dataset.id,x=sups.get(vueId())?.sim?.find(x=>x.t+x.id===i);if(shows[i])open(i);else if(x)voir(connus.get(i)||x)},
+  resup(){if(pv)pv.echec=false;chargeSup(vueId());detail()},
   async sugadd(b){const x=pv;b.disabled=true;try{const i=await add(x.t,x.id);if(pv!==x)return render();open(i);render();toast(x.title+' : ajouté')}catch(e){b.disabled=false;toast(why(e))}},
-  async sugvu(b){const x=pv;b.disabled=true;try{const i=await add(x.t,x.id),s=shows[i];for(const y of miss(s))s.w[k(...y)]??=0;s.last=Date.now();save(i);if(pv===x)$('dlg').close();render();toast(x.title+' : marqué comme vu','Ouvrir',()=>shows[i]&&open(i))}catch(e){b.disabled=false;toast(why(e))}},
-  sugnon(){const x=pv,i=x.t+x.id,s=()=>LS.set('ms-non',JSON.stringify([...non]));non.add(i);s();$('dlg').close();toast(x.title+' ne sera plus proposé','Annuler',()=>{non.delete(i);s();render()})},
-  close(b){b.closest('dialog').close()},
+  async sugvu(b){const x=pv;b.disabled=true;try{const i=await add(x.t,x.id),s=shows[i];for(const y of miss(s))s.w[k(...y)]??=0;s.last=Date.now();save(i);if(pv===x)quitte();render();toast(x.title+' : marqué comme vu','Ouvrir',()=>shows[i]&&open(i))}catch(e){b.disabled=false;toast(why(e))}},
+  sugnon(){const x=pv,i=x.t+x.id,s=()=>LS.set('ms-non',JSON.stringify([...non]));non.add(i);s();quitte();toast(x.title+' ne sera plus proposé','Annuler',()=>{non.delete(i);s();render()})},
+  close(b){const d=b.closest('dialog');d.id==='dlg'?quitte():d.close()},
   open(b){open(b.dataset.id)},
   tick(b){tick(b.dataset.id,+b.dataset.n,+b.dataset.e)},ep(b){tick(cur,+b.dataset.n,+b.dataset.e)},
   async pick(b){const r=found[b.dataset.i],id=r.media_type+r.id;if(shows[id]){$('addd').close();return open(id)}if(adding.has(id))return;adding.add(id);drawFound();
@@ -440,7 +483,7 @@ const A={
   rate(b){const s=shows[cur],v=+b.dataset.v;s.rate=s.rate===v?0:v;save(cur);render()},
   fav(){shows[cur].fav=!shows[cur].fav;save(cur);render()},stop(){shows[cur].stop=!shows[cur].stop;save(cur);render()},
   async upd(b){b.disabled=true;try{await maj(cur);render();toast('Fiche actualisée')}catch(e){b.disabled=false;toast(why(e))}},
-  del(){if(!confirmDel){confirmDel=true;return detail()}const id=cur,s=shows[id];delete shows[id];save(id);$('dlg').close();render();toast(s.title+' : supprimé','Annuler',()=>{shows[id]=s;save(id);render()})},
+  del(){if(!confirmDel){confirmDel=true;return detail()}const id=cur,s=shows[id];delete shows[id];save(id);const pile=history.state?.d>1;quitte();if(!pile)render();toast(s.title+' : supprimé','Annuler',()=>{shows[id]=s;save(id);render()})},
   gen(b){gen=b.dataset.v;nReco=12;render()},plat(b){plat=+b.dataset.v;render()},suite(b){b.disabled=true;if(plat)populaires();else{nReco+=12;render()}},
   reessayer(){relance();render()},choisir(){va('compte','plats')},sous(b){const v=b.dataset.v;if(!v&&history.state?.p)history.back();else va('compte',v)},sais(b){sais=+b.dataset.n;detail()},
   monplat(b){const v=+b.dataset.v;plats=plats.includes(v)?plats.filter(x=>x!==v):[...plats,v];LS.set('ms-plats',JSON.stringify(plats));plat=0;render()},
@@ -460,7 +503,7 @@ document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='q'){q=t.valu
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='key')document.querySelector('[data-a=key]').click()});
 document.addEventListener('change',ev=>{if(ev.target.id==='file'&&ev.target.files[0])ev.target.files[0].text().then(restore);
   if(ev.target.id==='pos'&&ev.target.value){const s=shows[cur],v=ev.target.value,id=cur,was={...s.w},l=s.last;for(const [n,e] of miss(s)){s.w[k(n,e)]=0;if(v===k(n,e))break}s.last=Date.now();save(id);const nx=next(s);sais=nx?nx[0]:sais;render();toast('Progression enregistrée','Annuler',()=>back(id,was,l))}});
-for(const d of [$('dlg'),$('addd')])d.addEventListener('close',()=>{if(d.id==='dlg'&&!d.open)pv=null;if(TO.parentNode===d)document.body.append(TO);if(history.state?.d&&!ouverte())history.back();render()});
+for(const d of [$('dlg'),$('addd')])d.addEventListener('close',()=>{if(d.id==='dlg'&&!d.open)pv=null;if(TO.parentNode===d)document.body.append(TO);if(history.state?.d&&!ouverte())history.go(-history.state.d);render()});
 for(const d of [$('dlg'),$('addd')])d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()});
 let ts;addEventListener('storage',()=>{clearTimeout(ts);ts=setTimeout(()=>{load();key=LS.get('ms-cle')||'';ses=lit('ms-session');compte=lit('ms-compte');plats=[].concat(lit('ms-plats')||[]);render()},120)});
 
@@ -501,7 +544,7 @@ async function avec(f){const g=async force=>{try{return await f(await jeton(forc
 const cles=p=>{const l=[];try{for(let i=0;i<localStorage.length;i++){const c=localStorage.key(i);if(c.startsWith(p))l.push(c)}}catch{}return l};
 const aEnvoyer=()=>cles('ms-d:').map(c=>c.slice(5));
 const delie=()=>{cles('ms-d:').forEach(LS.del);LS.del('ms-compte');fin();compte=null};
-function oublie(){delie();cles('ms:').forEach(LS.del);LS.del('ms-reco');LS.del('ms-non');LS.del('ms-imdb');notes={};shows={};reco=null;recoSig='';non.clear();if($('dlg').open)$('dlg').close()}
+function oublie(){delie();cles('ms:').forEach(LS.del);LS.del('ms-reco');LS.del('ms-non');LS.del('ms-imdb');notes={};sups.clear();connus.clear();shows={};reco=null;recoSig='';non.clear();if($('dlg').open)$('dlg').close()}
 const frais=id=>{const s=lit('ms:'+id);if(s&&s.title&&s.w)shows[id]=s;else delete shows[id];return perso(shows[id])};
 function pose(id,p){if(!p)delete shows[id];else{const {t,...x}=p;shows[id]={...(shows[id]||{title:t,film:id.startsWith('movie'),seasons:[],ep:{},img:'',bd:'',syn:'',genre:'',net:'',on:[],run:0,upd:0,attente:true}),...x}}
   if(!ecrit(id))throw Error('plein')}
@@ -626,7 +669,7 @@ const inv=location.hash.match(/^#cle=([\w.-]{20,600})$/);
 if(inv){if(!key){key=inv[1];LS.set('ms-cle',key)}history.replaceState(null,'',location.pathname)}
 const adresse=()=>{if(IOS&&!ICONE&&key&&sansRelais&&/^http/.test(location.protocol))history.replaceState(history.state,'',location.pathname+'#cle='+key)};adresse();
 /* Après un rechargement, on reste sur le même écran. */
-const avant=history.state;if(tab==='accueil'&&avant?.tab){tab=avant.tab;sous=avant.sous;if(avant.d)history.back()}else history.replaceState({tab,sous},'');
+const avant=history.state;if(tab==='accueil'&&avant?.tab){tab=avant.tab;sous=avant.sous;if(avant.d)history.go(-avant.d)}else history.replaceState({tab,sous},'');
 load();render();auto();synchro();navigator.storage?.persist?.().catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if($('main').contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;render();auto()}});
 /* Ouverture sans connexion */
