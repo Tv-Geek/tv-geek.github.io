@@ -105,7 +105,7 @@ dialog::backdrop{background:#05090dd9}
 label{font-weight:700;display:grid;gap:7px}label small{font-weight:500;color:var(--mu);font-size:14px}
 .rech{position:sticky;top:0;z-index:1;background:var(--bg);display:flex;gap:10px;align-items:center;padding:max(12px,env(safe-area-inset-top)) 20px 12px}
 #res{padding:0 20px 40px;display:grid;gap:16px}#msg{padding:0 20px 12px;font-weight:700}
-.found{display:flex;gap:14px;align-items:center}.found>.post{width:76px;flex:none}.found>div{flex:1}.found p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;color:var(--mu);margin-top:3px}
+.found{display:flex;gap:14px;align-items:center}.found>.post{width:76px;flex:none}.found>div{flex:1;cursor:pointer}.found p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;color:var(--mu);margin-top:3px}
 .rang{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;border-bottom:1px solid var(--ln)}.rang>span{flex:1}.rang b{display:block;font-size:17px;font-weight:700}
 .cpt{display:grid;gap:14px;max-width:620px}.cpt form{display:grid;gap:14px}
 #cmsg:empty{display:none}#cmsg{border:1px solid var(--ac);border-radius:10px;padding:10px 14px}
@@ -423,7 +423,7 @@ const trouve=(t,id)=>[...(reco?.pour||[]),...(reco?.tend||[]),...Object.values(p
 
 /* --- recherche --- */
 let seq=0,st;
-function drawFound(){$('res').innerHTML=found.map((r,i)=>{const id=r.media_type+r.id,has=!!shows[id],t=r.title||r.name||'?',w=adding.has(id),y=(r.release_date||r.first_air_date||'').slice(0,4);return `<div class="found"><button class="post" data-a="pick" data-i="${i}" aria-label="${has?'Ouvrir':'Ajouter'} ${esc(t)}">${art({title:t,img:path(r.poster_path)},'w185')}</button><div><b>${esc(t)}</b><div class="dim">${r.media_type==='movie'?'Film':'Série'}${y?' de '+esc(y):''}</div><p>${esc(r.overview)}</p></div><button class="ck ${has?'on':''}" data-a="pick" data-i="${i}" ${w?'disabled':''} aria-label="${has?'Ouvrir la fiche de':'Ajouter'} ${esc(t)}">${has?CK:w?'…':ic('M12 5v14M5 12h14',22,2.6)}</button></div>`}).join('')}
+function drawFound(){$('res').innerHTML=found.map((r,i)=>{const id=r.media_type+r.id,has=!!shows[id],t=r.title||r.name||'?',w=adding.has(id),y=(r.release_date||r.first_air_date||'').slice(0,4);return `<div class="found"><button class="post" data-a="fiche" data-i="${i}" aria-label="Fiche de ${esc(t)}">${art({title:t,img:path(r.poster_path)},'w185')}</button><div data-a="fiche" data-i="${i}"><b>${esc(t)}</b><div class="dim">${r.media_type==='movie'?'Film':'Série'}${y?' de '+esc(y):''}</div><p>${esc(r.overview)}</p></div><button class="ck ${has?'on':''}" data-a="pick" data-i="${i}" ${w?'disabled':''} aria-label="${has?'Ouvrir la fiche de':'Ajouter'} ${esc(t)}">${has?CK:w?'…':ic('M12 5v14M5 12h14',22,2.6)}</button></div>`}).join('')}
 /* Faute de frappe : TMDB ne trouve que les débuts de mots exacts. On cherche des morceaux du titre, puis on garde les titres qui ressemblent à ce qui a été écrit. */
 const plat1=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 function ressemble(a,b){if(!a||!b)return 0;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const l=[i];for(let j=1;j<=b.length;j++)l[j]=Math.min(p[j]+1,l[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=l}return 1-p[b.length]/Math.max(a.length,b.length)}
@@ -441,21 +441,21 @@ async function search(){const t=$('s').value.trim(),n=++seq;$('msg').textContent
 
 /* --- bouton retour du téléphone et du navigateur ---
    Chaque écran ouvert ajoute une étape à l'historique : p = étape ajoutée par l'appli, d = une fenêtre (fiche ou recherche) est ouverte.
-   d compte les fiches empilées quand on passe d'un titre à un titre similaire, f = titre affiché, y = position dans la fiche. */
+   d compte les fenêtres empilées (recherche, puis fiches ouvertes l'une depuis l'autre), f = titre affiché, y = position dans la fiche. */
 /* Après une panne, les suggestions sont redemandées. */
 const relance=()=>{if(recoErr){recoErr='';recoSig=''}};
 function va(t,s=''){relance();const c=t!==tab||s!==sous;tab=t;sous=s;conf='';cmsg='';ordre={};if(c)history.pushState({tab,sous,p:1},'');render();scrollTo(0,0)}
 const ouverte=()=>document.querySelector('dialog[open]');
-function montre(d,f){const h=history.state,suite=d.open&&h?.d&&h.f&&f&&h.f!==f;if(!d.open)d.showModal();
-  if(!h?.d)history.pushState({tab,sous,p:1,d:1,f},'');else if(suite)history.pushState({tab,sous,p:1,d:h.d+1,f},'');else if(f&&h.f!==f)history.replaceState({...h,f},'');
+function montre(d,f){const h=history.state,surRech=!d.open&&f&&$('addd').open&&h?.d&&!h.f,suite=d.open&&h?.d&&h.f&&f&&h.f!==f;if(!d.open)d.showModal();
+  if(!h?.d)history.pushState({tab,sous,p:1,d:1,f},'');else if(suite||surRech)history.pushState({tab,sous,p:1,d:h.d+1,f},'');else if(f&&h.f!==f)history.replaceState({...h,f},'');
   d.querySelector('.fh [data-a=close]')?.setAttribute('aria-label',history.state.d>1?'Retour':'Fermer')}
 /* Position de la fiche quittée, à noter avant d'en dessiner une autre. */
 const repere=()=>{if($('dlg').open&&history.state?.f&&history.state.f===vueId())history.replaceState({...history.state,y:$('dlg').scrollTop},'')};
 const quitte=()=>{if($('dlg').open&&history.state?.d>1)history.back();else $('dlg').close()};
 function revoir(s){if(shows[s.f])open(s.f);else if(connus.has(s.f))voir(connus.get(s.f));else return $('dlg').close();$('dlg').scrollTop=s.y||0;if(!TO.hidden)$('dlg').append(TO)}
 function voir(x){repere();connus.set(x.t+x.id,x);pv=x;cur=null;chercheNote(x.t+x.id);chargeSup(x.t+x.id);complete(x);apercu();montre($('dlg'),x.t+x.id);$('dlg').scrollTop=0}
-addEventListener('popstate',e=>{const s=e.state;if(!s?.tab)return;if(s.d){if(!ouverte())history.back();else if($('dlg').open&&s.f)revoir(s);return}
-  ouverte()?.close();if(s.tab===tab&&s.sous===sous)return;tab=s.tab;sous=s.sous;conf='';cmsg='';ordre={};render()});
+addEventListener('popstate',e=>{const s=e.state;if(!s?.tab)return;if(s.d){if(!ouverte())history.back();else if($('dlg').open)s.f?revoir(s):$('dlg').close();else if(s.f)history.back();return}
+  document.querySelectorAll('dialog[open]').forEach(d=>d.close());if(s.tab===tab&&s.sous===sous)return;tab=s.tab;sous=s.sous;conf='';cmsg='';ordre={};render()});
 
 /* --- actions --- */
 const back=(id,w,l)=>{if(shows[id]){shows[id].w=w;shows[id].last=l||0;save(id);render()}};
@@ -491,8 +491,9 @@ const A={
   close(b){const d=b.closest('dialog');d.id==='dlg'?quitte():d.close()},
   open(b){open(b.dataset.id)},
   tick(b){tick(b.dataset.id,+b.dataset.n,+b.dataset.e)},ep(b){tick(cur,+b.dataset.n,+b.dataset.e)},
-  async pick(b){const r=found[b.dataset.i],id=r.media_type+r.id;if(shows[id]){$('addd').close();return open(id)}if(adding.has(id))return;adding.add(id);drawFound();
-    try{await add(r.media_type,r.id);render();toast((r.title||r.name)+' : ajouté',shows[id].film?'Ouvrir':"Dire où j'en suis",()=>{if(shows[id]){$('addd').close();open(id)}})}catch(e){toast(why(e))}
+  fiche(b){const r=found[b.dataset.i],id=r.media_type+r.id;if(shows[id])open(id);else voir(connus.get(id)||mini(r))},
+  async pick(b){const r=found[b.dataset.i],id=r.media_type+r.id;if(shows[id])return open(id);if(adding.has(id))return;adding.add(id);drawFound();
+    try{await add(r.media_type,r.id);render();toast((r.title||r.name)+' : ajouté',shows[id].film?'Ouvrir':"Dire où j'en suis",()=>shows[id]&&open(id))}catch(e){toast(why(e))}
     adding.delete(id);drawFound()},
   season(b){const s=shows[cur],id=cur,n=+b.dataset.n,was={...s.w},l=s.last,L=s.seasons.find(x=>x.n===n).e.filter(e=>aired(s,n,e));
     if(L.every(e=>seen(s,n,e)))L.forEach(e=>delete s.w[k(n,e)]);else{L.forEach(e=>s.w[k(n,e)]??=0);s.last=Date.now()}save(id);render();toast('Saison '+n+' modifiée','Annuler',()=>back(id,was,l))},
@@ -519,7 +520,7 @@ document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='q'){q=t.valu
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='key')document.querySelector('[data-a=key]').click()});
 document.addEventListener('change',ev=>{if(ev.target.id==='file'&&ev.target.files[0])ev.target.files[0].text().then(restore);
   if(ev.target.id==='pos'&&ev.target.value){const s=shows[cur],v=ev.target.value,id=cur,was={...s.w},l=s.last;for(const [n,e] of miss(s)){s.w[k(n,e)]=0;if(v===k(n,e))break}s.last=Date.now();save(id);const nx=next(s);sais=nx?nx[0]:sais;render();toast('Progression enregistrée','Annuler',()=>back(id,was,l))}});
-for(const d of [$('dlg'),$('addd')])d.addEventListener('close',()=>{if(d.id==='dlg'&&!d.open)pv=null;if(TO.parentNode===d)document.body.append(TO);if(history.state?.d&&!ouverte())history.go(-history.state.d);render()});
+for(const d of [$('dlg'),$('addd')])d.addEventListener('close',()=>{if(d.id==='dlg'&&!d.open)pv=null;if(TO.parentNode===d)(ouverte()||document.body).append(TO);const h=history.state;if(h?.d&&!ouverte())history.go(-h.d);else if(d.id==='dlg'&&!d.open&&h?.f&&$('addd').open)history.go(1-h.d);if(d.id==='dlg'&&$('addd').open)drawFound();render()});
 for(const d of [$('dlg'),$('addd')])d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()});
 let ts;addEventListener('storage',()=>{clearTimeout(ts);ts=setTimeout(()=>{load();key=LS.get('ms-cle')||'';ses=lit('ms-session');compte=lit('ms-compte');plats=[].concat(lit('ms-plats')||[]);render()},120)});
 
