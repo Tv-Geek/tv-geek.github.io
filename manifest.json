@@ -1,0 +1,16 @@
+{
+ "name": "Tv-Geek",
+ "short_name": "Tv-Geek",
+ "description": "Suivi de tes séries et de tes films",
+ "lang": "fr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#0f1720",
+ "theme_color": "#0f1720",
+ "icons": [
+  { "src": "icon-3-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+  { "src": "icon-3.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+  { "src": "icon-3-masque.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+ ]
+}
