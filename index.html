@@ -719,7 +719,7 @@ V.notifs=()=>{const c=x=>`<div class="cpt"><div class="carte">${x}</div><p class
   if(Notification.permission==='denied')return c("<p>Les notifications sont bloquées pour ce site. Autorise-les dans les réglages de ton navigateur ou de l'appli, puis reviens ici.</p>");
   return notifOn()?c(`<div class="etat">${CK}Activées sur cet appareil</div><button class="btn alt" style="background:var(--ln)" data-a="notifoff">Désactiver</button>`):c('<p>Reçois un message sur cet appareil le jour où un épisode sort, même quand l\'appli est fermée.</p><button class="btn" data-a="notifon">Activer les notifications</button>')};
 /* Ouverture depuis une notification : la fiche de la série, ou À venir s'il y en a plusieurs. */
-function aller(id){if(shows[id]){if($('addd').open)$('addd').close();open(id)}else{document.querySelector('dialog[open]')?.close();va('venir')}}
+function aller(id){if(shows[id]){if($('addd').open)$('addd').close();open(id)}else{const d=history.state?.d;if(d){addEventListener('popstate',()=>va('venir'),{once:true});history.go(-d)}else va('venir')}}
 if(NP)navigator.serviceWorker.addEventListener('message',e=>{const v=e.data?.ouvre;if(typeof v==='string'&&/^(tv\d{1,9})?$/.test(v))aller(v)});
 
 /* --- démarrage --- */
