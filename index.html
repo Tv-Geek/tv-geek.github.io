@@ -148,7 +148,7 @@ html:has(dialog[open]){overflow:hidden}
 <button data-tab="series"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v17l-6-5-6 5z"/></svg>Ma liste</button>
 </div></nav>
 <dialog id="dlg" closedby="none" aria-label="Fiche"></dialog>
-<dialog id="addd" closedby="none" aria-label="Chercher une série, un film ou une personne"><div class="rech"><input id="s" type="search" placeholder="Titre, acteur ou réalisateur" aria-label="Titre d'une série ou d'un film, ou nom d'une personne" autocomplete="off"><button class="lien" data-a="close">Fermer</button></div><p id="msg" role="status"></p><div id="res"></div></dialog>
+<dialog id="addd" closedby="none" aria-label="Chercher une série, un film ou une personne"><div class="rech"><input id="s" type="search" maxlength="150" placeholder="Titre, acteur ou réalisateur" aria-label="Titre d'une série ou d'un film, ou nom d'une personne" autocomplete="off"><button class="lien" data-a="close">Fermer</button></div><p id="msg" role="status"></p><div id="res"></div></dialog>
 <div class="toast" id="toast" role="status" hidden><span></span><button></button></div>
 <input type="file" id="file" accept=".json,application/json" hidden>
 <script>
