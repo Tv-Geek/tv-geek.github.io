@@ -12,9 +12,10 @@
 <meta name="apple-mobile-web-app-title" content="Tv-Geek">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script>
-/* iPhone et iPad : l'icône a son propre stockage. Sans manifeste, iOS enregistre l'adresse complète, clé comprise. */
+/* iPhone et iPad : les notifications demandent un manifeste. Si une clé TMDB de secours est gardée ici, on s'en passe : iOS enregistre alors l'adresse complète, clé comprise. */
 const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),ICONE=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
-if(!IOS){const l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.append(l)}
+let cleIci=false;try{cleIci=!!localStorage.getItem('ms-cle')}catch{}
+if(!IOS||!cleIci){const l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.append(l)}
 </script>
 <link rel="icon" href="icon-3.png"><link rel="apple-touch-icon" href="icon-3.png">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -300,7 +301,7 @@ venir(){
   for(const s of live)for(const [n,e] of eps(s)){const d=info(s,n,e)[1];if(d&&d>=t&&!seen(s,n,e))((by[d]??={})[s.id]??={s,l:[]}).l.push([n,e])}
   const no=live.filter(s=>!s.ended&&!s.attente&&!eps(s).some(x=>{const d=info(s,...x)[1];return d&&d>=t}));
   if(!Object.keys(by).length&&!no.length)return vide('Rien au programme','Les prochains épisodes de tes séries apparaîtront ici, jour par jour.',!live.length);
-  return Object.keys(by).sort().map(d=>sec(longd(d),`<div class="liste">${Object.values(by[d]).map(({s,l})=>`<div class="row"><button class="post" ${vers(s)}>${art(s,'w185')}</button><div><b>${esc(s.title)}</b><span>${lbl(s,...l[0])}${l.length>1?` et ${l.length-1} autre${l.length>2?'s':''}`:info(s,...l[0])[0]?' : '+esc(info(s,...l[0])[0]):''}</span><span class="dim">${esc(lieu(s)||s.net||'')}</span></div><span class="when">${jours(d)?jours(d)+' j':''}</span></div>`).join('')}</div>`)).join('')
+  return proposeNotif()+Object.keys(by).sort().map(d=>sec(longd(d),`<div class="liste">${Object.values(by[d]).map(({s,l})=>`<div class="row"><button class="post" ${vers(s)}>${art(s,'w185')}</button><div><b>${esc(s.title)}</b><span>${lbl(s,...l[0])}${l.length>1?` et ${l.length-1} autre${l.length>2?'s':''}`:info(s,...l[0])[0]?' : '+esc(info(s,...l[0])[0]):''}</span><span class="dim">${esc(lieu(s)||s.net||'')}</span></div><span class="when">${jours(d)?jours(d)+' j':''}</span></div>`).join('')}</div>`)).join('')
     +sec('Sans date connue',no.length?`<div class="liste">${no.map(s=>`<div class="row"><button class="post" ${vers(s)}>${art(s,'w185')}</button><div><b>${esc(s.title)}</b><span class="dim">${esc(lieu(s)||s.net||'')}</span></div></div>`).join('')}</div>`:'')+'<p class="dim">Dates fournies par TMDB, souvent celles du pays d\'origine. Mise à jour automatique une fois par jour.</p>'},
 series(){
   if(!all().length)return vide('Ta liste est vide','Commence par ce que tu regardes en ce moment.');
@@ -323,7 +324,7 @@ const avance=s=>{const v=vus(s).length,e=state(s);return s.film?(e==='stop'?'De 
 function grid(){const nf=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const a=all().filter(s=>!!s.film===(type==='film')&&(filt==='tous'||(filt==='fav'?s.fav:state(s)===filt))&&nf(s.title).includes(nf(q))).sort((x,y)=>x.title.localeCompare(y.title,'fr'));
   return a.map(s=>`<button class="aff" ${vers(s)}><span class="post">${art(s)}</span><span class="bar"><i style="width:${pc(s)}%"></i></span><span class="dim">${avance(s)}</span></button>`).join('')||'<p class="dim" style="grid-column:1/-1">Rien à afficher ici pour le moment.</p>'}
-const TI={accueil:'Tv-Geek',voir:'À voir',venir:'À venir',series:'Ma liste',compte:'Mon compte',plats:'Mes plateformes',stats:'Mes stats',sauv:'Sauvegarde'};
+const TI={notifs:'Notifications',accueil:'Tv-Geek',voir:'À voir',venir:'À venir',series:'Ma liste',compte:'Mon compte',plats:'Mes plateformes',stats:'Mes stats',sauv:'Sauvegarde'};
 function render(){
   const f=document.activeElement?.id,champs=['q','imp','key','mail','mdp','mdp2'],keep=champs.slice(1).map(i=>[i,$(i)?.value]),pos={};
   document.querySelectorAll('main [data-s]').forEach(r=>pos[r.dataset.s]=r.scrollLeft);
@@ -566,7 +567,7 @@ async function avec(f){const g=async force=>{try{return await f(await jeton(forc
 
 const cles=p=>{const l=[];try{for(let i=0;i<localStorage.length;i++){const c=localStorage.key(i);if(c.startsWith(p))l.push(c)}}catch{}return l};
 const aEnvoyer=()=>cles('ms-d:').map(c=>c.slice(5));
-const delie=()=>{cles('ms-d:').forEach(LS.del);LS.del('ms-compte');fin();compte=null};
+const delie=()=>{muet();cles('ms-d:').forEach(LS.del);LS.del('ms-compte');fin();compte=null};
 function oublie(){delie();cles('ms:').forEach(LS.del);LS.del('ms-reco');LS.del('ms-non');LS.del('ms-imdb');notes={};sups.clear();connus.clear();shows={};reco=null;recoSig='';non.clear();if($('dlg').open)$('dlg').close()}
 const frais=id=>{const s=lit('ms:'+id);if(s&&s.title&&s.w)shows[id]=s;else delete shows[id];return perso(shows[id])};
 function pose(id,p){if(!p)delete shows[id];else{const {t,...x}=p;shows[id]={...(shows[id]||{title:t,film:id.startsWith('movie'),seasons:[],ep:{},img:'',bd:'',syn:'',genre:'',net:'',on:[],run:0,upd:0,attente:true}),...x}}
@@ -601,7 +602,7 @@ function majEtat(){if($('etat'))$('etat').textContent=etat()}
 const rang=(a,v,t,d)=>`<button class="rang" data-a="${a}" data-v="${v}"><span><b>${t}</b><span class="dim">${d}</span></span>${ic('M9 5l7 7-7 7',20)}</button>`;
 function monCompte(){
   const m=`<p id="cmsg" role="status">${esc(cmsg)}</p>`,perdus=conf==='deco'?`<p>Des changements ne sont pas envoyés. Si tu te déconnectes maintenant, ils seront perdus.</p>`:'',deco=`<button class="btn alt" data-a="deco">${conf==='deco'?'Se déconnecter quand même':'Se déconnecter'}</button>`;
-  const autres=`<div>${rang('sous','plats','Mes plateformes','Choisis celles que tu as')}${rang('sous','stats','Mes stats','Temps passé, épisodes par mois')}${rang('invite','','Inviter quelqu\'un','Chacun a sa liste et son compte'+(sansRelais&&key?'. Le lien contient ta clé TMDB':''))}${rang('sous','sauv','Sauvegarde','Télécharger ou restaurer une copie')}</div>`;
+  const autres=`<div>${rang('sous','notifs','Notifications',notifOn()?'Activées sur cet appareil':'Être prévenu quand un épisode sort')}${rang('sous','plats','Mes plateformes','Choisis celles que tu as')}${rang('sous','stats','Mes stats','Temps passé, épisodes par mois')}${rang('invite','','Inviter quelqu\'un','Chacun a sa liste et son compte'+(sansRelais&&key?'. Le lien contient ta clé TMDB':''))}${rang('sous','sauv','Sauvegarde','Télécharger ou restaurer une copie')}</div>`;
   const bas=`${sansRelais?`<div class="carte"><h2>Changer de clé</h2>${cle()}</div>`:''}<div class="cred"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB"><p class="dim">This product uses the TMDB API but is not endorsed or certified by TMDB. Disponibilité en streaming : JustWatch.</p></div>`;
   if(ses)return `<div class="cpt" id="compte"><div class="carte"><b style="overflow-wrap:anywhere">${esc(ses.email)}</b><p id="etat" role="status">${esc(etat())}</p>${m}<div class="acts"><button class="btn" data-a="sync">Synchroniser</button></div></div>${autres}
     ${perdus}<div class="acts">${deco}</div><p class="dim">Se déconnecter retire ta liste de cet appareil. Elle reste sur ton compte.</p>
@@ -641,7 +642,7 @@ Object.assign(A,{
     try{await appel('/auth/v1/user',{password:p},{jeton:recup,methode:'PUT'});await appel('/auth/v1/logout?scope=global',null,{jeton:recup}).catch(()=>{});recup=null;fin();tab='compte';cmsg='Mot de passe changé. Connecte-toi avec le nouveau.';render();if(!pret())note(cmsg)}
     catch(e){b.disabled=false;dire(e.message==='jeton'||e.message==='bad_jwt'?"Ce lien n'est plus valable. Redemande un mail.":dit(e))}},
   async deco(b){b.disabled=true;if(conf!=='deco'){await synchro();if(aEnvoyer().length){conf='deco';return render()}}
-    await seul(async()=>{const at=lit('ms-session')?.at;oublie();if(at)await appel('/auth/v1/logout?scope=local',null,{jeton:at}).catch(()=>{})});conf='';erreur='';render();toast('Déconnecté')},
+    await seul(async()=>{const at=lit('ms-session')?.at;await retireNotif(at);oublie();if(at)await appel('/auth/v1/logout?scope=local',null,{jeton:at}).catch(()=>{})});conf='';erreur='';render();toast('Déconnecté')},
   async suppr(b){if(conf!=='suppr'){conf='suppr';return render()}b.disabled=true;
     try{await seul(async()=>{await avec(at=>appel('/rest/v1/rpc/tv_supprimer_compte',{},{jeton:at}));delie()});conf='';render();toast('Compte supprimé')}catch(e){conf='';cmsg=dit(e);render()}}
 });
@@ -685,15 +686,52 @@ function retourMail(){const h=new URLSearchParams(location.hash.slice(1)),at=h.g
   else{cmsg='Adresse confirmée. Tu peux te connecter.';appel('/auth/v1/logout?scope=local',null,{jeton:at}).catch(()=>{})}
   if(!pret())note(cmsg)}
 
+/* --- notifications : la base envoie un message par jour au plus, vers 18 h, si une série de la liste a un épisode ce jour-là --- */
+const PUSHK='BL5pito-MR4UVhc54s9taTJaeHYTOsL4FdeFkzSzpDPy9RG_K9uNEuWWSSzQ6_4KoyXCrPcBu5bfWhZzbXolcp4',NP='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
+const notifOn=()=>{const x=lit('ms-notif');return NP&&!!ses&&x?.uid===ses.uid&&Notification.permission==='granted'};
+const enreg=async()=>{await navigator.serviceWorker.register('sw.js');return navigator.serviceWorker.ready};
+const abonnement=async()=>NP?(await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription():null;
+function muet(){if(LS.get('ms-notif')===null)return;LS.del('ms-notif');abonnement().then(a=>a?.unsubscribe()).catch(()=>{})}
+async function retireNotif(at){if(!at||!lit('ms-notif'))return;try{const a=await abonnement();if(a)await appel('/rest/v1/rpc/tv_notif_retirer',{p_endpoint:a.endpoint},{jeton:at})}catch{}}
+async function abonne(reg){
+  const k=Uint8Array.from(atob(PUSHK.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  const a=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k}),j=a.toJSON();
+  await avec(at=>appel('/rest/v1/rpc/tv_notif_abonner',{p_endpoint:a.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth},{jeton:at}));
+  LS.set('ms-notif',JSON.stringify({uid:ses.uid,e:a.endpoint,le:Date.now()}))}
+/* À l'ouverture : le navigateur a pu changer l'adresse de l'appareil, ou l'autorisation être retirée. */
+async function suisNotif(){const x=lit('ms-notif');if(!NP||!ses||x?.uid!==ses.uid)return;
+  try{if(Notification.permission!=='granted'){await retireNotif(await jeton());muet();return render()}
+    const a=await abonnement();if(!a||a.endpoint!==x.e||Date.now()-x.le>6048e5)await abonne(await enreg())}catch{}}
+A.notifon=async b=>{b.disabled=true;
+  try{const p=await Notification.requestPermission();if(p!=='granted'){render();return toast(p==='denied'?'Les notifications sont bloquées pour ce site':"Les notifications n'ont pas été autorisées")}
+    const reg=await enreg();await abonne(reg);render();toast('Notifications activées');
+    reg.showNotification('Notifications activées',{body:'Tu seras prévenu ici quand un épisode sort.',icon:'icon-3-192.png',badge:'badge.png',lang:'fr'}).catch(()=>{})}
+  catch(e){b.disabled=false;if(!ses)render();toast(DIT[e.message]||"Les notifications n'ont pas pu être activées. Réessaie dans un instant.")}};
+A.notifoff=async b=>{b.disabled=true;try{await retireNotif(await jeton())}catch{}muet();render();toast('Notifications désactivées')};
+A.notifnon=()=>{LS.set('ms-notif-non','1');render()};A.notifs=()=>va('compte','notifs');
+function proposeNotif(){if(ANCIEN||notifOn()||LS.get('ms-notif-non')||!NP&&!IOS||NP&&Notification.permission==='denied'||!all().some(s=>!s.film&&!s.stop))return '';
+  return `<div class="inv"><p>Être prévenu le jour où un épisode sort.</p><button class="lien" data-a="notifnon">Non merci</button><button class="btn" style="min-height:44px;padding:6px 16px" data-a="${NP&&ses?'notifon':'notifs'}">Activer</button></div>`}
+V.notifs=()=>{const c=x=>`<div class="cpt"><div class="carte">${x}</div><p class="dim">Une notification par jour au plus, vers 18 h, pour les séries de ta liste. Celles mises de côté et les épisodes déjà vus ne comptent pas. Les dates sont souvent celles du pays d'origine.</p></div>`;
+  if(ANCIEN)return c(`<p>Les notifications marchent sur la nouvelle adresse, <b>tv-geek.github.io</b>.</p><a class="btn" href="${NEUF}">Ouvrir la nouvelle adresse</a>`);
+  if(IOS&&!ICONE)return c("<p>Sur iPhone, les notifications marchent seulement depuis l'icône de l'appli. Appuie sur Partager, puis « Sur l'écran d'accueil ». Ouvre ensuite Tv-Geek depuis cette icône et reviens ici.</p>");
+  if(!NP)return c(IOS?"<p>Supprime l'icône Tv-Geek de ton écran d'accueil, puis ajoute-la de nouveau depuis Safari. Il faut aussi iOS 16.4 ou plus récent.</p>":'<p>Ce navigateur ne gère pas les notifications. Essaie avec Chrome, Edge ou Firefox.</p>');
+  if(!ses)return c('<p>Il faut un compte : c\'est lui qui sait quelles séries tu suis quand l\'appli est fermée.</p><button class="btn" data-a="vers">Mon compte</button>');
+  if(Notification.permission==='denied')return c("<p>Les notifications sont bloquées pour ce site. Autorise-les dans les réglages de ton navigateur ou de l'appli, puis reviens ici.</p>");
+  return notifOn()?c(`<div class="etat">${CK}Activées sur cet appareil</div><button class="btn alt" style="background:var(--ln)" data-a="notifoff">Désactiver</button>`):c('<p>Reçois un message sur cet appareil le jour où un épisode sort, même quand l\'appli est fermée.</p><button class="btn" data-a="notifon">Activer les notifications</button>')};
+/* Ouverture depuis une notification : la fiche de la série, ou À venir s'il y en a plusieurs. */
+function aller(id){if(shows[id]){if($('addd').open)$('addd').close();open(id)}else{document.querySelector('dialog[open]')?.close();va('venir')}}
+if(NP)navigator.serviceWorker.addEventListener('message',e=>{const v=e.data?.ouvre;if(typeof v==='string'&&/^(tv\d{1,9})?$/.test(v))aller(v)});
+
 /* --- démarrage --- */
 if(demenage())location.replace(NEUF);
+const depuis=location.hash.match(/^#(?:fiche=(tv\d{1,9})|venir)$/);if(depuis)history.replaceState(null,'',location.pathname);
 retourGoogle();retourMail();
 const inv=location.hash.match(/^#cle=([\w.-]{20,600})$/);
 if(inv){if(!key){key=inv[1];LS.set('ms-cle',key)}history.replaceState(null,'',location.pathname)}
 const adresse=()=>{if(IOS&&!ICONE&&key&&sansRelais&&/^http/.test(location.protocol))history.replaceState(history.state,'',location.pathname+'#cle='+key)};adresse();
 /* Après un rechargement, on reste sur le même écran. */
 const avant=history.state;if(tab==='accueil'&&avant?.tab){tab=avant.tab;sous=avant.sous;if(avant.d)history.go(-avant.d)}else history.replaceState({tab,sous},'');
-load();render();auto();synchro();navigator.storage?.persist?.().catch(()=>{});
+load();render();if(depuis)aller(depuis[1]);auto();synchro();suisNotif();navigator.storage?.persist?.().catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if($('main').contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;render();auto()}});
 /* Ouverture sans connexion */
 if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol)&&!/nouveau/.test(location.pathname))navigator.serviceWorker.register('sw.js').catch(()=>{});
