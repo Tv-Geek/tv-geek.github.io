@@ -70,7 +70,7 @@ main section{margin-bottom:30px}
 @media(hover:hover){.ck:hover{background:#8cc8ff33}.ck.on:hover{background:#b5dbff}.aff:hover .post,.gde:hover .vue{outline:2px solid var(--ac);outline-offset:2px}}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 10px}
 .aff{display:flex;flex-direction:column;gap:7px;min-height:0}.aff .dim{font-size:13px;line-height:1.25}.rail .aff{width:100%}.rg{display:flex;gap:9px;align-items:flex-start}.rg b{font-size:30px;font-weight:800;line-height:.95;color:var(--ac);flex:none}.rg span{font-size:14px;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.plus{margin-top:18px}
+.suitep{display:grid;place-content:center;justify-items:center;gap:8px;background:var(--sf);color:var(--ac)}.plus{margin-top:18px}
 .liste{display:grid;gap:18px}
 .row{display:flex;align-items:center;gap:14px}.row>.post{width:76px;flex:none}.row>div{flex:1;display:grid;gap:3px}.row .bar{flex:1}.row .p{display:flex;align-items:center;gap:10px;margin-top:3px}
 .row .when{font-weight:700;color:var(--ac);white-space:nowrap}
@@ -267,7 +267,13 @@ function row(s){const [n,e]=next(s),t=info(s,n,e)[0],N=sortis(s),v=vus(s).length
 const boite=(x,bas,a)=>{const i=x.t+x.id,s=shows[i];return `<button class="aff" ${a?`data-a="${a}" data-id="${i}"`:s?`data-a="open" data-id="${i}"`:`data-a="voirsug" data-t="${x.t}" data-id="${x.id}"`} aria-label="${s?'Fiche de':'Découvrir'} ${esc(x.title)}"><span class="post">${art(x)}${s?`<span class="marque">${ic('M5 12.500l5 5L19.500 7',18,3)}</span>`:''}</span>${bas}</button>`};
 const carte=x=>boite(x,`<span class="dim">${[x.t==='tv'?'Série':'Film',x.y].filter(Boolean).map(esc).join(', ')}</span>`);
 const topDe=t=>(reco?.tend||[]).filter(x=>x.t===t);
-function tops(){const h=[['tv','Top séries du moment'],['movie','Top films du moment']].map(([t,n])=>{const l=topDe(t).slice(0,10);return l.length?sec(n,`<div class="rail" data-s="top${t}">${l.map((x,i)=>`<div style="width:128px">${boite(x,`<span class="rg"><b>${i+1}</b><span>${esc(x.title)}</span></span>`)}</div>`).join('')}</div>`,'<span class="dim">cette semaine</span>'):''}).join('');return h&&`<div id="tops">${h}</div>`}
+/* Tops : 10 titres, puis 10 de plus à chaque « Voir plus ». La première page vient des suggestions, les suivantes de TMDB. */
+let topN={tv:10,movie:10},topP={tv:{l:[],p:1},movie:{l:[],p:1}};
+const topTous=t=>{const v=new Set();return [...topDe(t),...topP[t].l].filter(x=>!v.has(x.id)&&v.add(x.id))};
+async function topPlus(t){const o=topP[t],n=topN[t]+10;if(o.run)return;o.err=false;
+  if(topTous(t).length<n&&!o.fin){o.run=true;render();try{while(topTous(t).length<n&&!o.fin){const r=await api('trending/'+t+'/week',{page:o.p+1});o.p++;o.l.push(...(r.results||[]).map(x=>mini(x,t)));o.fin=!r.results?.length||o.p>=Math.min(49,r.total_pages||1)}}catch{o.err=true}o.run=false}
+  if(!o.err)topN[t]=n;if(tab==='accueil'&&pret())render()}
+function tops(){const h=[['tv','Top séries du moment'],['movie','Top films du moment']].map(([t,n])=>{const L=topTous(t),l=L.slice(0,topN[t]),o=topP[t],reste=!o.fin||L.length>l.length;return l.length?sec(n,`<div class="rail" data-s="top${t}">${l.map((x,i)=>`<div style="width:128px">${boite(x,`<span class="rg"><b>${i+1}</b><span>${esc(x.title)}</span></span>`)}</div>`).join('')}${reste?`<div style="width:128px"><button class="aff" data-a="topplus" data-v="${t}" ${o.run?'disabled':''} aria-label="Voir plus de ${t==='tv'?'séries':'films'}"><span class="post suitep">${ic('M9 5l7 7-7 7',30)}<b>${o.run?'Chargement…':o.err?'Réessayer':'Voir plus'}</b></span></button></div>`:''}</div>`,'<span class="dim">cette semaine</span>'):''}).join('');return h&&`<div id="tops">${h}</div>`}
 const parType=x=>gen==='tout'||x.t===gen;
 function decouvrir(){
   const ong=`<div class="ong" role="group" aria-label="Type">${[['tout','Tout'],['tv','Séries'],['movie','Films']].map(([v,l])=>`<button data-a="gen" data-v="${v}" class="${v===gen?'on':''}" aria-pressed="${v===gen}">${l}</button>`).join('')}</div>`;
@@ -419,7 +425,7 @@ async function suggest(){
     LS.set('ms-reco',JSON.stringify(reco))}
   catch(e){recoErr=why(e)}
   recoSig=sig;recoRun=false;if(tab==='accueil'&&pret())render()}
-const trouve=(t,id)=>[...(reco?.pour||[]),...(reco?.tend||[]),...Object.values(pop).flatMap(o=>o.l)].find(x=>x.t===t&&x.id===+id);
+const trouve=(t,id)=>[...(reco?.pour||[]),...(reco?.tend||[]),...topP.tv.l,...topP.movie.l,...Object.values(pop).flatMap(o=>o.l)].find(x=>x.t===t&&x.id===+id);
 
 /* --- recherche --- */
 let seq=0,st;
@@ -502,7 +508,7 @@ const A={
   async upd(b){b.disabled=true;try{await maj(cur);render();toast('Fiche actualisée')}catch(e){b.disabled=false;toast(why(e))}},
   del(){if(!confirmDel){confirmDel=true;return detail()}const id=cur,s=shows[id];delete shows[id];save(id);const pile=history.state?.d>1;quitte();if(!pile)render();toast(s.title+' : supprimé','Annuler',()=>{shows[id]=s;save(id);render()})},
   gen(b){gen=b.dataset.v;nReco=12;render()},plat(b){plat=+b.dataset.v;render()},suite(b){b.disabled=true;if(plat)populaires();else{nReco+=12;render()}},
-  reessayer(){relance();render()},choisir(){va('compte','plats')},sous(b){const v=b.dataset.v;if(!v&&history.state?.p)history.back();else va('compte',v)},sais(b){sais=+b.dataset.n;detail()},
+  topplus(b){topPlus(b.dataset.v)},reessayer(){relance();render()},choisir(){va('compte','plats')},sous(b){const v=b.dataset.v;if(!v&&history.state?.p)history.back();else va('compte',v)},sais(b){sais=+b.dataset.n;detail()},
   monplat(b){const v=+b.dataset.v;plats=plats.includes(v)?plats.filter(x=>x!==v):[...plats,v];LS.set('ms-plats',JSON.stringify(plats));plat=0;render()},
   type(b){type=b.dataset.v;filt='tous';q='';render()},
   filt(b){filt=b.dataset.v;render()},
