@@ -272,20 +272,29 @@ const mesIds=()=>plats.filter(i=>i>0&&i<1e5).slice(0,60);
 function criteres(t){ /* paramètres TMDB pour un type, ou null si le genre n'y existe pas */
   const g=ex.genre?GENRES[ex.genre][t==='tv'?1:2]:'';if(ex.genre&&!g)return null;
   const D=t==='tv'?'first_air_date':'primary_release_date',p={sort_by:{pop:'popularity.desc',note:'vote_average.desc',date:D+'.desc'}[ex.tri]},j=today();
-  /* Sans minimum de votes, un titre noté 10 par une seule personne passerait en tête. */
-  p['vote_count.gte']=ex.tri==='note'?300:ex.note?50:10;
+  p['vote_count.gte']=ex.note?50:10;
   const [a,b]=ex.annee?ex.annee.split('-'):[];if(a)p[D+'.gte']=a+'-01-01';p[D+'.lte']=b&&b+'-12-31'<j?b+'-12-31':j;
   if(g)p.with_genres=g;if(ex.note)p['vote_average.gte']=ex.note;
   if(ex.duree){const [x,y]=ex.duree.split('-');p['with_runtime.gte']=x;p['with_runtime.lte']=y}
   const f=ex.plat==='mes'?mesIds().join('|'):ex.plat;if(f)Object.assign(p,{watch_region:'FR',with_watch_providers:f,with_watch_monetization_types:'flatrate|free|ads'});
   return p}
+/* « Mieux notés » : les titres qui ont beaucoup de votes d'abord, puis ceux qui en ont moins, palier par palier. Un petit genre garde ainsi tous ses titres. Les séries reçoivent moins de votes que les films. */
+const PALIERS={tv:[2000,500,150,50],movie:[5000,1500,300,50]};
+async function classes(t,p,e){ /* e : avancement du type, {i: palier, p: pages lues, n: total, l: titres en attente, gardés si une page suivante échoue} */
+  const min=p['vote_count.gte'],P=[...PALIERS[t].filter(v=>v>min),min],l=e.l;
+  if(e.n===undefined)e.n=+(await api('discover/'+t,{...p,page:1})).total_results||0;
+  while(l.length<12&&e.i<P.length&&e.n){
+    const r=await api('discover/'+t,{...p,'vote_count.gte':P[e.i],page:e.p+1});
+    for(const x of r.results||[])if(!e.vus.has(x.id)){e.vus.add(x.id);l.push(x)}
+    if(++e.p>=Math.min(49,+r.total_pages||1)){e.p=0;e.i++}if(e.vus.size>=e.n)e.i=P.length}
+  return {results:l,total_results:e.n,total_pages:e.n&&e.i<P.length?1e3:0}}
 const demande=()=>(ex.t==='tout'?['tv','movie']:[ex.t]).map(t=>[t,criteres(t)]).filter(x=>x[1]);
 async function explore(){
   const T=demande(),c=JSON.stringify(T);let o=expl.get(c);if(!o){o={l:[],p:0,n:0};expl.set(c,o);if(expl.size>30)expl.delete(expl.keys().next().value)}
   if(o.run||o.fin)return;o.run=true;o.err='';
-  try{const R=await Promise.all(T.map(([t,p])=>api('discover/'+t,{...p,page:o.p+1}))),L=R.map((r,i)=>(r.results||[]).map(x=>mini(x,T[i][0]))),v=new Set(o.l.map(x=>x.t+x.id));
-    for(let i=0;i<20;i++)for(const l of L){const x=l[i];if(x&&x.id>0&&!v.has(x.t+x.id)){v.add(x.t+x.id);o.l.push(x)}}
-    o.p++;o.n=R.reduce((n,r)=>n+(+r.total_results||0),0);o.fin=o.p>=Math.min(49,Math.max(...R.map(r=>+r.total_pages||1)))}
+  try{const R=await Promise.all(T.map(([t,p])=>p.sort_by==='vote_average.desc'?classes(t,p,(o.e??={})[t]??={i:0,p:0,l:[],vus:new Set()}):api('discover/'+t,{...p,page:o.p+1}))),L=R.map((r,i)=>(r.results||[]).map(x=>mini(x,T[i][0]))),v=new Set(o.l.map(x=>x.t+x.id));
+    for(let i=0;i<40;i++)for(const l of L){const x=l[i];if(x&&x.id>0&&!v.has(x.t+x.id)){v.add(x.t+x.id);o.l.push(x)}}
+    for(const e of Object.values(o.e||{}))e.l=[];o.p++;o.n=R.reduce((n,r)=>n+(+r.total_results||0),0);o.fin=o.p>=Math.min(49,Math.max(...R.map(r=>+r.total_pages||1)))}
   catch(e){o.err=why(e)}o.run=false;if(tab==='explorer'&&pret())render()}
 function filtres(){
   const mes=mesIds().length,s=(c,n,L,tout)=>`<label for="f-${c}">${n}<select id="f-${c}" class="${ex[c]!==ZERO[c]?'on':''}">${tout?`<option value="">${tout}</option>`:''}${L.map(([v,l])=>`<option value="${esc(v)}" ${String(v)===ex[c]?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`;
