@@ -78,6 +78,7 @@ main section{margin-bottom:30px}
 .row .when{font-weight:700;color:var(--ac);white-space:nowrap}
 .vide{text-align:center;display:grid;gap:14px;justify-items:center;padding:34px 0;max-width:420px;margin:auto}.vide svg{color:var(--ac)}
 .carte{background:var(--sf);border-radius:14px;padding:16px;display:grid;gap:12px}.carte input{background:var(--bg)}
+.soir{max-width:620px}.soir .chip{background:var(--bg);padding:0 10px}.soir .chip.on{background:var(--ac)}.idee>.post{width:92px}.soir .btn{flex:1;white-space:nowrap}.soir .btn.alt{background:var(--bg)}
 .inv{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px 10px;background:var(--sf);border-radius:12px;padding:8px 8px 8px 16px;margin-bottom:24px}.inv p{flex:1 1 100%;font-size:15px;line-height:1.3;padding:4px 0}.inv .lien{padding:0 8px}
 
 nav{position:fixed;z-index:4;inset:auto 0 0;background:var(--bas);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
@@ -346,6 +347,29 @@ async function topPlus(t){const o=topP[t],n=topN[t]+10;if(o.run)return;o.err=fal
   if(!o.err)topN[t]=n;if(tab==='accueil'&&pret())render()}
 function tops(){const h=[['tv','Top séries du moment'],['movie','Top films du moment']].map(([t,n])=>{const L=topTous(t),l=L.slice(0,topN[t]),o=topP[t],reste=!o.fin||L.length>l.length;return l.length?sec(n,`<div class="rail" data-s="top${t}">${l.map((x,i)=>`<div style="width:128px">${boite(x,`<span class="rg"><b>${i+1}</b><span>${esc(x.title)}</span></span>`)}</div>`).join('')}${reste?`<div style="width:128px"><button class="aff" data-a="topplus" data-v="${t}" ${o.run?'disabled':''} aria-label="Voir plus de ${t==='tv'?'séries':'films'}"><span class="post suitep">${ic('M9 5l7 7-7 7',30)}<b>${o.run?'Chargement…':o.err?'Réessayer':'Voir plus'}</b></span></button></div>`:''}</div>`,'<span class="dim">cette semaine</span>'):''}).join('');return h&&`<div id="tops">${h}</div>`}
 const parType=x=>gen==='tout'||x.t===gen;
+/* --- quoi regarder ce soir : un titre de la liste qui tient dans le temps annoncé, à 5 minutes près --- */
+const TEMPS=[[30,'30 min'],[60,'1 h'],[90,'1 h 30'],[120,'2 h'],[180,'3 h +']];
+let soir={t:0,l:[],i:0};
+/* Ce qu'on a le temps de voir : le film entier, ou les prochains épisodes à la suite. null si rien ne tient. */
+function programme(s,t){
+  if(!s||s.stop||!next(s))return null;
+  if(s.film)return s.run>0&&(t===180||s.run<=t+5)?{l:[[1,1]],m:s.run}:null;
+  const l=[];let m=0;for(const x of miss(s)){const d=mins(s,...x);if(!(d>0)||m+d>t+5)break;l.push(x);m+=d}
+  return l.length?{l,m}:null}
+/* D'abord ce qu'on peut lancer tout de suite, puis ce qui est en cours et ce qui remplit bien la soirée. Un peu de hasard pour varier. */
+function idees(t){
+  return all().map(s=>{const p=programme(s,t);if(!p)return null;
+    const v=vus(s).length>0,rec=v&&Date.now()-(s.last||0)<30*864e5,la=rec||(plats.length?surMes(s):!!lieu(s));
+    return {id:s.id,n:(la?10:0)+(rec?1.5:v?.5:0)+(s.fav?1:0)+Math.min(1,p.m/t)*2+Math.random()*2}}).filter(Boolean).sort((a,b)=>b.n-a.n).map(x=>x.id)}
+function idee(){
+  const ok=()=>{for(let j=0;j<soir.l.length;j++){const i=(soir.i+j)%soir.l.length,s=shows[soir.l[i]],p=programme(s,soir.t);if(p){soir.i=i;return {s:{id:soir.l[i],...s},p}}}};
+  let x=ok();if(!x){soir.l=idees(soir.t);soir.i=0;x=ok()}
+  if(!x)return `<p>Rien dans ta liste ne tient dans ce temps.${soir.t<180?' Essaie avec un peu plus.':''}</p>`;
+  const {s,p}=x,[a,z]=[p.l[0],p.l.at(-1)],n=p.l.length,nom=info(s,...a)[0];
+  const quoi=s.film?'Film':n>1?`${n} épisodes, ${code(...a)} ${n>2?'à':'et'} ${code(...z)}`:code(...a)+(nom?' : '+esc(nom):'');
+  return `<div class="row idee"><button class="post" ${vers(s)}>${art(s,'w185')}</button><div><b>${esc(s.title)}</b><span>${quoi}</span><span class="dim">${mn(p.m)}, ${esc(lieu(s)||(s.loc?"en location ou à l'achat":'pas encore en streaming'))}</span><span class="dim">${s.film?esc(s.genre||''):vus(s).length?'Série en cours':'Série à commencer'}</span></div></div>
+  <div class="acts"><button class="btn" data-a="open" data-id="${esc(s.id)}" data-v="soir">Voir la fiche</button>${soir.l.filter(i=>programme(shows[i],soir.t)).length>1?'<button class="btn alt" data-a="autre">Autre idée</button>':''}</div>`}
+const ceSoir=()=>`<section class="carte soir"><h2>Quoi regarder ce soir ?</h2><p class="dim">${soir.t?'Le temps que tu as :':"Dis combien de temps tu as, l'appli choisit dans ta liste."}</p><div class="choix" role="group" aria-label="Temps libre">${TEMPS.map(([v,l])=>`<button class="chip ${v===soir.t?'on':''}" data-a="temps" data-v="${v}" aria-pressed="${v===soir.t}">${l}</button>`).join('')}</div>${soir.t?idee():''}</section>`;
 function decouvrir(){
   const ong=`<div class="ong" role="group" aria-label="Type">${[['tout','Tout'],['tv','Séries'],['movie','Films']].map(([v,l])=>`<button data-a="gen" data-v="${v}" class="${v===gen?'on':''}" aria-pressed="${v===gen}">${l}</button>`).join('')}</div>`;
   if(plat){const o=pop[plat+gen];if(!o)populaires();const l=o?.l||[],n=cat?.find(c=>c.id===plat)?.n||'cette plateforme';
@@ -366,7 +390,7 @@ voir(){
   const a=aVoir('v'),lim=Date.now()-30*864e5,st=a.filter(s=>vus(s).length),nw=a.filter(s=>!vus(s).length),L=l=>l.length?`<div class="liste">${l.map(row).join('')}</div>`:'';
   if(!all().length)return vide('Ta liste est vide','Cherche une série ou un film, ajoute-le, puis indique où tu en es.');
   if(!a.length)return vide('Tu es à jour','Rien à rattraper. Regarde À venir pour les prochaines sorties.',false);
-  return sec('En cours',L(st.filter(s=>(s.last||0)>=lim)))+sec('Pas regardées depuis un moment',L(st.filter(s=>(s.last||0)<lim)))+sec('Séries à commencer',L(nw.filter(s=>!s.film)))+sec('Films à voir',L(nw.filter(s=>s.film)))},
+  return ceSoir()+sec('En cours',L(st.filter(s=>(s.last||0)>=lim)))+sec('Pas regardées depuis un moment',L(st.filter(s=>(s.last||0)<lim)))+sec('Séries à commencer',L(nw.filter(s=>!s.film)))+sec('Films à voir',L(nw.filter(s=>s.film)))},
 venir(){
   const live=all().filter(s=>!s.stop),t=today(),by={};
   for(const s of live)for(const [n,e] of eps(s)){const d=info(s,n,e)[1];if(d&&d>=t&&!seen(s,n,e))((by[d]??={})[s.id]??={s,l:[]}).l.push([n,e])}
@@ -692,6 +716,7 @@ const A={
   fav(){shows[cur].fav=!shows[cur].fav;save(cur);render()},stop(){shows[cur].stop=!shows[cur].stop;save(cur);render()},
   async upd(b){b.disabled=true;try{await maj(cur);render();toast('Fiche actualisée')}catch(e){b.disabled=false;toast(why(e))}},
   del(){if(!confirmDel){confirmDel=true;return detail()}const id=cur,s=shows[id];delete shows[id];save(id);const pile=history.state?.d>1;quitte();if(!pile)render();toast(s.title+' : supprimé','Annuler',()=>{shows[id]=s;save(id);render()})},
+  temps(b){const t=+b.dataset.v;soir=t===soir.t?{t:0,l:[],i:0}:{t,l:idees(t),i:0};render()},autre(){soir.i=(soir.i+1)%soir.l.length;render()},
   gen(b){gen=b.dataset.v;nReco=12;render()},plat(b){plat=+b.dataset.v;render()},suite(b){b.disabled=true;if(plat)populaires();else{nReco+=12;render()}},
   etype(b){filtre('t',b.dataset.v)},eraz(){Object.assign(ex,ZERO);render()},eplus(){explore();render()},
   topplus(b){topPlus(b.dataset.v)},reessayer(){relance();render()},choisir(){va('compte','plats')},sous(b){const v=b.dataset.v;if(!v&&history.state?.p)history.back();else va('compte',v)},sais(b){sais=+b.dataset.n;noteEp='';detail()},
