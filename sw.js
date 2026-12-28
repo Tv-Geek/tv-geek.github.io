@@ -1,5 +1,5 @@
 /* Tv-Geek : garde l'appli de côté pour l'ouvrir sans connexion. En ligne, c'est toujours la dernière version du site qui sert. */
-const N='tv-geek-2',F=['./','manifest.json','icon-4.png'];
+const N='tv-geek-3',F=['./','manifest.json','icon-4.png','popcorn.svg'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(N).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(n=>n.startsWith('tv-geek-')&&n!==N).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
