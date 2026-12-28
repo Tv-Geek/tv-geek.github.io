@@ -1,5 +1,5 @@
 /* Tv-Geek : garde l'appli de côté pour l'ouvrir sans connexion. En ligne, c'est toujours la dernière version du site qui sert. */
-const N='tv-geek-1',F=['./','manifest.json','icon-3.png'];
+const N='tv-geek-2',F=['./','manifest.json','icon-4.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(N).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(n=>n.startsWith('tv-geek-')&&n!==N).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
@@ -9,7 +9,7 @@ self.addEventListener('fetch',e=>{
 /* Notifications : la base envoie {t: titre, c: texte, id: série ou film, « voir » pour plusieurs films}. */
 self.addEventListener('push',e=>{let d={};try{d=e.data.json()}catch{}
   const id=/^((tv|movie)\d{1,9}|voir)$/.test(d.id)?d.id:'';
-  e.waitUntil(self.registration.showNotification(String(d.t||'Tv-Geek').slice(0,120),{body:String(d.c||'Un nouvel épisode est sorti.').slice(0,400),icon:'icon-3-192.png',badge:'badge.png',lang:'fr',data:{id}}))});
+  e.waitUntil(self.registration.showNotification(String(d.t||'Tv-Geek').slice(0,120),{body:String(d.c||'Un nouvel épisode est sorti.').slice(0,400),icon:'icon-4-192.png',badge:'badge-2.png',lang:'fr',data:{id}}))});
 self.addEventListener('notificationclick',e=>{e.notification.close();const id=e.notification.data?.id||'';
   e.waitUntil((async()=>{const l=await self.clients.matchAll({type:'window',includeUncontrolled:true}),c=l.find(c=>c.url.startsWith(self.registration.scope));
     if(c)try{await c.focus();return c.postMessage({ouvre:id})}catch{}
