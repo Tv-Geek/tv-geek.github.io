@@ -71,7 +71,7 @@ main section{margin-bottom:30px}
 .ck.on{background:var(--ac);color:var(--dk)}.ck.fut{border-color:#5b6e80;color:#8496a6}
 @media(hover:hover){.ck:hover{background:#8cc8ff33}.ck.on:hover{background:#b5dbff}.aff:hover .post,.gde:hover .vue{outline:2px solid var(--ac);outline-offset:2px}}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 10px}
-.aff{display:flex;flex-direction:column;gap:7px;min-height:0}.aff .dim{font-size:13px;line-height:1.25}.rail .aff{width:100%}.rg{display:flex;gap:9px;align-items:flex-start}.rg b{font-size:30px;font-weight:800;line-height:.95;color:var(--ac);flex:none}.rg span{font-size:14px;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.aff{display:flex;flex-direction:column;gap:7px;min-height:0}.aff .dim{font-size:13px;line-height:1.25}.rail .aff{width:100%}.nom{font-size:14px;font-weight:700;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.nom+.dim{margin-top:-4px}.rg{display:flex;gap:9px;align-items:flex-start}.rg b{font-size:30px;font-weight:800;line-height:.95;color:var(--ac);flex:none}.rg span{font-size:14px;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .suitep{display:grid;place-content:center;justify-items:center;gap:8px;background:var(--sf);color:var(--ac)}.plus{margin-top:18px}
 .liste{display:grid;gap:18px}
 .row{display:flex;align-items:center;gap:14px}.row>.post{width:76px;flex:none}.row>div{flex:1;display:grid;gap:3px}.row .bar{flex:1}.row .p{display:flex;align-items:center;gap:10px;margin-top:3px}
@@ -132,7 +132,7 @@ dialog{height:min(100%,920px);margin:auto;border-radius:16px}.db{padding-bottom:
 .ggl{display:grid;gap:14px}.ggl p{text-align:center}
 html:has(dialog[open]){overflow:hidden}
 .ligA{display:flex;align-items:center;gap:4px 14px;min-height:48px;border-bottom:1px solid var(--ln)}.ligA b{flex:1;overflow-wrap:anywhere}
-.filtres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;margin:14px 0 20px}.filtres label{font-size:14px;gap:5px;color:var(--mu)}
+.exh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.exh .chip{flex:none}@media(max-width:359px){.exh{gap:6px}.exh .chip{padding:0 10px;gap:6px}.exh .ong button{padding-left:14px}.exh .ong{margin-left:-14px!important}}.filtres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;margin:0 0 16px}.filtres label{font-size:14px;gap:5px;color:var(--mu)}
 .filtres select{color:var(--tx);font-weight:700;text-overflow:ellipsis}.filtres .on{border-color:var(--ac);color:var(--ac)}.filtres option{color:var(--tx);background:var(--sf)}
 @media(min-width:620px){.filtres{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(min-width:1100px){.filtres{grid-template-columns:repeat(6,minmax(0,1fr))}}
 </style>
@@ -270,7 +270,7 @@ async function populaires(){
 const GENRES={act:['Action et aventure','10759','28|12','action'],action:['Action','','28','act'],aventure:['Aventure','','12','act'],anim:['Animation','16','16'],comedie:['Comédie','35','35'],crime:['Policier','80','80'],doc:['Documentaire','99','99'],drame:['Drame','18','18'],famille:['Famille','10751','10751'],fant:['Fantastique','','14','sff'],guerre:['Guerre','10768','10752'],histoire:['Histoire','','36'],horreur:['Horreur','','27'],enfants:['Jeunesse','10762',''],musique:['Musique','','10402'],mystere:['Mystère','9648','9648'],romance:['Romance','','10749'],sf:['Science-fiction','','878','sff'],sff:['SF et fantastique','10765','878|14','sf'],feuilleton:['Feuilleton','10766',''],telerealite:['Téléréalité','10764',''],thriller:['Thriller','','53'],western:['Western','37','37']};
 const DUREES={tv:[['1-29','Moins de 30 min'],['30-60','30 min à 1 h'],['61-400',"Plus d'1 h"]],movie:[['1-89','Moins de 1 h 30'],['90-120','1 h 30 à 2 h'],['121-900','Plus de 2 h']],tout:[['1-29','Moins de 30 min'],['30-60','30 min à 1 h'],['61-89','1 h à 1 h 30'],['90-120','1 h 30 à 2 h'],['121-900','Plus de 2 h']]};
 const TRIS={pop:'Populaires',note:'Mieux notés',date:'Plus récents'},ZERO={genre:'',annee:'',note:'',duree:'',plat:'',tri:'pop'};
-let ex={t:'tout',...ZERO},expl=new Map(),fh='';
+let ex={t:'tout',...ZERO},exOuv=false,expl=new Map(),fh='';
 const genreOk=(g,t)=>!g||(t==='tout'?!['action','aventure','sf','fant'].includes(g):!!GENRES[g][t==='tv'?1:2]&&!(t==='movie'&&(g==='act'||g==='sff')));
 const annees=()=>{const a=new Date().getFullYear(),l=[a,a-1,a-2].map(y=>[y+'-'+y,String(y)]);for(let d=Math.floor(a/10)*10;d>=1980;d-=10)l.push([d+'-'+(d+9),'Années '+d]);return [...l,['1900-1979','Avant 1980']]};
 const mesIds=()=>plats.filter(i=>i>0&&i<1e5).slice(0,60);
@@ -303,7 +303,8 @@ async function explore(){
   catch(e){o.err=why(e)}o.run=false;if(tab==='explorer'&&pret())render()}
 function filtres(){
   const mes=mesIds().length,s=(c,n,L,tout)=>`<label for="f-${c}">${n}<select id="f-${c}" class="${ex[c]!==ZERO[c]?'on':''}">${tout?`<option value="">${tout}</option>`:''}${L.map(([v,l])=>`<option value="${esc(v)}" ${String(v)===ex[c]?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`;
-  return `<div class="ong" role="group" aria-label="Type" style="margin-left:-18px">${[['tout','Tout'],['tv','Séries'],['movie','Films']].map(([v,l])=>`<button data-a="etype" data-v="${v}" class="${v===ex.t?'on':''}" aria-pressed="${v===ex.t}">${l}</button>`).join('')}</div><div class="filtres">${
+  const nb=Object.keys(ZERO).filter(c=>ex[c]!==ZERO[c]).length;
+  return `<div class="exh"><div class="ong" role="group" aria-label="Type" style="margin-left:-18px">${[['tout','Tout'],['tv','Séries'],['movie','Films']].map(([v,l])=>`<button data-a="etype" data-v="${v}" class="${v===ex.t?'on':''}" aria-pressed="${v===ex.t}">${l}</button>`).join('')}</div><button class="chip ${nb?'on':''}" data-a="exfiltres" aria-expanded="${exOuv}" aria-controls="exf">${ic('M4 7h16M7 12h10M10 17h4',20,2.4)}Filtres${nb?` (${nb})`:''}</button></div><div class="filtres" id="exf" ${exOuv?'':'hidden'}>${
     s('genre','Genre',Object.entries(GENRES).filter(([g])=>genreOk(g,ex.t)).map(([g,x])=>[g,x[0]]).sort((a,b)=>a[1].localeCompare(b[1],'fr')),'Tous')
     +s('annee','Année',annees(),'Toutes')+s('note','Note TMDB',[6,7,8].map(n=>[n,n+' et plus']),'Toutes')+s('duree',ex.t==='tv'?"Durée d'un épisode":'Durée',DUREES[ex.t],'Toutes')
     +s('plat','Plateforme',[...(mes?[['mes','Mes plateformes']]:[]),...(cat||[]).map(c=>[c.id,c.n])],'Toutes')+s('tri','Trier par',Object.entries(TRIS))}</div>`}
@@ -336,7 +337,7 @@ const cle=()=>`<label for="key">Clé TMDB<small>Clé API courte ou jeton d'accè
 function grande(s){const [n,e]=next(s);return `<div class="gde"><button class="vue" ${vers(s)}>${paysage(s)}<span class="av"><i style="width:${pc(s)}%"></i></span></button><div><div><b>${esc(s.title)}</b><span class="dim">${[lbl(s,n,e),mins(s,n,e)?mn(mins(s,n,e)):''].filter(Boolean).join(', ')}</span></div>${coche(s,n,e)}</div></div>`}
 function row(s){const [n,e]=next(s),t=info(s,n,e)[0],N=sortis(s),v=vus(s).length;return `<div class="row"><button class="post" ${vers(s)}>${art(s,'w185')}</button><div><b>${esc(s.title)}</b><span>${s.film?'Film':`${lbl(s,n,e)}${t?' : '+esc(t):''}`}</span><span class="dim">${infos(s,n,e)}</span>${s.film?'':`<span class="p"><span class="bar"><i style="width:${v/N*100}%"></i></span><span class="dim">${v} sur ${N}</span></span>`}</div>${coche(s,n,e)}</div>`}
 const boite=(x,bas,a)=>{const i=x.t+x.id,s=shows[i];return `<button class="aff" ${a?`data-a="${a}" data-id="${i}"`:s?`data-a="open" data-id="${i}"`:`data-a="voirsug" data-t="${x.t}" data-id="${x.id}"`} aria-label="${s?'Fiche de':'Découvrir'} ${esc(x.title)}"><span class="post">${art(x)}${s?`<span class="marque">${ic('M5 12.500l5 5L19.500 7',18,3)}</span>`:''}</span>${bas}</button>`};
-const carte=x=>boite(x,`<span class="dim">${[x.t==='tv'?'Série':'Film',x.y].filter(Boolean).map(esc).join(', ')}</span>`);
+const carte=x=>boite(x,`<b class="nom">${esc(x.title)}</b><span class="dim">${[x.t==='tv'?'Série':'Film',x.y].filter(Boolean).map(esc).join(', ')}</span>`);
 const topDe=t=>(reco?.tend||[]).filter(x=>x.t===t);
 /* Tops : 10 titres, puis 10 de plus à chaque « Voir plus ». La première page vient des suggestions, les suivantes de TMDB. */
 let topN={tv:10,movie:10},topP={tv:{l:[],p:1},movie:{l:[],p:1}};
@@ -693,7 +694,7 @@ const A={
   async upd(b){b.disabled=true;try{await maj(cur);render();toast('Fiche actualisée')}catch(e){b.disabled=false;toast(why(e))}},
   del(){if(!confirmDel){confirmDel=true;return detail()}const id=cur,s=shows[id];delete shows[id];save(id);const pile=history.state?.d>1;quitte();if(!pile)render();toast(s.title+' : supprimé','Annuler',()=>{shows[id]=s;save(id);render()})},
   gen(b){gen=b.dataset.v;nReco=12;render()},plat(b){plat=+b.dataset.v;render()},suite(b){b.disabled=true;if(plat)populaires();else{nReco+=12;render()}},
-  etype(b){filtre('t',b.dataset.v)},eraz(){Object.assign(ex,ZERO);render()},eplus(){explore();render()},
+  etype(b){filtre('t',b.dataset.v)},exfiltres(){exOuv=!exOuv;render()},eraz(){Object.assign(ex,ZERO);render()},eplus(){explore();render()},
   topplus(b){topPlus(b.dataset.v)},reessayer(){relance();render()},choisir(){va('compte','plats')},sous(b){const v=b.dataset.v;if(!v&&history.state?.p)history.back();else va('compte',v)},sais(b){sais=+b.dataset.n;noteEp='';detail()},
   palm(){palm=!palm;detail()},vaep(b){const e=b.dataset.e;sais=+b.dataset.n;noteEp='';detail();$('dlg').querySelector(`[data-ep="${e}"]`)?.scrollIntoView({block:'center'})},
   epn(b){const x=k(sais,b.dataset.e);noteEp=noteEp===x?'':x;if(noteEp)chargeResumes(vueId(),sais);detail()},
@@ -814,7 +815,7 @@ function majEtat(){if($('etat'))$('etat').textContent=etat()}
 const rang=(a,v,t,d)=>`<button class="rang" data-a="${a}" data-v="${v}"><span><b>${t}</b><span class="dim">${d}</span></span>${ic('M9 5l7 7-7 7',20)}</button>`;
 function monCompte(){
   const m=`<p id="cmsg" role="status">${esc(cmsg)}</p>`,perdus=conf==='deco'?`<p>Des changements ne sont pas envoyés. Si tu te déconnectes maintenant, ils seront perdus.</p>`:'',deco=`<button class="btn alt" data-a="deco">${conf==='deco'?'Se déconnecter quand même':'Se déconnecter'}</button>`;
-  const autres=`<div>${rang('sous','amis','Amis',sousAmis())}${rang('sous','notifs','Notifications',!notifOn()?'Nouveaux épisodes, films en streaming':nCloches()?nCloches()+(nCloches()>1?' titres te préviennent':' titre te prévient'):'Aucun titre choisi')}${rang('sous','plats','Mes plateformes','Choisis celles que tu as')}${rang('sous','stats','Mes stats','Temps passé, épisodes par mois')}${rang('invite','','Inviter quelqu\'un','Chacun a sa liste et son compte'+(sansRelais&&key?'. Le lien contient ta clé TMDB':''))}${rang('sous','import','Importer ta liste d\'une autre appli','Avec le fichier de tes données')}${rang('sous','sauv','Sauvegarde','Télécharger ou restaurer une copie')}</div>`;
+  const autres=`<div>${rang('sous','amis','Amis',sousAmis())}${rang('sous','notifs','Notifications',!notifOn()?'Nouveaux épisodes, films en streaming':nCloches()?nCloches()+(nCloches()>1?' titres te préviennent':' titre te prévient'):'Aucun titre choisi')}${rang('sous','plats','Mes plateformes','Choisis celles que tu as')}${rang('sous','stats','Mes stats','Temps passé, épisodes par mois')}${rang('sous','import','Importer ta liste d\'une autre appli','Avec le fichier de tes données')}${rang('sous','sauv','Sauvegarde','Télécharger ou restaurer une copie')}</div>`;
   const bas=`${sansRelais?`<div class="carte"><h2>Changer de clé</h2>${cle()}</div>`:''}<div class="cred"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB"><p class="dim">This product uses the TMDB API but is not endorsed or certified by TMDB. Disponibilité en streaming : JustWatch.</p></div>`;
   if(ses)return `<div class="cpt" id="compte"><div class="carte"><b style="overflow-wrap:anywhere">${esc(ses.email)}</b><p id="etat" role="status">${esc(etat())}</p>${m}<div class="acts"><button class="btn" data-a="sync">Synchroniser</button></div></div>${autres}
     ${perdus}<div class="acts">${deco}</div><p class="dim">Se déconnecter retire ta liste de cet appareil. Elle reste sur ton compte.</p>
@@ -991,7 +992,8 @@ function ficheAmis(id){if(!am()?.amis.length||!ID.test(id))return '';const o=tit
   return o?.l?.length?`<div><h3 style="font-size:17px;margin-bottom:6px">Tes amis</h3>${o.l.map(c=>`<div class="ligA"><b>${esc(c.pseudo)}</b><span class="dim">${ouA(c)}</span></div>`).join('')}</div>`:''}
 async function chargeTitreA(id){const o={run:true,l:titresA.get(id)?.l};titresA.set(id,o);try{o.l=cartesA(await rpc('tv_amis_titre',{p_titre:id}))}catch{}o.run=false;o.le=Date.now();if(titresA.size>60)titresA.delete(titresA.keys().next().value);if(o.l?.length&&$('dlg').open&&vueId()===id)detail()}
 
-const sousAmis=()=>{const a=am(),n=nDem(),m=a?.amis.length;return n?n+(n>1?' demandes reçues':' demande reçue'):m?m+(m>1?' amis':' ami'):'Voir ce que tes amis regardent'};
+const sousAmis=()=>{const a=am(),n=nDem(),m=a?.amis.length;return n?n+(n>1?' demandes reçues':' demande reçue'):m?m+(m>1?' amis':' ami')+", inviter quelqu'un":"Inviter quelqu'un, voir ce que tes amis regardent"};
+const lienAppli=()=>`<div><button class="lien" data-a="invite">Envoyer juste le lien de l'appli</button><p class="dim">Sans devenir amis : chacun a sa liste et son compte.${sansRelais&&key?' Le lien contient ta clé TMDB.':''}</p></div>`;
 const PARTAGE="<p class=\"dim\">Tes amis voient les titres que tu as commencés ou notés, l'épisode où tu en es et tes notes. Ils ne voient ni ton adresse mail, ni les titres que tu n'as pas commencés.</p>";
 const champPseudo=v=>`<label for="pseudo">Ton pseudo<small>C'est le nom que tes amis verront.</small><input id="pseudo" maxlength="30" autocomplete="nickname" value="${esc(v)}"></label>`;
 function carteInvit(){const c=LS.get('ms-ami');if(!c)return '';const a=am();
@@ -1003,12 +1005,13 @@ function carteInvit(){const c=LS.get('ms-ami');if(!c)return '';const a=am();
 async function chargeInvit(c){const i=invit={code:c,run:true};try{const r=await rpc('tv_ami_lien',{p_code:c});i.pseudo=String(r.pseudo||'');i.etat=r.etat||''}catch(e){i.err=dit(e);i.mort=e.message==='lien_invalide'}i.run=false;if(invit===i&&sous==='amis')render()}
 TI.amis='Amis';
 V.amis=()=>{chargeAmis();const a=am(),inv=carteInvit(),m=`<p id="cmsg" role="status">${esc(cmsg)}</p>`;
-  if(!ses)return `<div class="cpt">${inv||'<div class="carte"><p>Il faut un compte pour avoir des amis sur Tv-Geek.</p><button class="btn" data-a="vers">Mon compte</button></div>'}${PARTAGE}</div>`;
+  if(!ses)return `<div class="cpt">${inv||'<div class="carte"><p>Il faut un compte pour avoir des amis sur Tv-Geek.</p><button class="btn" data-a="vers">Mon compte</button></div>'}${inv?'':lienAppli()}${PARTAGE}</div>`;
   if(!a)return `<div class="cpt">${inv}<p class="dim" role="status">${amisErr?esc(amisErr):'Chargement…'}</p>${amisErr?'<button class="btn alt" data-a="amisre">Réessayer</button>':''}</div>`;
   const demande=x=>`<div class="carte"><p><b>${esc(x.pseudo)}</b> te demande en ami. Si tu acceptes, chacun verra ce que l'autre regarde et ses notes.</p><div class="acts"><button class="btn" data-a="repami" data-id="${esc(x.id)}" data-v="accepter">Accepter</button><button class="btn alt" style="background:var(--ln)" data-a="repami" data-id="${esc(x.id)}" data-v="refuser">Refuser</button></div></div>`;
   return `<div class="cpt">${m}${inv}${a.recues.map(demande).join('')}
     ${!a.moi?inv&&!invit.run&&!invit.err&&!invit.etat?'':`<div class="carte"><h2>Pour commencer</h2>${champPseudo('')}<button class="btn" data-a="pseudook">Enregistrer</button></div>`
       :`<div class="carte"><h2>Inviter un ami</h2><p>Envoie-lui ton lien. Il te fera une demande, et tu n'auras plus qu'à l'accepter ici.</p><button class="btn" data-a="lienami">Envoyer mon lien</button></div>`}
+    ${inv?'':lienAppli()}
     ${a.amis.length?`<section style="margin:0"><h2>Mes amis</h2>${a.amis.map(x=>rang('sous','ami-'+esc(x.id),esc(x.pseudo),'Voir ses titres et ses notes')).join('')}</section>`:''}
     ${a.envoyees.length?`<section style="margin:0"><h2>Demandes envoyées</h2>${a.envoyees.map(x=>`<div class="ligA"><b>${esc(x.pseudo)}</b><span class="dim">en attente</span><button class="lien" data-a="repami" data-id="${esc(x.id)}" data-v="annuler" aria-label="Annuler la demande à ${esc(x.pseudo)}">Annuler</button></div>`).join('')}</section>`:''}
     <div><label for="collelien">Tu as reçu un lien ?<small>Colle-le ici si tu utilises l'appli depuis ton écran d'accueil.</small><input id="collelien" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://tv-geek.github.io/#ami=…"></label><button class="lien" data-a="colle">Ouvrir ce lien</button></div>
