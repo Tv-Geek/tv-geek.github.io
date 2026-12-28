@@ -203,7 +203,7 @@ async function tmdb(path,p,K){
   if(!K&&r.status===503&&(await r.json().catch(()=>({}))).erreur==='configuration')throw Error('absent');throw Object.assign(Error('tmdb'),{status:r.status})}
 const why=e=>e.message==='cle'?'La clé TMDB est refusée. Vérifie-la dans Mon compte.':e.message==='reseau'?'Pas de connexion à TMDB. Vérifie ton accès à internet.':"TMDB n'a pas répondu correctement. Réessaie dans un instant.";
 const date=d=>/^\d{4}-\d\d-\d\d$/.test(d||'')?d:null,path=p=>/^\/[\w.-]+$/.test(p||'')?p:'';
-const lieux=d=>{const p=d['watch/providers']?.results?.FR||{};return {on:[...(p.flatrate||[]),...(p.free||[]),...(p.ads||[])].map(x=>String(x.provider_name)).slice(0,8),loc:!!(p.rent?.length||p.buy?.length)}};
+const lieux=d=>{const p=d['watch/providers']?.results?.FR||{};return {on:[...(p.flatrate||[]),...(p.free||[]),...(p.ads||[])].map(x=>String(x.provider_name)).slice(0,8),onp:[...new Set([...(p.flatrate||[]),...(p.free||[]),...(p.ads||[])].map(x=>+x.provider_id).filter(x=>x>0))],loc:!!(p.rent?.length||p.buy?.length)}};
 const video=d=>(d.videos?.results||[]).filter(v=>v.site==='YouTube'&&/^[\w-]{5,20}$/.test(v.key)).sort((a,b)=>(b.type==='Trailer')-(a.type==='Trailer')||(b.iso_639_1==='fr')-(a.iso_639_1==='fr'))[0]?.key||'';
 async function fiche(type,id){
   id=+id;if(!(id>0))throw Error('tmdb');
@@ -225,7 +225,7 @@ const split=i=>[i.replace(/\d+$/,''),i.match(/\d+$/)[0]];
 async function maj(i){const f=await fiche(...split(i));if(shows[i]){Object.assign(shows[i],f);delete shows[i].attente;save(i)}}
 let autoRun=false,autoEncore=false;
 async function auto(){ /* mise à jour quotidienne des séries en cours, et fiches des titres reçus d'un autre appareil */
-  autoGens();if(!pret())return;if(autoRun){autoEncore=true;return}autoRun=true;const L=Object.keys(shows).filter(i=>shows[i].attente||!shows[i].stop&&!(shows[i].ended)&&Date.now()-(shows[i].upd||0)>864e5);
+  autoGens();if(!pret())return;if(autoRun){autoEncore=true;return}autoRun=true;const L=Object.keys(shows).filter(i=>shows[i].attente||!shows[i].stop&&(!shows[i].ended||shows[i].notif&&guette(shows[i]))&&Date.now()-(shows[i].upd||0)>864e5);
   let n=0;const w=async()=>{while(L.length){const i=L.shift();try{await maj(i);n++}catch(e){if(e.message!=='tmdb'){L.length=0;if(e.message==='cle')note(why(e))}}}};
   await Promise.all([w(),w(),w()]);autoRun=false;if(n)render();if(autoEncore){autoEncore=false;auto()}}
 
@@ -317,6 +317,8 @@ const sortis=s=>s.film?1:eps(s).filter(([n,e])=>aired(s,n,e)||seen(s,n,e)).lengt
 const pc=s=>vus(s).length/Math.max(1,sortis(s))*100;
 const coche=(s,n,e)=>`<button class="ck" data-a="tick" data-id="${esc(s.id)}" data-n="${n}" data-e="${e}" aria-label="Marquer ${lbl(s,n,e)} de ${esc(s.title)} comme vu">${CK}</button>`;
 const CL='M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 21h4',avertit=s=>!ANCIEN&&!s.film&&!s.ended&&!s.stop;
+/* Un film pas vu, pas encore sur une de mes plateformes : sa cloche prévient quand il y arrive. */
+const surMes=s=>(s.onp||[]).some(i=>plats.includes(i)),guette=s=>!ANCIEN&&s.film&&!s.stop&&!seen(s,1,1)&&!surMes(s);
 const cloche=s=>avertit(s)?`<button class="cl ${s.notif?'on':''}" data-a="cloche" data-id="${esc(s.id)}" aria-pressed="${!!s.notif}" aria-label="Me prévenir des nouveaux épisodes de ${esc(s.title)}">${ic(CL,24)}</button>`:'';
 const vers=s=>`data-a="open" data-id="${esc(s.id)}" aria-label="Fiche de ${esc(s.title)}"`;
 const infos=(s,n,e)=>[mins(s,n,e)?mn(mins(s,n,e)):'',lieu(s)].filter(Boolean).map(esc).join(', ');
@@ -375,7 +377,7 @@ series(){
   if(type==='gens')return haut+(nG?`<div class="grid" id="grid">${grilleGens()}</div>`:`<p class="dim">Tu ne suis encore personne. Ouvre une fiche, touche un acteur ou un réalisateur dans le casting, puis appuie sur Suivre. Tu peux aussi chercher son nom.</p>`);
   return haut+`<input id="q" type="search" placeholder="Chercher dans ma liste" aria-label="Chercher dans ma liste" value="${esc(q)}"><div class="rail chips" data-s="filt" style="margin-top:14px">${F.map(([v,l])=>`<button data-a="filt" data-v="${v}" class="chip ${v===filt?'on':''}" aria-pressed="${v===filt}">${l}</button>`).join('')}</div><div class="grid" id="grid">${grid()}</div>`},
 compte(){return sous?V[sous]():monCompte()},
-plats(){catalogue();return `<div class="cpt"><p>Choisis les plateformes que tu as. Elles s'afficheront en haut de l'accueil, sur cet appareil.</p>${cat?.length?`<div class="choix">${cat.map(c=>{const o=plats.includes(c.id);return `<button class="chip ${o?'on':''}" data-a="monplat" data-v="${c.id}" aria-pressed="${o}">${c.logo?im(c.logo,'w92'):''}${esc(c.n)}</button>`}).join('')}</div>`:'<p class="dim">Chargement…</p>'}</div>`},
+plats(){catalogue();return `<div class="cpt"><p>Choisis les plateformes que tu as. Elles s'affichent en haut de l'accueil et servent à te prévenir quand un film y arrive.${ses?' Ton choix est le même sur tous tes appareils.':''}</p>${cat?.length?`<div class="choix">${cat.map(c=>{const o=plats.includes(c.id);return `<button class="chip ${o?'on':''}" data-a="monplat" data-v="${c.id}" aria-pressed="${o}">${c.logo?im(c.logo,'w92'):''}${esc(c.n)}</button>`}).join('')}</div>`:'<p class="dim">Chargement…</p>'}</div>`},
 stats(){
   const a=all(),tv=a.filter(s=>!s.film),fv=a.filter(s=>s.film&&seen(s,1,1)).length,T=s=>sum(s,vus(s)),m=a.reduce((t,s)=>t+T(s),0),n=tv.reduce((t,s)=>t+vus(s).length,0),l=a.filter(s=>!s.stop).reduce((t,s)=>t+sum(s,miss(s)),0),mo=[];
   for(let i=5;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);mo.push({k:day(d).slice(0,7),l:d.toLocaleDateString('fr-FR',{month:'long'}),n:0})}
@@ -479,7 +481,7 @@ function detail(){
   const S=s.film?null:s.seasons.find(x=>x.n===sais);
   d.innerHTML=tete(s,[(s.film?'Film':'Série')+(s.year?' de '+s.year:''),s.genre,s.film?(s.run?mn(s.run):''):s.ended?'terminée':'en cours'],true)+`<div class="db">${avis(cur,s)}${regarder(cur,s,s.attente||verif.has(cur),rate.has(cur))}
   ${s.film?`<button class="btn large ${v.length?'alt':''}" data-a="ep" data-n="1" data-e="1">${v.length?'':CK}${v.length?'Marquer comme pas vu':"J'ai vu ce film"}</button>`:nx?`<button class="btn large" data-a="ep" data-n="${nx[0]}" data-e="${nx[1]}">${CK}J'ai vu ${multi?code(...nx):"l'épisode "+nx[1]}</button>`:s.attente?'':`<div class="etat">${CK}${s.ended?'Série terminée':'Tu es à jour'}</div>`}
-  ${avertit(s)?`<button class="btn large alt" data-a="cloche" aria-pressed="${!!s.notif}"${s.notif?' style="color:var(--ac)"':''}>${ic(CL,22)}${s.notif?'Tu seras prévenu':'Me prévenir des nouveaux épisodes'}</button>`:''}
+  ${avertit(s)||guette(s)?`<button class="btn large alt" data-a="cloche" aria-pressed="${!!s.notif}"${s.notif?' style="color:var(--ac)"':''}>${ic(CL,22)}${s.film?s.notif?'Tu seras prévenu de son arrivée':'Me prévenir quand il est sur mes plateformes':s.notif?'Tu seras prévenu':'Me prévenir des nouveaux épisodes'}</button>`:''}
   ${!s.film&&!v.length&&nx?`<label for="pos">Où en es-tu ?<select id="pos"><option value="">Pas commencée</option><option value="all">J'ai tout vu</option>${l.map(([n,e])=>`<option value="${n}x${e}">Vu jusqu'à ${code(n,e)}</option>`).join('')}</select></label>`:''}
   ${syn(s,cur)}
   <div class="acts">${annonce(cur,s)}<button class="btn alt" data-a="stop">${s.stop?'Reprendre':'Mettre de côté'}</button></div>
@@ -642,7 +644,7 @@ function tick(id,n,e){
   const L=eps(s),i=L.findIndex(y=>y[0]===n&&y[1]===e),m=L.slice(0,i).filter(y=>!seen(s,...y));
   if(m.length)toast(code(n,e)+' vu.',m.length>1?'Cocher les '+m.length+' précédents':'Cocher le précédent',()=>{const s=shows[id];if(!s)return;for(const y of m)s.w[k(...y)]??=0;save(id);render()});
   else toast(s.title+(s.film?'':' '+code(n,e))+' : vu','Annuler',undo)}
-function open(id){repere();qui=null;pv=null;if(cur!==id)palm=false;noteEp='';cur=id;chargeSup(id);confirmDel=false;const s=shows[id],nx=next(s);sais=s.film?0:nx?nx[0]:s.seasons.at(-1)?.n||0;chercheNote(id);if(TO.parentNode!==document.body)document.body.append(TO);detail();montre($('dlg'),id);$('dlg').scrollTop=0;if(!ou(s).length||Date.now()-(s.upd||0)>216e5||sansNotes(s))verifie(id)}
+function open(id){repere();qui=null;pv=null;if(cur!==id)palm=false;noteEp='';cur=id;chargeSup(id);confirmDel=false;const s=shows[id],nx=next(s);sais=s.film?0:nx?nx[0]:s.seasons.at(-1)?.n||0;chercheNote(id);if(TO.parentNode!==document.body)document.body.append(TO);detail();montre($('dlg'),id);$('dlg').scrollTop=0;if(!ou(s).length||Date.now()-(s.upd||0)>216e5||sansNotes(s)||s.film&&!s.onp)verifie(id)}
 async function restore(txt){
   let d;try{d=JSON.parse(txt)}catch{}const S=d?.shows;if(!S||typeof S!=='object')return toast('Cette copie ne peut pas être lue');
   let n=0,ko=[],np=0;const L=Object.values(S).filter(o=>o&&typeof o.title==='string');
@@ -690,7 +692,7 @@ const A={
   epn(b){const x=k(sais,b.dataset.e);noteEp=noteEp===x?'':x;if(noteEp)chargeResumes(vueId(),sais);detail()},
   reresume(){chargeResumes(vueId(),sais);detail()},veps(){chargeEpisodes(vueId())},
   epr(b){const s=shows[cur],x=k(sais,b.dataset.e),v=+b.dataset.v,m={...s.ne};if(!v||m[x]===v)delete m[x];else m[x]=v;s.ne=m;noteEp='';save(cur);render()},
-  monplat(b){const v=+b.dataset.v;plats=plats.includes(v)?plats.filter(x=>x!==v):[...plats,v];LS.set('ms-plats',JSON.stringify(plats));plat=0;render()},
+  monplat(b){const v=+b.dataset.v;plats=plats.includes(v)?plats.filter(x=>x!==v):[...plats,v];LS.set('ms-plats',JSON.stringify(plats));platsChanges();plat=0;render()},
   type(b){type=b.dataset.v;filt='tous';q='';render()},
   filt(b){filt=b.dataset.v;render()},
   async key(b){const v=$('key').value.trim();if(!/^[\w.-]{20,600}$/.test(v))return toast('Cette clé semble incomplète. Recopie-la en entier.');b.disabled=true;
@@ -755,8 +757,8 @@ async function avec(f){const g=async force=>{try{return await f(await jeton(forc
 
 const cles=p=>{const l=[];try{for(let i=0;i<localStorage.length;i++){const c=localStorage.key(i);if(c.startsWith(p))l.push(c)}}catch{}return l};
 const aEnvoyer=()=>cles('ms-d:').map(c=>c.slice(5));
-const delie=()=>{muet();cles('ms-d:').forEach(LS.del);LS.del('ms-compte');fin();compte=null};
-function oublie(){delie();cles('ms:').forEach(LS.del);cles('ms-p:').forEach(LS.del);LS.del('ms-reco');LS.del('ms-non');LS.del('ms-imdb');notes={};sups.clear();connus.clear();pers.clear();shows={};gens={};reco=null;recoSig='';non.clear();if($('dlg').open)$('dlg').close()}
+const delie=()=>{LS.del('ms-plats-s');muet();cles('ms-d:').forEach(LS.del);LS.del('ms-compte');fin();compte=null};
+function oublie(){if(lit('ms-plats-s')){LS.del('ms-plats');plats=[];plat=0}delie();cles('ms:').forEach(LS.del);cles('ms-p:').forEach(LS.del);LS.del('ms-reco');LS.del('ms-non');LS.del('ms-imdb');notes={};sups.clear();connus.clear();pers.clear();shows={};gens={};reco=null;recoSig='';non.clear();if($('dlg').open)$('dlg').close()}
 const frais=id=>{if(estP(id)){const g=lit(cleL(id));if(g&&g.title)gens[id]=g;else delete gens[id];return norme(id,gens[id])}const s=lit('ms:'+id);if(s&&s.title&&s.w)shows[id]=s;else delete shows[id];return perso(shows[id])};
 function pose(id,p){if(!p)delete liste(id)[id];else if(estP(id))gens[id]={...(gens[id]||{title:p.t,img:'',av:[],upd:0,attente:true}),added:p.added};else{const {t,...x}=p;shows[id]={...(shows[id]||{title:t,film:id.startsWith('movie'),seasons:[],ep:{},img:'',bd:'',syn:'',genre:'',net:'',on:[],run:0,upd:0,attente:true}),...x}}
   if(!ecrit(id))throw Error('plein')}
@@ -765,7 +767,7 @@ function plusTard(){if(!ses)return;clearTimeout(minuteur);minuteur=setTimeout(sy
 function synchro(){
   if(!ses)return Promise.resolve();encore=true;
   course??=(async()=>{let recu=false;
-    while(encore&&ses){encore=false;erreur='';majEtat();try{recu=await seul(echange)||recu}catch(e){erreur=e.message;break}}
+    while(encore&&ses){encore=false;erreur='';majEtat();try{recu=await seul(echange)||recu;recu=await seul(echangePlats).catch(()=>false)||recu}catch(e){erreur=e.message;break}}
     encore=false;course=null;if(recu||!ses){render();auto()}else majEtat()})();majEtat();return course}
 async function echange(){
   let recu=false;
@@ -784,6 +786,19 @@ async function echange(){
     if(!r.plus&&!aEnvoyer().length)break}
   return recu}
 
+/* Mes plateformes, sur le compte aussi : l'alerte des films part de la base, appli fermée. ms-plats-s : date du dernier choix, et s'il reste à envoyer. Le choix le plus récent gagne. */
+let platsVus=0;
+const platsChanges=()=>{if(LS.get('ms-compte')===null)return;LS.set('ms-plats-s',JSON.stringify({le:Math.max(Date.now(),ent(lit('ms-plats-s')?.le)+1),sale:true}));plusTard()};
+async function echangePlats(){
+  const x=lit('ms-plats-s');if(x&&!x.sale&&Date.now()-platsVus<3e5)return false;
+  const bon=l=>[...new Set([].concat(l||[]).filter(i=>Number.isInteger(i)&&i>0&&i<1e5))].slice(0,100),ici=bon(lit('ms-plats')),envoi=(l,le)=>avec(at=>appel('/rest/v1/rpc/tv_plateformes',{p_ids:l,p_le:le},{jeton:at}));
+  let r=await envoi(ici,x?.sale?ent(x.le):0);
+  /* Première fois sur cet appareil : on réunit son choix et celui du compte. */
+  if(!x){const l=bon([...r.ids,...ici]);if(l.length>r.ids.length)r=await envoi(l,Math.max(Date.now(),r.le+1))}
+  if(LS.get('ms-compte')===null)return false;if(ent(lit('ms-plats-s')?.le)!==ent(x?.le)){encore=true;return false}
+  platsVus=Date.now();const l=bon(r.ids);LS.set('ms-plats-s',JSON.stringify({le:ent(r.le)}));if(JSON.stringify(l)===JSON.stringify(ici))return false;
+  plats=l;if(plat&&!l.includes(plat))plat=0;LS.set('ms-plats',JSON.stringify(l));return true}
+
 /* écrans du compte */
 function etat(){const n=aEnvoyer().length,s=n?` ${n} changement${n>1?'s':''} à envoyer.`:'';
   if(course)return 'Synchronisation…';if(erreur)return (erreur==='reseau'?'Pas de connexion.':erreur==='plein'?"Il n'y a plus de place sur cet appareil.":DIT[erreur]||'La synchronisation a échoué.')+s;
@@ -792,7 +807,7 @@ function majEtat(){if($('etat'))$('etat').textContent=etat()}
 const rang=(a,v,t,d)=>`<button class="rang" data-a="${a}" data-v="${v}"><span><b>${t}</b><span class="dim">${d}</span></span>${ic('M9 5l7 7-7 7',20)}</button>`;
 function monCompte(){
   const m=`<p id="cmsg" role="status">${esc(cmsg)}</p>`,perdus=conf==='deco'?`<p>Des changements ne sont pas envoyés. Si tu te déconnectes maintenant, ils seront perdus.</p>`:'',deco=`<button class="btn alt" data-a="deco">${conf==='deco'?'Se déconnecter quand même':'Se déconnecter'}</button>`;
-  const autres=`<div>${rang('sous','notifs','Notifications',!notifOn()?'Être prévenu quand un épisode sort':nCloches()?nCloches()+(nCloches()>1?' séries te préviennent':' série te prévient'):'Aucune série choisie')}${rang('sous','plats','Mes plateformes','Choisis celles que tu as')}${rang('sous','stats','Mes stats','Temps passé, épisodes par mois')}${rang('invite','','Inviter quelqu\'un','Chacun a sa liste et son compte'+(sansRelais&&key?'. Le lien contient ta clé TMDB':''))}${rang('sous','sauv','Sauvegarde','Télécharger ou restaurer une copie')}</div>`;
+  const autres=`<div>${rang('sous','notifs','Notifications',!notifOn()?'Nouveaux épisodes, films en streaming':nCloches()?nCloches()+(nCloches()>1?' titres te préviennent':' titre te prévient'):'Aucun titre choisi')}${rang('sous','plats','Mes plateformes','Choisis celles que tu as')}${rang('sous','stats','Mes stats','Temps passé, épisodes par mois')}${rang('invite','','Inviter quelqu\'un','Chacun a sa liste et son compte'+(sansRelais&&key?'. Le lien contient ta clé TMDB':''))}${rang('sous','sauv','Sauvegarde','Télécharger ou restaurer une copie')}</div>`;
   const bas=`${sansRelais?`<div class="carte"><h2>Changer de clé</h2>${cle()}</div>`:''}<div class="cred"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB"><p class="dim">This product uses the TMDB API but is not endorsed or certified by TMDB. Disponibilité en streaming : JustWatch.</p></div>`;
   if(ses)return `<div class="cpt" id="compte"><div class="carte"><b style="overflow-wrap:anywhere">${esc(ses.email)}</b><p id="etat" role="status">${esc(etat())}</p>${m}<div class="acts"><button class="btn" data-a="sync">Synchroniser</button></div></div>${autres}
     ${perdus}<div class="acts">${deco}</div><p class="dim">Se déconnecter retire ta liste de cet appareil. Elle reste sur ton compte.</p>
@@ -876,7 +891,7 @@ function retourMail(){const h=new URLSearchParams(location.hash.slice(1)),at=h.g
   else{cmsg='Adresse confirmée. Tu peux te connecter.';appel('/auth/v1/logout?scope=local',null,{jeton:at}).catch(()=>{})}
   if(!pret())note(cmsg)}
 
-/* --- notifications : la base envoie un message par jour au plus, vers 18 h, si une série de la liste a un épisode ce jour-là --- */
+/* --- notifications : la base envoie un message par jour au plus, vers 18 h, si une série choisie a un épisode ce jour-là ou si un film choisi arrive sur une de mes plateformes --- */
 const PUSHK='BL5pito-MR4UVhc54s9taTJaeHYTOsL4FdeFkzSzpDPy9RG_K9uNEuWWSSzQ6_4KoyXCrPcBu5bfWhZzbXolcp4',NP='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
 const notifOn=()=>{const x=lit('ms-notif');return NP&&!!ses&&x?.uid===ses.uid&&Notification.permission==='granted'};
 const enreg=async()=>{await navigator.serviceWorker.register('sw.js');return navigator.serviceWorker.ready};
@@ -898,16 +913,17 @@ A.notifon=async b=>{b.disabled=true;nmsg='';let etape='autorisation';
   try{const p=await Notification.requestPermission();if(p!=='granted')return direNotif(p==='denied'?'':"Ton téléphone ou ton navigateur n'a pas donné l'autorisation. Appuie de nouveau sur Activer, puis choisis Autoriser.");
     etape='appareil';const reg=await enreg();etape='inscription';await abonne(reg);direNotif('Presque fini : envoi d\'un test…');await essai()}
   catch(e){direNotif((DIT[e.message]||(etape==='inscription'&&e.name==='AbortError'?"Le service de notifications du navigateur ne répond pas. Vérifie ta connexion, ou essaie avec Chrome.":"Les notifications n'ont pas pu être activées."))+` (${etape}, ${e.name}${e.status?' '+e.status:''})`)}};
-/* La cloche d'une série. La première allumée demande aussi l'autorisation de l'appareil. */
-const suivables=()=>all().filter(avertit).sort((a,b)=>a.title.localeCompare(b.title,'fr')),nCloches=()=>suivables().filter(s=>s.notif).length;
+/* La cloche d'une série ou d'un film. La première allumée demande aussi l'autorisation de l'appareil. */
+const tries=f=>all().filter(f).sort((a,b)=>a.title.localeCompare(b.title,'fr')),suivables=()=>tries(avertit),guettes=()=>tries(guette),nCloches=()=>[...suivables(),...guettes()].filter(s=>s.notif).length;
 A.cloche=async b=>{const id=b.dataset.id||cur,s=shows[id];if(!s)return;s.notif=!s.notif;save(id);nmsg='';const t=s.title,on=s.notif;
-  if(!on||notifOn()){render();return toast(on?t+' : tu seras prévenu':t+' : notifications coupées')}
+  const bien=()=>{if(s.film&&!plats.length)return sansFenetre(()=>{va('compte','plats');toast('Choisis tes plateformes pour être prévenu')});render();toast(t+' : tu seras prévenu')};
+  if(on&&notifOn())return bien();if(!on){render();return toast(t+' : notifications coupées')}
   const page=m=>sansFenetre(()=>direNotif(m));
   if(!NP||!ses||IOS&&!ICONE||Notification.permission==='denied')return page('');
   try{const p=await Notification.requestPermission();if(p!=='granted')return page(p==='denied'?'':"L'autorisation n'a pas été donnée. Appuie sur Activer, puis choisis Autoriser.");
-    await abonne(await enreg());render();toast(t+' : tu seras prévenu')}
+    await abonne(await enreg());bien()}
   catch(e){page(DIT[e.message]||"Les notifications n'ont pas pu être activées sur cet appareil.")}};
-A.cloches=b=>{const on=b.dataset.v==='1';for(const {id} of suivables())if(!!shows[id].notif!==on){shows[id].notif=on;save(id)}render()};
+A.cloches=b=>{const on=b.dataset.v==='1';for(const {id} of b.dataset.t==='film'?guettes():suivables())if(!!shows[id].notif!==on){shows[id].notif=on;save(id)}render()};
 /* Un vrai envoi, par le même chemin que celui du soir. */
 async function essai(encore=true){
   const reg=await enreg(),a=await reg.pushManager.getSubscription();if(!a)throw Error('inconnu');
@@ -920,28 +936,29 @@ A.notifnon=()=>{LS.set('ms-notif-non','1');render()};A.notifs=()=>va('compte','n
 function proposeNotif(){if(notifOn()&&!nCloches()&&suivables().length&&!LS.get('ms-notif-non'))return `<div class="inv"><p>Choisis les séries qui te préviennent : appuie sur leur cloche.</p><button class="lien" data-a="notifnon">Non merci</button><button class="btn" style="min-height:44px;padding:6px 16px" data-a="notifs">Choisir</button></div>`;
   if(ANCIEN||notifOn()||LS.get('ms-notif-non')||!NP&&!IOS||NP&&Notification.permission==='denied'||!all().some(s=>!s.film&&!s.stop))return '';
   return `<div class="inv"><p>Être prévenu le jour où un épisode sort.</p><button class="lien" data-a="notifnon">Non merci</button><button class="btn" style="min-height:44px;padding:6px 16px" data-a="${NP&&ses?'notifon':'notifs'}">Activer</button></div>`}
-const choixSeries=()=>{const l=suivables(),n=nCloches();return l.length?`<section style="margin:0"><div class="tt" style="margin-bottom:4px"><h2>Séries</h2><button class="lien" data-a="cloches" data-v="${n<l.length?1:0}">${n<l.length?'Tout activer':'Tout couper'}</button></div>${l.map(s=>`<button class="rang" data-a="cloche" data-id="${esc(s.id)}" aria-pressed="${!!s.notif}"><span><b>${esc(s.title)}</b></span><span class="cl ${s.notif?'on':''}" style="flex:none">${ic(CL,24)}</span></button>`).join('')}</section>`:''};
-V.notifs=()=>{const c=x=>`<div class="cpt"><div class="carte">${x}${nmsg?`<p id="nmsg" role="status">${esc(nmsg)}</p>`:''}</div><p class="dim">Une notification par jour au plus, vers 18 h, pour les séries dont la cloche est allumée. Les épisodes déjà vus ne comptent pas. Les dates sont souvent celles du pays d'origine.</p>${ses&&!ANCIEN?choixSeries():''}</div>`;
+const choix=(nom,l,t,x='')=>{const n=l.filter(s=>s.notif).length;return l.length?`<section style="margin:0"><div class="tt" style="margin-bottom:4px"><h2>${nom}</h2><button class="lien" data-a="cloches" data-t="${t}" data-v="${n<l.length?1:0}">${n<l.length?'Tout activer':'Tout couper'}</button></div>${x}${l.map(s=>`<button class="rang" data-a="cloche" data-id="${esc(s.id)}" aria-pressed="${!!s.notif}"><span><b>${esc(s.title)}</b></span><span class="cl ${s.notif?'on':''}" style="flex:none">${ic(CL,24)}</span></button>`).join('')}</section>`:''};
+const choixTitres=()=>choix('Séries',suivables(),'tv')+choix('Films pas encore sur tes plateformes',guettes(),'film',plats.length?'':'<p class="dim">Indique d\'abord tes plateformes, sinon aucun film ne peut te prévenir.</p><div class="acts"><button class="btn alt" data-a="sous" data-v="plats">Choisir mes plateformes</button></div>');
+V.notifs=()=>{const c=x=>`<div class="cpt"><div class="carte">${x}${nmsg?`<p id="nmsg" role="status">${esc(nmsg)}</p>`:''}</div><p class="dim">Une notification par jour au plus, vers 18 h, pour les titres dont la cloche est allumée : quand un épisode sort, ou quand un film arrive sur une de tes plateformes, location et achat non compris. Les dates des épisodes sont souvent celles du pays d'origine.</p>${ses&&!ANCIEN?choixTitres():''}</div>`;
   if(ANCIEN)return c(`<p>Les notifications marchent sur la nouvelle adresse, <b>tv-geek.github.io</b>.</p><a class="btn" href="${NEUF}">Ouvrir la nouvelle adresse</a>`);
   if(IOS&&!ICONE)return c("<p>Sur iPhone, les notifications marchent seulement depuis l'icône de l'appli. Appuie sur Partager, puis « Sur l'écran d'accueil ». Ouvre ensuite Tv-Geek depuis cette icône et reviens ici.</p>");
   if(!NP)return c(IOS?"<p>Supprime l'icône Tv-Geek de ton écran d'accueil, puis ajoute-la de nouveau depuis Safari. Il faut aussi iOS 16.4 ou plus récent.</p>":'<p>Ce navigateur ne gère pas les notifications. Essaie avec Chrome, Edge ou Firefox.</p>');
-  if(!ses)return c('<p>Il faut un compte : c\'est lui qui sait quelles séries tu suis quand l\'appli est fermée.</p><button class="btn" data-a="vers">Mon compte</button>');
+  if(!ses)return c('<p>Il faut un compte : c\'est lui qui sait quels titres tu suis quand l\'appli est fermée.</p><button class="btn" data-a="vers">Mon compte</button>');
   if(Notification.permission==='denied')return c('<p>Les notifications sont bloquées pour Tv-Geek.</p>'+(/Android/.test(navigator.userAgent)?`<p>Pour les autoriser :</p><ol style="margin:0;padding-left:20px;display:grid;gap:8px"><li>Appuie longtemps sur l'icône Tv-Geek (ou Chrome), puis sur « Infos sur l'appli ».</li><li>Ouvre « Notifications » et autorise-les.</li><li>Dans Chrome, ouvre le menu, puis Paramètres, Paramètres des sites, Notifications, et autorise tv-geek.github.io.</li></ol><p>Reviens ensuite ici.</p>`:'<p>Autorise-les dans les réglages de ton navigateur, puis reviens ici.</p>'));
-  return notifOn()?c(`<div class="etat">${CK}Activées sur cet appareil</div><div class="acts"><button class="btn" data-a="notiftest">Envoyer un test</button><button class="btn alt" style="background:var(--ln)" data-a="notifoff">Désactiver</button></div>`):c('<p>Reçois un message sur cet appareil le jour où un épisode de tes séries choisies sort, même quand l\'appli est fermée.</p><button class="btn" data-a="notifon">Activer les notifications</button>')};
-/* Ouverture depuis une notification : la fiche de la série, ou À venir s'il y en a plusieurs. */
-function aller(id){if(shows[id]){if($('addd').open)$('addd').close();open(id)}else sansFenetre(()=>va('venir'))}
-if(NP)navigator.serviceWorker.addEventListener('message',e=>{const v=e.data?.ouvre;if(typeof v==='string'&&/^(tv\d{1,9})?$/.test(v))aller(v)});
+  return notifOn()?c(`<div class="etat">${CK}Activées sur cet appareil</div><div class="acts"><button class="btn" data-a="notiftest">Envoyer un test</button><button class="btn alt" style="background:var(--ln)" data-a="notifoff">Désactiver</button></div>`):c('<p>Reçois un message sur cet appareil quand un épisode de tes séries sort ou quand un film arrive sur tes plateformes, même quand l\'appli est fermée.</p><button class="btn" data-a="notifon">Activer les notifications</button>')};
+/* Ouverture depuis une notification : la fiche du titre, À voir pour plusieurs films, À venir sinon. */
+function aller(id){if(shows[id]){if($('addd').open)$('addd').close();open(id)}else sansFenetre(()=>va(id==='voir'?id:'venir'))}
+if(NP)navigator.serviceWorker.addEventListener('message',e=>{const v=e.data?.ouvre;if(typeof v==='string'&&/^((tv|movie)\d{1,9}|voir)?$/.test(v))aller(v)});
 
 /* --- démarrage --- */
 if(demenage())location.replace(NEUF);
-const depuis=location.hash.match(/^#(?:fiche=(tv\d{1,9})|venir)$/);if(depuis)history.replaceState(null,'',location.pathname);
+const depuis=location.hash.match(/^#(?:fiche=((?:tv|movie)\d{1,9})|venir|(voir))$/);if(depuis)history.replaceState(null,'',location.pathname);
 retourGoogle();retourMail();
 const inv=location.hash.match(/^#cle=([\w.-]{20,600})$/);
 if(inv){if(!key){key=inv[1];LS.set('ms-cle',key)}history.replaceState(null,'',location.pathname)}
 const adresse=()=>{if(IOS&&!ICONE&&key&&sansRelais&&/^http/.test(location.protocol))history.replaceState(history.state,'',location.pathname+'#cle='+key)};adresse();
 /* Après un rechargement, on reste sur le même écran. */
 const avant=history.state;if(tab==='accueil'&&avant?.tab){tab=avant.tab;sous=avant.sous;if(avant.d)history.go(-avant.d)}else history.replaceState({tab,sous},'');
-load();render();if(depuis)aller(depuis[1]);auto();synchro();suisNotif();navigator.storage?.persist?.().catch(()=>{});
+load();render();if(depuis)aller(depuis[1]||depuis[2]);auto();synchro();suisNotif();navigator.storage?.persist?.().catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if($('main').contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;render();auto()}});
 /* Ouverture sans connexion */
 if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol)&&!/nouveau/.test(location.pathname))navigator.serviceWorker.register('sw.js').catch(()=>{});
