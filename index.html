@@ -239,6 +239,9 @@ const paysage=s=>`<span class="ph">${esc(s.title)}</span>`+(s.bd||s.img?im(s.bd|
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove()},true);
 
 /* --- plateformes de streaming --- */
+/* Ordre des plateformes, de la plus à la moins utilisée en France : accès des foyers (Arcom, mars 2026), et audience de mai 2026 pour TF1+ et M6+ (Médiamétrie).
+   Netflix, Prime Video, YouTube, TF1+, M6+, Disney+, Canal+, Paramount+, YouTube Premium, Apple TV, HBO Max, Crunchyroll. Après, sans chiffre récent, c'est une estimation : Arte, ADN, Molotov, Pluto TV, Rakuten TV, Orange VOD, Apple TV Store, Canal VOD, Amazon Video, TV5 Monde+, INA madelen, Plex, MUBI. Les autres gardent l'ordre de TMDB. */
+const USAGE=[8,119,192,1754,147,337,381,531,2303,188,350,1899,283,234,415,1967,300,35,61,2,58,10,2793,2744,538,11],triP=l=>{const g=c=>(USAGE.indexOf(c.id)+1||1e3);return [...l].sort((a,b)=>g(a)-g(b)||a.o-b.o)};
 const PREF=[8,119,337,381,531,1899,350,283],bis=n=>/channel|with ads/i.test(n);
 const nomP=n=>n.replace(/^Amazon Prime Video/,'Prime Video').replace(/^(Disney|Paramount|Apple TV|Canal) ?Plus/,'$1+');
 const ou=s=>{const l=s.on||[],p=l.filter(n=>!bis(n));const u=[...new Set((p.length?p:l).map(nomP))];return u.filter(n=>!u.some(m=>n!==m&&n.startsWith(m+' ')))};
@@ -249,11 +252,11 @@ const verif=new Set(),rate=new Set();
 async function verifie(id){if(verif.has(id)||!pret())return;verif.add(id);rate.delete(id);if(cur===id&&$('dlg').open)detail();try{await maj(id)}catch{rate.add(id)}verif.delete(id);render()}
 let plats=[].concat(lit('ms-plats')||[]).filter(Number.isInteger),cat=null,catRun=false,plat=0,gen='tout',pop={},nReco=12;
 async function catalogue(){
-  if(cat||catRun)return;const c=lit('ms-cat');if(Array.isArray(c?.l)&&Date.now()-c.le<6048e5){cat=c.l;return}catRun=true;
+  if(cat||catRun)return;const c=lit('ms-cat');if(Array.isArray(c?.l)&&Date.now()-c.le<6048e5){cat=triP(c.l);return}catRun=true;
   try{const M={};for(const r of await Promise.all(['tv','movie'].map(t=>api('watch/providers/'+t,{watch_region:'FR'}))))for(const x of r.results||[])if(x.provider_id>0&&!bis(x.provider_name))M[x.provider_id]??={id:+x.provider_id,n:nomP(String(x.provider_name)),logo:path(x.logo_path),o:x.display_priorities?.FR??999};
-    cat=Object.values(M).sort((a,b)=>a.o-b.o).slice(0,60);if(cat.length)LS.set('ms-cat',JSON.stringify({le:Date.now(),l:cat}));if(pret())render()}catch{}
+    cat=triP(Object.values(M)).slice(0,80);if(cat.length)LS.set('ms-cat',JSON.stringify({le:Date.now(),l:cat}));if(pret())render()}catch{}
   catRun=false}
-const mesPlats=()=>(plats.length?plats:PREF).map(i=>cat?.find(c=>c.id===i)).filter(Boolean);
+const mesPlats=()=>(cat||[]).filter(c=>(plats.length?plats:PREF).includes(c.id));
 const logo=n=>{const c=cat?.find(c=>c.n===n);return c?.logo?im(c.logo,'w92'):''};
 async function populaires(){
   const c=plat+gen,p=plat,o=pop[c]??={l:[],p:0};if(o.run||o.fin)return;o.run=true;o.err='';
