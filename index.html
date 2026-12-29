@@ -134,6 +134,12 @@ body{padding-left:104px}nav{inset:0 auto 0 0;width:104px;border-top:0;border-rig
 dialog{height:min(100%,920px);margin:auto;border-radius:16px}.db{padding-bottom:100px}}
 .ggl{display:grid;gap:14px}.ggl p{text-align:center}
 html:has(dialog[open]){overflow:hidden}
+.tro{display:flex;gap:14px;background:var(--sf);border-radius:14px;padding:14px 16px}.tro>div{flex:1;display:grid;gap:5px;align-content:center}.tro h2{font-size:17px}.tro .tt{gap:10px;margin:0}.tro .bar{height:7px;border-radius:4px}
+.med{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;flex:none;border:2px dashed #5b6e80;color:#8496a6}.m1{--md:#dc9a6c}.m2{--md:#ccd6df}.m3{--md:#f3cb52}.m4{--md:#6fdcc6}.m5{--md:#c5a8ff}.med:not(.m0){border:3px solid #0004;background:var(--md);color:var(--dk);box-shadow:0 0 0 2px var(--md)}.niv{color:var(--md);font-weight:700;font-size:14px;white-space:nowrap}.tro .bar i{background:var(--md,var(--ac))}
+
+.pal{display:flex;gap:3px}.pal i{flex:1;height:8px;border-radius:3px;background:var(--ln)}.pal i[class^=m]{background:var(--md)}
+.troA{display:grid;gap:12px;width:100%;background:var(--sf);border-radius:14px;padding:14px 16px;margin-bottom:26px}.troA .tt{gap:8px;margin:0}.troA .tt b{flex:1;font-size:20px}.troA .bar{height:7px;border-radius:4px}.troA .bar i{background:var(--md,var(--ac))}.meds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.meds>span{display:grid;justify-items:center;gap:7px;text-align:center}.meds .niv{font-size:13px}.niv.m0{color:var(--mu)}@media(hover:hover){.troA:hover{outline:2px solid var(--ac);outline-offset:2px}}
+.trA{margin-bottom:22px;gap:6px;padding-block:3px}.trA>div{width:92px;display:grid;gap:7px;justify-items:center;align-content:start;text-align:center;font-size:13px;font-weight:600;line-height:1.2}
 .ligA{display:flex;align-items:center;gap:4px 14px;min-height:48px;border-bottom:1px solid var(--ln)}.ligA b{flex:1;overflow-wrap:anywhere}
 .exh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.exh .chip{flex:none}@media(max-width:359px){.exh{gap:6px}.exh .chip{padding:0 10px;gap:6px}.exh .ong button{padding-left:14px}.exh .ong{margin-left:-14px!important}}.filtres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;margin:0 0 16px}.filtres label{font-size:14px;gap:5px;color:var(--mu)}
 .filtres select{color:var(--tx);font-weight:700;text-overflow:ellipsis}.filtres .on{border-color:var(--ac);color:var(--ac)}.filtres option{color:var(--tx);background:var(--sf)}
@@ -189,7 +195,8 @@ function load(){shows={};gens={};mesL={};for(const c of cles('ms-l:')){const i=c
 /* --- messages --- */
 const note=t=>{$('note').hidden=!t;$('note').firstElementChild.textContent=t||''};
 const TO=$('toast');let tt;
-function toast(t,label,fn){(document.querySelector('dialog[open]')||document.body).append(TO);TO.hidden=false;TO.firstElementChild.textContent=t;const b=TO.lastElementChild;b.textContent=label||'';b.hidden=!label;b.onclick=()=>{TO.hidden=true;fn&&fn()};clearTimeout(tt);tt=setTimeout(()=>TO.hidden=true,7000)}
+/* vu : le message suit un titre coché, il annonce aussi un trophée gagné. */
+function toast(t,label,fn,vu){const g=vu&&gagne();if(g)t=t.replace(/\.$/,'')+'. '+g;(document.querySelector('dialog[open]')||document.body).append(TO);TO.hidden=false;TO.firstElementChild.textContent=t;const b=TO.lastElementChild;b.textContent=label||'';b.hidden=!label;b.onclick=()=>{TO.hidden=true;fn&&fn()};clearTimeout(tt);tt=setTimeout(()=>TO.hidden=true,7000)}
 
 /* --- TMDB --- */
 /* Le relais Supabase garde la clé TMDB côté serveur : personne n'a à la saisir. Une clé enregistrée sur l'appareil ne sert que de secours. */
@@ -232,7 +239,7 @@ let autoRun=false,autoEncore=false;
 async function auto(){ /* mise à jour quotidienne des séries en cours, et fiches des titres reçus d'un autre appareil */
   autoGens();if(!pret())return;if(autoRun){autoEncore=true;return}autoRun=true;const L=Object.keys(shows).filter(i=>shows[i].attente||!shows[i].stop&&(!shows[i].ended||shows[i].notif&&guette(shows[i]))&&Date.now()-(shows[i].upd||0)>864e5);
   let n=0;const w=async()=>{while(L.length){const i=L.shift();try{await maj(i);n++}catch(e){if(e.message!=='tmdb'){L.length=0;if(e.message==='cle')note(why(e))}}}};
-  await Promise.all([w(),w(),w()]);autoRun=false;if(n)render();if(autoEncore){autoEncore=false;auto()}}
+  await Promise.all([w(),w(),w()]);autoRun=false;if(n){caleT();render()}publieT();if(autoEncore){autoEncore=false;auto()}}
 
 /* --- images --- */
 const ic=(d,t=22,w=2.2)=>`<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -364,7 +371,7 @@ accueil(){suggest();catalogue();
   const m=mesPlats(),l=aVoir('a').slice(0,12);
   return (m.length?`<div class="rail chips" data-s="plat" role="group" aria-label="Plateformes"><button class="chip ${plat?'':'on'}" data-a="plat" data-v="0" aria-pressed="${!plat}">Toutes</button>${m.map(p=>`<button class="chip ${p.id===plat?'on':''}" data-a="plat" data-v="${p.id}" aria-pressed="${p.id===plat}">${p.logo?im(p.logo,'w92'):''}${esc(p.n)}</button>`).join('')}<button class="chip" data-a="choisir">Choisir</button></div>`:'')
     +(plat?'':invitation()+(IOS&&!ICONE?`<section class="carte"><h2>Installer sur iPhone</h2><p>Appuie sur Partager, puis « Sur l'écran d'accueil ». Connecte-toi ensuite à ton compte depuis l'icône pour retrouver ta liste.</p></section>`:'')
-      +(l.length?sec(l.some(s=>vus(s).length)?'Continuer':'À commencer',`<div class="rail" data-s="cont">${l.map(grande).join('')}</div>`):all().length?'':`<section class="carte"><h2>Ta liste est vide</h2><p>Ajoute une série ou un film, puis indique où tu en es.</p><button class="btn" data-a="add">Ajouter un titre</button><button class="lien" data-a="impva" style="text-align:center">Importer ta liste d'une autre appli</button></section>`)+tops())
+      +accueilT()+(l.length?sec(l.some(s=>vus(s).length)?'Continuer':'À commencer',`<div class="rail" data-s="cont">${l.map(grande).join('')}</div>`):all().length?'':`<section class="carte"><h2>Ta liste est vide</h2><p>Ajoute une série ou un film, puis indique où tu en es.</p><button class="btn" data-a="add">Ajouter un titre</button><button class="lien" data-a="impva" style="text-align:center">Importer ta liste d'une autre appli</button></section>`)+tops())
     +decouvrir()},
 voir(){
   const a=aVoir('v'),lim=Date.now()-30*864e5,st=a.filter(s=>vus(s).length),nw=a.filter(s=>!vus(s).length),L=l=>l.length?`<div class="liste">${l.map(row).join('')}</div>`:'';
@@ -687,8 +694,8 @@ function tick(id,n,e){
   save(id);render();
   if(!(x in s.w))return toast(lbl(s,n,e)+' décoché','Annuler',undo);
   const L=eps(s),i=L.findIndex(y=>y[0]===n&&y[1]===e),m=L.slice(0,i).filter(y=>!seen(s,...y));
-  if(m.length)toast(code(n,e)+' vu.',m.length>1?'Cocher les '+m.length+' précédents':'Cocher le précédent',()=>{const s=shows[id];if(!s)return;for(const y of m)s.w[k(...y)]??=0;save(id);render()});
-  else toast(s.title+(s.film?'':' '+code(n,e))+' : vu','Annuler',undo)}
+  if(m.length)toast(code(n,e)+' vu.',m.length>1?'Cocher les '+m.length+' précédents':'Cocher le précédent',()=>{const s=shows[id];if(!s)return;for(const y of m)s.w[k(...y)]??=0;save(id);render();const g=gagne();if(g)toast(g)},1);
+  else toast(s.title+(s.film?'':' '+code(n,e))+' : vu','Annuler',undo,1)}
 function open(id){repere();qui=null;pv=null;if(cur!==id)palm=false;noteEp='';nomF=null;cur=id;chargeSup(id);confirmDel=false;const s=shows[id],nx=next(s);sais=s.film?0:nx?nx[0]:s.seasons.at(-1)?.n||0;chercheNote(id);if(TO.parentNode!==document.body)document.body.append(TO);detail();montre($('dlg'),id);$('dlg').scrollTop=0;if(!ou(s).length||Date.now()-(s.upd||0)>216e5||sansNotes(s)||s.film&&!s.onp)verifie(id)}
 async function restore(txt){
   let d;try{d=JSON.parse(txt)}catch{}const S=d?.shows;if(!S||typeof S!=='object')return toast('Cette copie ne peut pas être lue');
@@ -704,7 +711,7 @@ async function restore(txt){
     try{await add(type,id,{w,fav:!!o.fav,stop:!!o.stop,notif:o.notif===true,rate:Math.min(5,Math.max(0,Number(o.rate)||0)),ne:notesEp(o.ne),added:Number(o.added)||0,last:Number(o.last)||0});n++}catch(e){if(e.message!=='tmdb')throw e;ko.push(o.title)}}
     note(ko.length?'Pas retrouvé, à ajouter à la main : '+ko.join(', '):'')}
   catch(e){note(why(e)+' Relance la restauration pour continuer.')}
-  if($('imp')&&!ko.length)$('imp').value='';render();toast([n?n+(n>1?' titres restaurés':' titre restauré'):'',np?np+(np>1?' personnes restaurées':' personne restaurée'):'',nl?nl+(nl>1?' listes restaurées':' liste restaurée'):''].filter(Boolean).join(', ')||'Aucun nouveau titre à restaurer')}
+  if($('imp')&&!ko.length)$('imp').value='';caleT();render();toast([n?n+(n>1?' titres restaurés':' titre restauré'):'',np?np+(np>1?' personnes restaurées':' personne restaurée'):'',nl?nl+(nl>1?' listes restaurées':' liste restaurée'):''].filter(Boolean).join(', ')||'Aucun nouveau titre à restaurer')}
 const A={
   add(){$('s').value='';found=[];foundP=[];$('res').innerHTML='';montre($('addd'));search()},
   voirsug(b){const x=trouve(b.dataset.t,b.dataset.id);if(x)voir(x)},
@@ -716,7 +723,7 @@ const A={
     save(id);render();if(g)toast('Tu ne suis plus '+n,'Annuler',()=>{gens[id]=g;save(id);render()});else toast('Tu suis '+n+'. Ses sorties datées seront dans À venir.')},
   resup(){if(pv)pv.echec=false;chargeSup(vueId());detail()},
   async sugadd(b){const x=pv;b.disabled=true;try{const i=await add(x.t,x.id);if(pv!==x)return render();open(i);render();toast(x.title+' : ajouté')}catch(e){b.disabled=false;toast(why(e))}},
-  async sugvu(b){const x=pv;b.disabled=true;try{const i=await add(x.t,x.id),s=shows[i];const L=s.film?eps(s):miss(s);for(const y of L)s.w[k(...y)]??=0;if(L.length)s.last=Date.now();save(i);if(pv===x)quitte();render();toast(x.title+(L.length||vus(s).length?' : marqué comme vu':' : ajouté, mais rien n\'est encore sorti'),'Ouvrir',()=>shows[i]&&open(i))}catch(e){b.disabled=false;toast(why(e))}},
+  async sugvu(b){const x=pv;b.disabled=true;try{const i=await add(x.t,x.id),s=shows[i];const L=s.film?eps(s):miss(s);for(const y of L)s.w[k(...y)]??=0;if(L.length)s.last=Date.now();save(i);if(pv===x)quitte();render();toast(x.title+(L.length||vus(s).length?' : marqué comme vu':' : ajouté, mais rien n\'est encore sorti'),'Ouvrir',()=>shows[i]&&open(i),1)}catch(e){b.disabled=false;toast(why(e))}},
   sugnon(){const x=pv,i=x.t+x.id,s=()=>LS.set('ms-non',JSON.stringify([...non]));non.add(i);s();quitte();toast(x.title+' ne sera plus proposé','Annuler',()=>{non.delete(i);s();render()})},
   close(b){const d=b.closest('dialog');d.id==='dlg'?quitte():d.close()},
   open(b){open(b.dataset.id)},
@@ -726,7 +733,7 @@ const A={
     try{await add(r.media_type,r.id);render();toast((r.title||r.name)+' : ajouté',shows[id].film?'Ouvrir':"Dire où j'en suis",()=>shows[id]&&open(id))}catch(e){toast(why(e))}
     adding.delete(id);drawFound()},
   season(b){const s=shows[cur],id=cur,n=+b.dataset.n,was={...s.w},l=s.last,L=s.seasons.find(x=>x.n===n).e.filter(e=>aired(s,n,e));
-    if(L.every(e=>seen(s,n,e)))L.forEach(e=>delete s.w[k(n,e)]);else{L.forEach(e=>s.w[k(n,e)]??=0);s.last=Date.now()}save(id);render();toast('Saison '+n+' modifiée','Annuler',()=>back(id,was,l))},
+    if(L.every(e=>seen(s,n,e)))L.forEach(e=>delete s.w[k(n,e)]);else{L.forEach(e=>s.w[k(n,e)]??=0);s.last=Date.now()}save(id);render();toast('Saison '+n+' modifiée','Annuler',()=>back(id,was,l),1)},
   rate(b){const s=shows[cur],v=+b.dataset.v;s.rate=s.rate===v?0:v;save(cur);render()},
   fav(){shows[cur].fav=!shows[cur].fav;save(cur);render()},stop(){shows[cur].stop=!shows[cur].stop;save(cur);render()},
   async upd(b){b.disabled=true;try{await maj(cur);render();toast('Fiche actualisée')}catch(e){b.disabled=false;toast(why(e))}},
@@ -763,14 +770,14 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('[data-tab]');i
 document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='q'){q=t.value;$('grid').innerHTML=grid()}if(t.id==='ql'){qL=t.value;$('gridl').innerHTML=choixL()}if(t.id==='nlf')nomF=t.value;if(t.id==='s'){clearTimeout(st);st=setTimeout(search,350)}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='key')document.querySelector('[data-a=key]').click()});
 document.addEventListener('change',ev=>{const fi=/^f-(genre|annee|note|duree|plat|tri)$/.exec(ev.target.id);if(fi)return filtre(fi[1],ev.target.value);if(ev.target.id==='file'&&ev.target.files[0])ev.target.files[0].text().then(restore);
-  if(ev.target.id==='pos'&&ev.target.value){const s=shows[cur],v=ev.target.value,id=cur,was={...s.w},l=s.last;for(const [n,e] of miss(s)){s.w[k(n,e)]=0;if(v===k(n,e))break}s.last=Date.now();save(id);const nx=next(s);sais=nx?nx[0]:sais;render();toast('Progression enregistrée','Annuler',()=>back(id,was,l))}});
+  if(ev.target.id==='pos'&&ev.target.value){const s=shows[cur],v=ev.target.value,id=cur,was={...s.w},l=s.last;for(const [n,e] of miss(s)){s.w[k(n,e)]=0;if(v===k(n,e))break}s.last=Date.now();save(id);const nx=next(s);sais=nx?nx[0]:sais;render();toast('Progression enregistrée','Annuler',()=>back(id,was,l),1)}});
 /* Sur Android, le bouton retour ferme la fenêtre ouverte sans passer par l'historique : il sauterait toutes les fiches empilées. closedby=none l'évite.
    Les navigateurs qui ne le connaissent pas envoient cancel : on revient alors d'une seule étape, même quand la fermeture ne peut pas être refusée. */
 let forcee=false;$('dlg').addEventListener('cancel',e=>{if(e.target!==$('dlg')||!(history.state?.d>1))return;if(e.cancelable){e.preventDefault();quitte()}else forcee=true});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||!ouverte()||e.target.id==='s'&&e.target.value)return;e.preventDefault();$('dlg').open?quitte():$('addd').close()});
 for(const d of [$('dlg'),$('addd')])d.addEventListener('close',()=>{if(forcee&&d.id==='dlg'){forcee=false;if(!d.open&&history.state?.d>1){d.showModal();return history.back()}}if(d.id==='dlg'&&!d.open)pv=qui=null;if(TO.parentNode===d)(ouverte()||document.body).append(TO);const h=history.state;if(h?.d&&!ouverte())history.go(-h.d);else if(d.id==='dlg'&&!d.open&&h?.f&&$('addd').open)history.go(1-h.d);if(d.id==='dlg'&&$('addd').open)drawFound();render();if(!ouverte()&&!$('main').contains(document.activeElement))revise($('main'),depart,['a','id','v','t'])});
 for(const d of [$('dlg'),$('addd')])d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()});
-let ts;addEventListener('storage',()=>{clearTimeout(ts);ts=setTimeout(()=>{load();key=LS.get('ms-cle')||'';ses=lit('ms-session');compte=lit('ms-compte');plats=[].concat(lit('ms-plats')||[]);render()},120)});
+let ts;addEventListener('storage',()=>{clearTimeout(ts);ts=setTimeout(()=>{load();caleT();key=LS.get('ms-cle')||'';ses=lit('ms-session');compte=lit('ms-compte');plats=[].concat(lit('ms-plats')||[]);render()},120)});
 
 /* --- compte et synchronisation (Supabase) ---
    La clé ci-dessous est publique par nature : elle ne donne accès à rien sans compte. Chaque compte ne lit et n'écrit que sa liste, c'est la base qui l'impose. */
@@ -818,7 +825,7 @@ async function avec(f){const g=async force=>{try{return await f(await jeton(forc
 const cles=p=>{const l=[];try{for(let i=0;i<localStorage.length;i++){const c=localStorage.key(i);if(c.startsWith(p))l.push(c)}}catch{}return l};
 const aEnvoyer=()=>cles('ms-d:').map(c=>c.slice(5));
 const delie=()=>{LS.del('ms-plats-s');muet();cles('ms-d:').forEach(LS.del);LS.del('ms-compte');fin();compte=null};
-function oublie(){if(lit('ms-plats-s')){LS.del('ms-plats');plats=[];plat=0}delie();cles('ms:').forEach(LS.del);cles('ms-p:').forEach(LS.del);cles('ms-l:').forEach(LS.del);LS.del('ms-reco');LS.del('ms-non');LS.del('ms-imdb');notes={};videAmis();sups.clear();connus.clear();pers.clear();shows={};gens={};mesL={};reco=null;recoSig='';non.clear();if($('dlg').open)$('dlg').close()}
+function oublie(){if(lit('ms-plats-s')){LS.del('ms-plats');plats=[];plat=0}delie();cles('ms:').forEach(LS.del);cles('ms-p:').forEach(LS.del);cles('ms-l:').forEach(LS.del);LS.del('ms-reco');LS.del('ms-non');LS.del('ms-imdb');notes={};videAmis();sups.clear();connus.clear();pers.clear();shows={};gens={};mesL={};nivT={};reco=null;recoSig='';non.clear();if($('dlg').open)$('dlg').close()}
 const frais=id=>{if(estL(id)){const o=normeL(lit(cleL(id)));if(o)mesL[id]=o;else delete mesL[id];return o}if(estP(id)){const g=lit(cleL(id));if(g&&g.title)gens[id]=g;else delete gens[id];return norme(id,gens[id])}const s=lit('ms:'+id);if(s&&s.title&&s.w)shows[id]=s;else delete shows[id];return perso(shows[id])};
 function pose(id,p){if(!p)delete liste(id)[id];else if(estL(id))mesL[id]=p;else if(estP(id))gens[id]={...(gens[id]||{title:p.t,img:'',av:[],upd:0,attente:true}),added:p.added};else{const {t,...x}=p;shows[id]={...(shows[id]||{title:t,film:id.startsWith('movie'),seasons:[],ep:{},img:'',bd:'',syn:'',genre:'',net:'',on:[],run:0,upd:0,attente:true}),...x}}
   if(!ecrit(id))throw Error('plein')}
@@ -828,7 +835,7 @@ function synchro(){
   if(!ses)return Promise.resolve();encore=true;
   course??=(async()=>{let recu=false;
     while(encore&&ses){encore=false;erreur='';majEtat();try{recu=await seul(echange)||recu;recu=await seul(echangePlats).catch(()=>false)||recu}catch(e){erreur=e.message;break}}
-    encore=false;course=null;if(recu||!ses){render();auto()}else majEtat()})();majEtat();return course}
+    encore=false;course=null;if(recu||!ses){caleT();render();auto()}else majEtat();publieT()})();majEtat();return course}
 async function echange(){
   let recu=false;
   for(let tour=0;tour<300;tour++){
@@ -867,7 +874,7 @@ function majEtat(){if($('etat'))$('etat').textContent=etat()}
 const rang=(a,v,t,d)=>`<button class="rang" data-a="${a}" data-v="${v}"><span><b>${t}</b><span class="dim">${d}</span></span>${ic('M9 5l7 7-7 7',20)}</button>`;
 function monCompte(){
   const m=`<p id="cmsg" role="status">${esc(cmsg)}</p>`,perdus=conf==='deco'?`<p>Des changements ne sont pas envoyés. Si tu te déconnectes maintenant, ils seront perdus.</p>`:'',deco=`<button class="btn alt" data-a="deco">${conf==='deco'?'Se déconnecter quand même':'Se déconnecter'}</button>`;
-  const autres=`<div>${rang('sous','amis','Amis',sousAmis())}${rang('sous','notifs','Notifications',!notifOn()?'Nouveaux épisodes, films en streaming':nCloches()?nCloches()+(nCloches()>1?' titres te préviennent':' titre te prévient'):'Aucun titre choisi')}${rang('sous','plats','Mes plateformes','Choisis celles que tu as')}${rang('sous','stats','Mes stats','Temps passé, épisodes par mois')}${rang('sous','import','Importer ta liste d\'une autre appli','Avec le fichier de tes données')}${rang('sous','sauv','Sauvegarde','Télécharger ou restaurer une copie')}</div>`;
+  const autres=`<div>${rang('sous','amis','Amis',sousAmis())}${rang('sous','notifs','Notifications',!notifOn()?'Nouveaux épisodes, films en streaming':nCloches()?nCloches()+(nCloches()>1?' titres te préviennent':' titre te prévient'):'Aucun titre choisi')}${rang('sous','plats','Mes plateformes','Choisis celles que tu as')}${rang('sous','trophees','Trophées',sousTro())}${rang('sous','stats','Mes stats','Temps passé, épisodes par mois')}${rang('sous','import','Importer ta liste d\'une autre appli','Avec le fichier de tes données')}${rang('sous','sauv','Sauvegarde','Télécharger ou restaurer une copie')}</div>`;
   const bas=`${sansRelais?`<div class="carte"><h2>Changer de clé</h2>${cle()}</div>`:''}<div class="cred"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB"><p class="dim">This product uses the TMDB API but is not endorsed or certified by TMDB. Disponibilité en streaming : JustWatch.</p></div>`;
   if(ses)return `<div class="cpt" id="compte"><div class="carte"><b style="overflow-wrap:anywhere">${esc(ses.email)}</b><p id="etat" role="status">${esc(etat())}</p>${m}<div class="acts"><button class="btn" data-a="sync">Synchroniser</button></div></div>${autres}
     ${perdus}<div class="acts">${deco}</div><p class="dim">Se déconnecter retire ta liste de cet appareil. Elle reste sur ton compte.</p>
@@ -1023,7 +1030,7 @@ async function chargeAmis(force){
   if(!ses||amisRun||!force&&(am()||amisErr)&&Date.now()-amisLe<(amisErr?6e4:3e5))return;let libre;amisRun=new Promise(o=>libre=o);amisErr='';const uid=ses.uid;
   try{const r=await rpc('tv_amis'),noms=Object.fromEntries(r.amis.map(x=>[x.id,x.pseudo]));amis={...r,uid,recents:cartesA(r.recents).map(c=>({...c,pseudo:String(noms[c.ami]||'')}))};if(force)titresA.clear()}
   catch(e){amisErr=dit(e)}
-  amisLe=Date.now();amisRun=false;libre();if(tab==='compte')render();else{pastille();if($('dlg').open)detail()}}
+  amisLe=Date.now();amisRun=false;libre();publieT();if(tab==='compte')render();else{pastille();if($('dlg').open)detail()}}
 /* Point sur le bouton Mon compte quand une demande attend une réponse. */
 function pastille(){const n=nDem();$('gear').classList.toggle('dem',!!n);$('gear').setAttribute('aria-label','Mon compte'+(n?`, ${n} demande${n>1?'s':''} d'ami`:''))}
 /* Affiches des titres qui ne sont pas dans ma liste : gardées sur l'appareil, 120 au plus. */
@@ -1046,25 +1053,25 @@ async function chargeTitreA(id){const o={run:true,l:titresA.get(id)?.l};titresA.
 
 const sousAmis=()=>{const a=am(),n=nDem(),m=a?.amis.length;return n?n+(n>1?' demandes reçues':' demande reçue'):m?m+(m>1?' amis':' ami')+", inviter quelqu'un":"Inviter quelqu'un, voir ce que tes amis regardent"};
 const lienAppli=()=>`<div><button class="lien" data-a="invite">Envoyer juste le lien de l'appli</button><p class="dim">Sans devenir amis : chacun a sa liste et son compte.${sansRelais&&key?' Le lien contient ta clé TMDB.':''}</p></div>`;
-const PARTAGE="<p class=\"dim\">Tes amis voient les titres que tu as commencés ou notés, l'épisode où tu en es et tes notes. Ils ne voient ni ton adresse mail, ni les titres que tu n'as pas commencés.</p>";
+const PARTAGE="<p class=\"dim\">Tes amis voient les titres que tu as commencés ou notés, l'épisode où tu en es, tes notes et tes trophées. Ils ne voient ni ton adresse mail, ni les titres que tu n'as pas commencés.</p>";
 const champPseudo=v=>`<label for="pseudo">Ton pseudo<small>C'est le nom que tes amis verront.</small><input id="pseudo" maxlength="30" autocomplete="nickname" value="${esc(v)}"></label>`;
 function carteInvit(){const c=LS.get('ms-ami');if(!c)return '';const a=am();
   if(!ses)return `<div class="carte"><h2>Un ami t'invite</h2><p>Connecte-toi ou crée ton compte : tu pourras ensuite répondre à son invitation.</p><div class="acts"><button class="btn" data-a="vers">Mon compte</button><button class="btn alt" style="background:var(--ln)" data-a="invitnon">Non merci</button></div></div>`;
   if(invit?.code!==c)chargeInvit(c);const i=invit,x=i?.pseudo?`<b>${esc(i.pseudo)}</b>`:'',fermer='<button class="btn alt" style="background:var(--ln)" data-a="invitnon">Fermer</button>';
   if(i.run)return '<div class="carte"><p role="status">Ouverture de l\'invitation…</p></div>';
   if(i.err||i.etat)return `<div class="carte"><p>${i.err?esc(i.err):i.etat==='ami'?`${x} est déjà dans tes amis.`:i.etat==='moi'?esc(DIT.soi_meme):`Ta demande est envoyée. ${x} doit encore l'accepter.`}</p><div class="acts">${i.err&&!i.mort?'<button class="btn" data-a="invitre">Réessayer</button>':''}${fermer}</div></div>`;
-  return `<div class="carte"><h2>Devenir ami avec ${esc(i.pseudo)}</h2><p>Chacun verra ce que l'autre regarde et ses notes, dès que ${x} aura accepté ta demande.</p>${a&&!a.moi?champPseudo(''):''}<div class="acts"><button class="btn" data-a="demander" ${a?'':'disabled'}>Envoyer la demande</button><button class="btn alt" style="background:var(--ln)" data-a="invitnon">Non merci</button></div></div>`}
+  return `<div class="carte"><h2>Devenir ami avec ${esc(i.pseudo)}</h2><p>Chacun verra ce que l'autre regarde, ses notes et ses trophées, dès que ${x} aura accepté ta demande.</p>${a&&!a.moi?champPseudo(''):''}<div class="acts"><button class="btn" data-a="demander" ${a?'':'disabled'}>Envoyer la demande</button><button class="btn alt" style="background:var(--ln)" data-a="invitnon">Non merci</button></div></div>`}
 async function chargeInvit(c){const i=invit={code:c,run:true};try{const r=await rpc('tv_ami_lien',{p_code:c});i.pseudo=String(r.pseudo||'');i.etat=r.etat||''}catch(e){i.err=dit(e);i.mort=e.message==='lien_invalide'}i.run=false;if(invit===i&&sous==='amis')render()}
 TI.amis='Amis';
 V.amis=()=>{chargeAmis();const a=am(),inv=carteInvit(),m=`<p id="cmsg" role="status">${esc(cmsg)}</p>`;
   if(!ses)return `<div class="cpt">${inv||'<div class="carte"><p>Il faut un compte pour avoir des amis sur Tv-Geek.</p><button class="btn" data-a="vers">Mon compte</button></div>'}${inv?'':lienAppli()}${PARTAGE}</div>`;
   if(!a)return `<div class="cpt">${inv}<p class="dim" role="status">${amisErr?esc(amisErr):'Chargement…'}</p>${amisErr?'<button class="btn alt" data-a="amisre">Réessayer</button>':''}</div>`;
-  const demande=x=>`<div class="carte"><p><b>${esc(x.pseudo)}</b> te demande en ami. Si tu acceptes, chacun verra ce que l'autre regarde et ses notes.</p><div class="acts"><button class="btn" data-a="repami" data-id="${esc(x.id)}" data-v="accepter">Accepter</button><button class="btn alt" style="background:var(--ln)" data-a="repami" data-id="${esc(x.id)}" data-v="refuser">Refuser</button></div></div>`;
+  const demande=x=>`<div class="carte"><p><b>${esc(x.pseudo)}</b> te demande en ami. Si tu acceptes, chacun verra ce que l'autre regarde, ses notes et ses trophées.</p><div class="acts"><button class="btn" data-a="repami" data-id="${esc(x.id)}" data-v="accepter">Accepter</button><button class="btn alt" style="background:var(--ln)" data-a="repami" data-id="${esc(x.id)}" data-v="refuser">Refuser</button></div></div>`;
   return `<div class="cpt">${m}${inv}${a.recues.map(demande).join('')}
     ${!a.moi?inv&&!invit.run&&!invit.err&&!invit.etat?'':`<div class="carte"><h2>Pour commencer</h2>${champPseudo('')}<button class="btn" data-a="pseudook">Enregistrer</button></div>`
       :`<div class="carte"><h2>Inviter un ami</h2><p>Envoie-lui ton lien. Il te fera une demande, et tu n'auras plus qu'à l'accepter ici.</p><button class="btn" data-a="lienami">Envoyer mon lien</button></div>`}
     ${inv?'':lienAppli()}
-    ${a.amis.length?`<section style="margin:0"><h2>Mes amis</h2>${a.amis.map(x=>rang('sous','ami-'+esc(x.id),esc(x.pseudo),'Voir ses titres et ses notes')).join('')}</section>`:''}${affichesAmis()}
+    ${a.amis.length?`<section style="margin:0"><h2>Mes amis</h2>${a.amis.map(x=>rang('sous','ami-'+esc(x.id),esc(x.pseudo),'Voir ses titres, ses notes et ses trophées')).join('')}</section>`:''}${affichesAmis()}
     ${a.envoyees.length?`<section style="margin:0"><h2>Demandes envoyées</h2>${a.envoyees.map(x=>`<div class="ligA"><b>${esc(x.pseudo)}</b><span class="dim">en attente</span><button class="lien" data-a="repami" data-id="${esc(x.id)}" data-v="annuler" aria-label="Annuler la demande à ${esc(x.pseudo)}">Annuler</button></div>`).join('')}</section>`:''}
     <div><label for="collelien">Tu as reçu un lien ?<small>Colle-le ici si tu utilises l'appli depuis ton écran d'accueil.</small><input id="collelien" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://tv-geek.github.io/#ami=…"></label><button class="lien" data-a="colle">Ouvrir ce lien</button></div>
     ${a.moi?`<div class="carte">${conf==='pseudo'?champPseudo(a.moi.pseudo)+'<button class="btn" data-a="pseudook">Enregistrer</button>':`<p>Ton pseudo : <b style="overflow-wrap:anywhere">${esc(a.moi.pseudo)}</b></p><button class="lien" data-a="pseudomod">Changer de pseudo</button>`}<button class="lien" data-a="lienneuf">${conf==='lien'?"Confirmer : l'ancien lien ne marchera plus":"Changer mon lien d'invitation"}</button></div>`:''}${PARTAGE}</div>`};
@@ -1074,14 +1081,14 @@ const idA=()=>sous.slice(4),nomA=()=>am()?.amis.find(x=>x.id===idA())?.pseudo||l
 V.ami=()=>{chargeAmis();const id=idA(),o=listesA.get(id);if(!ses)return V.amis();if(!o||!o.run&&!o.err&&Date.now()-o.le>3e5)chargeListeA(id);
   if(!o?.l)return `<div class="cpt"><p role="status">${o?.err?esc(o.err):'Chargement…'}</p>${o?.err&&!o.mort?'<button class="btn alt" data-a="listere">Réessayer</button>':''}</div>`;
   const T=t=>o.l.filter(c=>c.id.startsWith(t)),L=T(typeA),l=L.slice(0,nA);chargeVigs(l);
-  return `<div class="tt"><div class="ong" role="group" aria-label="Type" style="margin-left:-18px">${[['tv','Séries'],['movie','Films']].map(([v,n])=>`<button data-a="typeami" data-v="${v}" class="${v===typeA?'on':''}" aria-pressed="${v===typeA}">${n} (${T(v).length})</button>`).join('')}</div></div>
+  return `${rangeeT(o.tro)}<div class="tt"><div class="ong" role="group" aria-label="Type" style="margin-left:-18px">${[['tv','Séries'],['movie','Films']].map(([v,n])=>`<button data-a="typeami" data-v="${v}" class="${v===typeA?'on':''}" aria-pressed="${v===typeA}">${n} (${T(v).length})</button>`).join('')}</div></div>
     ${l.length?`<div class="grid">${l.map(c=>boiteA(c)).join('')}</div>`:`<p class="dim">${typeA==='tv'?'Aucune série commencée pour le moment.':'Aucun film vu pour le moment.'}</p>`}${L.length>l.length?'<button class="btn alt large plus" data-a="plusami">Voir plus</button>':''}
     <div style="margin-top:34px">${conf==='ami'?`<p style="margin-bottom:10px">Vous ne verrez plus vos titres ni vos notes, ni l'un ni l'autre.</p>`:''}<button class="${conf==='ami'?'btn':'lien non'}" data-a="retireami">${conf==='ami'?'Confirmer':'Retirer de mes amis'}</button></div>`};
 async function chargeListeA(id){const o={...listesA.get(id),run:true,err:''},uid=ses?.uid;listesA.set(id,o);
-  try{const r=await rpc('tv_ami_liste',{p_id:id});if(ses?.uid!==uid)return listesA.delete(id);o.l=cartesA(r.titres);o.pseudo=String(r.pseudo||'');o.le=Date.now()}catch(e){o.err=dit(e);if(o.mort=e.message==='plus_ami'){delete o.l;amisLe=0}}
+  try{const r=await rpc('tv_ami_liste',{p_id:id});if(ses?.uid!==uid)return listesA.delete(id);o.l=cartesA(r.titres);o.tro=niveauxA(r.trophees);o.pseudo=String(r.pseudo||'');o.le=Date.now()}catch(e){o.err=dit(e);if(o.mort=e.message==='plus_ami'){delete o.l;amisLe=0}}
   o.run=false;if(sous==='ami-'+id)render()}
 const agit=async(b,f)=>{b.disabled=true;dire('');try{await f()}catch(e){b.disabled=false;dire(dit(e));if(!ses)render()}};
-const litPseudo=async()=>{const v=$('pseudo').value.trim();if(v.length<2)throw Error('pseudo_invalide');const moi=await rpc('tv_ami_profil',{p_pseudo:v});if(am())amis.moi=moi};
+const litPseudo=async()=>{const v=$('pseudo').value.trim();if(v.length<2)throw Error('pseudo_invalide');const moi=await rpc('tv_ami_profil',{p_pseudo:v});if(am()){amis.moi={trophees:{},...amis.moi,...moi};publieT()}};
 const lienA=()=>(ANCIEN?NEUF:location.origin+location.pathname)+'#ami='+am().moi.code;
 Object.assign(A,{
   titreami(b){const i=b.dataset.id;if(shows[i])return open(i);const c=[...(am()?.recents||[]),...(listesA.get(idA())?.l||[])].find(c=>c.id===i),[t,id]=split(i);voir(connus.get(i)||{t,id:+id,y:'',syn:'',img:'',bd:'',v:0,n:0,title:c?.title||'Sans titre',...vigs[i]})},
@@ -1089,7 +1096,7 @@ Object.assign(A,{
   invitnon(){LS.del('ms-ami');invit=null;render()},invitre(){invit=null;render()},
   pseudomod(){conf='pseudo';render();$('pseudo')?.focus()},
   pseudook(b){return agit(b,async()=>{await litPseudo();conf='';render();toast('Pseudo enregistré')})},
-  lienneuf(b){if(conf!=='lien'){conf='lien';return render()}return agit(b,async()=>{amis.moi=await rpc('tv_ami_profil',{p_pseudo:amis.moi.pseudo,p_lien:true});conf='';render();toast('Ton nouveau lien est prêt')})},
+  lienneuf(b){if(conf!=='lien'){conf='lien';return render()}return agit(b,async()=>{amis.moi={...amis.moi,...await rpc('tv_ami_profil',{p_pseudo:amis.moi.pseudo,p_lien:true})};conf='';render();toast('Ton nouveau lien est prêt')})},
   async lienami(){const url=lienA();if(navigator.share)try{return await navigator.share({title:'Tv-Geek',text:'Deviens mon ami sur Tv-Geek pour voir ce que je regarde',url})}catch(e){if(e.name==='AbortError')return}
     try{await navigator.clipboard.writeText(url);toast('Lien copié. Envoie-le à ton ami.')}catch{toast("La copie n'a pas été autorisée")}},
   colle(){const m=LIENA.exec($('collelien').value.trim());if(!m)return dire(DIT.lien_invalide);$('collelien').value='';cmsg='';LS.set('ms-ami',m[1]);invit=null;render();scrollTo(0,0)},
@@ -1100,6 +1107,57 @@ Object.assign(A,{
 function prendLien(){const m=LIENA.exec(location.hash);if(!m)return false;LS.set('ms-ami',m[1]);invit=null;history.replaceState(null,'',location.pathname);return true}
 function apresEntree(){invit=null;if(LS.get('ms-ami'))va('compte','amis');else chargeAmis()}
 addEventListener('hashchange',()=>{if(!prendLien())return;tab='compte';sous='amis';conf='';cmsg='';history.replaceState({tab,sous},'');document.querySelectorAll('dialog[open]').forEach(d=>d.close());render();scrollTo(0,0)});
+
+/* --- trophées : recalculés à partir de ce qui est coché, rien à enregistrer ni à synchroniser ---
+   Chaque trophée : clé, nom, dessin, dix paliers (Bronze I et II, Argent, Or, Platine, Diamant), unité, explication. Les amis ne reçoivent que les niveaux. */
+const RANGS=['','Bronze','Argent','Or','Platine','Diamant'],TRO=[
+  ['ep','Accro aux épisodes','M4 6h16v11H4zM9 21h6M12 17v4',[1,25,100,250,500,1000,2000,3500,5000,10000],['épisode vu','épisodes vus'],'Tous les épisodes que tu as vus.'],
+  ['film','Cinéphile','M4 9h16v11H4zM4 9l2-5h15l-2 5M10 4l-2 5M15.500 4l-2 5',[1,10,25,50,100,200,350,500,750,1000],['film vu','films vus'],'Tous les films que tu as vus.'],
+  ['fin',"Jusqu'au bout",'M6 21V4M6 4h12l-3 4.500 3 4.500H6',[1,3,5,10,20,35,50,75,100,150],['série terminée','séries terminées'],'Des séries finies, vues en entier.'],
+  ['temps',"Temps d'écran",'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3.500 2',[10,50,100,250,500,1000,2000,3500,5000,10000],['heure','heures'],'Le temps passé devant tes séries et tes films.'],
+  ['fidele','Fidèle au poste','M4 6h16v14H4zM4 11h16M9 3v5M15 3v5',[5,15,30,60,100,180,365,500,750,1000],['jour','jours'],'Les jours où tu as coché quelque chose.'],
+  ['long','Inséparables','M12 20C5 15 3 12 3 8.500A4.500 4.500 0 0112 7a4.500 4.500 0 019 1.500C21 12 19 15 12 20z',[10,25,50,75,100,150,200,300,500,750],['épisode','épisodes'],"Le plus d'épisodes vus dans une même série."],
+  ['jour','Marathon','M13 3L5 14h6l-1 7 8-11h-6z',[1,3,5,10,20,35,50,75,100,150],['jour','jours'],'Les jours où tu as coché au moins 5 épisodes, un par un.'],
+  ['genre','Explorateur','M12 3a9 9 0 100 18 9 9 0 000-18zM15.500 8.500l-2 5-5 2 2-5z',[1,2,3,5,7,9,11,13,15,17],['genre','genres'],'Les genres dont tu as vu au moins 5 titres.'],
+  ['epoque','Voyageur du temps','M6 3h12M6 21h12M7 3c0 5 10 13 10 18M17 3c0 5-10 13-10 18',[1,2,3,4,5,6,7,8,9,10],['décennie','décennies'],'Les décennies dont tu as vu au moins 5 titres.'],
+  ['note','Critique','M12 4l2.500 5 5.500.800-4 3.900.900 5.500-4.900-2.600-4.900 2.600.900-5.500-4-3.900 5.500-.800z',[1,10,25,50,100,200,350,500,750,1000],['note donnée','notes données'],'Tes notes sur les titres et les épisodes.']],MAXN=TRO.length*10;
+const GEN1={'Action & Adventure':'Action','Science-Fiction & Fantastique':'Science-Fiction','War & Politics':'Guerre',Kids:'Familial'};
+function comptesT(){let ep=0,fin=0,film=0,mn=0,long=0,note=0;const G={},E={},plus=(o,x)=>o[x]=(o[x]||0)+1,cinq=o=>Object.values(o).filter(n=>n>4).length,T=[],D=new Set(),J={};
+  for(const s of Object.values(shows)){if(s.rate)note++;note+=Object.keys(s.ne||{}).length;
+    const at=s.attente&&!s.film,L=at?[]:vus(s),v=at?Object.keys(s.w):L.map(x=>k(...x));if(!v.length)continue;
+    for(const g of (s.genre||'').split(', '))if(g)plus(G,GEN1[g]||g);if(/^\d{4}$/.test(s.year))plus(E,s.year.slice(0,3));mn+=sum(s,L);
+    if(s.film){film++;if(s.w['1x1']>0)D.add(day(new Date(s.w['1x1'])));continue}
+    ep+=v.length;long=Math.max(long,v.length);if(!at&&s.ended&&!next(s))fin++;for(const x of v)if(s.w[x]>0)T.push(s.w[x])}
+  /* Ce qui est coché en bloc n'a pas d'heure (0) et ne compte pas dans le marathon. Importé d'une autre appli, un bloc a la même heure partout : il compte pour un. */
+  T.sort((a,b)=>a-b);T.forEach((t,i)=>{if(i&&t-T[i-1]<300)return;const d=day(new Date(t));D.add(d);plus(J,d)});
+  return {ep,film,fin,temps:Math.floor(mn/60),fidele:D.size,long,jour:cinq(J),genre:cinq(G),epoque:cinq(E),note}}
+const niveau=(P,n)=>P.filter(p=>n>=p).length,niveauxT=(c=comptesT())=>Object.fromEntries(TRO.map(([i,,,P])=>[i,niveau(P,c[i])]));
+const niveauxA=o=>Object.fromEntries(TRO.map(([i])=>[i,Math.min(10,ent(o?.[i]))]));
+const plusHaut=(a,b)=>Object.fromEntries(TRO.map(([i])=>[i,Math.max(a[i]||0,b[i]||0)])),totalT=N=>TRO.reduce((t,[i])=>t+(N?.[i]||0),0);
+const rg=n=>Math.ceil(n/2),nomN=n=>n?RANGS[rg(n)]+(n%2?' I':' II'):'';
+/* nivT : niveaux déjà connus. Ce qui arrive d'un autre appareil ou d'une copie est noté sans message. */
+let nivT={},troRun=false;
+const caleT=()=>{nivT=plusHaut(nivT,niveauxT())};
+function gagne(){const n=niveauxT(),L=TRO.filter(([i])=>n[i]>(nivT[i]||0));nivT=plusHaut(nivT,n);
+  return !L.length?'':L.length>1?`🏆 ${L.length} trophées progressent !`:`🏆 ${L[0][1]} : ${nomN(n[L[0][0]])} !`}
+/* Envoi des niveaux pour les amis, une fois la liste à jour. S'il manque des fiches, on ne baisse rien. */
+async function publieT(){const m=am()?.moi;if(!m?.trophees||troRun||autoRun||course||!pret()||!compte?.ok||aEnvoyer().length)return;
+  const av=niveauxA(m.trophees);let n=niveauxT();if(Object.values(shows).some(s=>s.attente))n=plusHaut(n,av);if(TRO.every(([i])=>n[i]===av[i]))return;
+  troRun=true;try{m.trophees=await rpc('tv_ami_trophees',{p_niveaux:n})}catch{}troRun=false}
+const medaille=(d,n)=>`<span class="med m${rg(n)}">${ic(d,26,2)}</span>`,nbT=n=>n.toLocaleString('fr-FR');
+const palT=n=>n+(n>1?' paliers':' palier')+' sur '+MAXN,sousTro=()=>palT(totalT(niveauxT()));
+const rangeeT=o=>{const L=TRO.filter(([i])=>o?.[i]).sort((a,b)=>o[b[0]]-o[a[0]]);return L.length?`<div class="tt" style="margin-bottom:10px"><h2>Trophées</h2><span class="dim">${palT(totalT(o))}</span></div><div class="rail trA" data-s="tro">${L.map(([i,t,d])=>`<div>${medaille(d,o[i])}<span>${t}<br><span class="niv m${rg(o[i])}">${nomN(o[i])}</span></span></div>`).join('')}</div>`:''};
+/* Accueil : les cinq trophées les plus avancés, et le prochain palier le plus proche. */
+function accueilT(){if(!all().length)return '';const c=comptesT(),N=niveauxT(c),L=[...TRO].sort((a,b)=>N[b[0]]-N[a[0]]||c[b[0]]/b[3][0]-c[a[0]]/a[3][0]).slice(0,5);
+  const f=([i,,,P])=>c[i]/P[N[i]],p=TRO.filter(([i])=>N[i]<10).sort((a,b)=>f(b)-f(a))[0];let bas='';
+  if(p){const [i,t,,P,u]=p,r=P[N[i]]-c[i];bas=`<span class="bar m${rg(N[i]+1)}"><i style="width:${f(p)*100}%"></i></span><span class="dim">${t} : encore ${nbT(r)} ${u[+(r>1)].split(' ')[0]} pour ${nomN(N[i]+1)}</span>`}
+  return `<button class="troA" data-a="vatro"><span class="tt"><b>Tes trophées</b><span class="dim">${palT(totalT(N))}</span>${ic('M9 5l7 7-7 7',20)}</span><span class="meds">${L.map(([i,t,d])=>`<span>${medaille(d,N[i])}<span class="niv m${rg(N[i])}">${nomN(N[i])||'À gagner'}</span></span>`).join('')}</span>${bas}</button>`}
+A.vatro=()=>va('compte','trophees');
+TI.trophees='Trophées';
+V.trophees=()=>{const c=comptesT(),N=niveauxT(c),g=totalT(N);
+  return `<div class="cpt"><div class="tro"><div><div class="tt"><h2>${palT(g)}</h2></div><span class="bar"><i style="width:${g/MAXN*100}%"></i></span><p class="dim">Dix trophées, dix paliers chacun, de Bronze I à Diamant II. Ils avancent tout seuls quand tu coches ce que tu as vu.</p></div></div>${TRO.map(([i,t,d,P,u,x])=>{const n=N[i],v=c[i],p=P[n];
+    return `<div class="tro m${rg(n)}">${medaille(d,n)}<div><div class="tt"><h2>${t}</h2><span class="niv">${nomN(n)}</span></div><p class="dim">${x}</p><span class="pal" role="img" aria-label="Palier ${n} sur 10">${P.map((_,j)=>`<i class="${j<n?'m'+rg(j+1):''}"></i>`).join('')}</span><p class="dim">${nbT(v)} ${u[+(v>1)]}${p?` sur ${nbT(p)}, pour ${nomN(n+1)}`:', tout est gagné'}</p></div></div>`}).join('')}
+    ${ses?'<p class="dim">Tes amis voient tes trophées sur ta page, et toi les leurs.</p>':''}</div>`};
 
 /* --- import depuis une autre appli ---
    Les fichiers sont lus ici, sur l'appareil : seuls les titres et leurs numéros partent vers TMDB, pour retrouver les fiches.
@@ -1271,7 +1329,7 @@ async function lance(){
       if(I.etape==='cours'){I.etape='pause';I.err=IDIT[e.message]||(e.message==='compte'?'':why(e))}
       if(e.message==='compte'&&Imp===I)Imp=null}}};
   I.run=Promise.all([w(),w(),w()]);await I.run;verrou?.release().catch(()=>{});if(Imp&&(Imp!==I||I.lancee))return;note('');if(Imp&&I.etape==='cours')I.etape='fini';
-  render();if(Imp)toast(I.etape==='fini'?'Import terminé':'Import en pause',surImport()?'':'Voir',()=>sansFenetre(()=>va('compte','import')))}
+  render();if(Imp)toast(I.etape==='fini'?'Import terminé':'Import en pause',surImport()?'':'Voir',()=>sansFenetre(()=>va('compte','import')),1)}
 A.impfic=()=>{$('fimp').value='';$('fimp').click()};
 A.impva=()=>va('compte','import');A.implance=()=>{lance()};A.impnon=()=>{Imp=null;note('');render()};
 A.imppause=()=>{Imp.etape='pause';note('');render()};
@@ -1305,7 +1363,7 @@ const adresse=()=>{if(IOS&&!ICONE&&key&&sansRelais&&/^http/.test(location.protoc
 if(prendLien()){tab='compte';sous='amis'}
 /* Après un rechargement, on reste sur le même écran. */
 const avant=history.state;if(tab==='accueil'&&avant?.tab){tab=avant.tab;sous=avant.sous;if(avant.d)history.go(-avant.d)}else history.replaceState({tab,sous},'');
-load();render();if(depuis)aller(depuis[1]||depuis[2]);auto();synchro();suisNotif();chargeAmis();navigator.storage?.persist?.().catch(()=>{});
+load();caleT();render();if(depuis)aller(depuis[1]||depuis[2]);auto();synchro();suisNotif();chargeAmis();navigator.storage?.persist?.().catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if($('main').contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;render();auto();chargeAmis()}});
 /* Ouverture sans connexion */
 if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol)&&!/nouveau/.test(location.pathname))navigator.serviceWorker.register('sw.js').catch(()=>{});
