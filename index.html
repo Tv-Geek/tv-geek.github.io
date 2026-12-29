@@ -51,7 +51,10 @@ header{position:sticky;top:0;z-index:3;background:var(--bg);padding-top:env(safe
 main{padding-top:8px;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 main section{margin-bottom:30px}
 .tt{display:flex;align-items:center;gap:18px;margin-bottom:12px}.tt h2{flex:1}
-.ong button{padding-left:18px;font-weight:700;color:var(--mu)}.ong .on{color:var(--ac)}.ong{display:flex;flex:none}
+.ong button{padding-left:18px;font-weight:700;color:var(--mu)}.ong .on{color:var(--ac)}.ong{display:flex;flex:none}.ong small{font-size:13px;font-weight:600}
+.lst{display:flex;align-items:center;gap:14px;width:100%;min-height:86px;border-bottom:1px solid var(--ln);padding:8px 0}.lst>span:last-of-type{flex:1}.lst b{display:block;font-size:17px;line-height:1.2;overflow-wrap:anywhere}.pile{display:flex;width:112px;flex:none}.pile .post{width:46px;flex:none;border-radius:7px;box-shadow:0 0 0 2px var(--bg)}.pile .post+.post{margin-left:-13px}.pile .ph{display:none}
+.aff>b{font-size:14px;line-height:1.25;overflow-wrap:anywhere}.choixl [aria-pressed=false] .marque{display:none}.choixl [aria-pressed=true] .post{outline:2px solid var(--ac);outline-offset:2px}.choix .chip{white-space:normal;overflow-wrap:anywhere;max-width:100%}.lform{display:grid;gap:12px;max-width:620px;margin-bottom:18px}
+@media(max-width:389px){.ong4 small{display:none}}
 
 .rail{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px}.rail::-webkit-scrollbar{display:none}.rail>*{flex:none}
 .chips{gap:8px;margin-bottom:24px;padding-block:4px}
@@ -71,7 +74,7 @@ main section{margin-bottom:30px}
 .ck.on{background:var(--ac);color:var(--dk)}.ck.fut{border-color:#5b6e80;color:#8496a6}
 @media(hover:hover){.ck:hover{background:#8cc8ff33}.ck.on:hover{background:#b5dbff}.aff:hover .post,.gde:hover .vue{outline:2px solid var(--ac);outline-offset:2px}}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 10px}
-.aff{display:flex;flex-direction:column;gap:7px;min-height:0}.aff .dim{font-size:13px;line-height:1.25}.rail .aff{width:100%}.rg{display:flex;gap:9px;align-items:flex-start}.rg b{font-size:30px;font-weight:800;line-height:.95;color:var(--ac);flex:none}.rg span{font-size:14px;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.aff{display:flex;flex-direction:column;gap:7px;min-height:0}.aff .dim{font-size:13px;line-height:1.25}.rail .aff{width:100%}.nom{font-size:14px;font-weight:700;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.nom+.dim{margin-top:-4px}.rg{display:flex;gap:9px;align-items:flex-start}.rg b{font-size:30px;font-weight:800;line-height:.95;color:var(--ac);flex:none}.rg span{font-size:14px;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .suitep{display:grid;place-content:center;justify-items:center;gap:8px;background:var(--sf);color:var(--ac)}.plus{margin-top:18px}
 .liste{display:grid;gap:18px}
 .row{display:flex;align-items:center;gap:14px}.row>.post{width:76px;flex:none}.row>div{flex:1;display:grid;gap:3px}.row .bar{flex:1}.row .p{display:flex;align-items:center;gap:10px;margin-top:3px}
@@ -133,7 +136,7 @@ dialog{height:min(100%,920px);margin:auto;border-radius:16px}.db{padding-bottom:
 .ggl{display:grid;gap:14px}.ggl p{text-align:center}
 html:has(dialog[open]){overflow:hidden}
 .ligA{display:flex;align-items:center;gap:4px 14px;min-height:48px;border-bottom:1px solid var(--ln)}.ligA b{flex:1;overflow-wrap:anywhere}
-.filtres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;margin:14px 0 20px}.filtres label{font-size:14px;gap:5px;color:var(--mu)}
+.exh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.exh .chip{flex:none}@media(max-width:359px){.exh{gap:6px}.exh .chip{padding:0 10px;gap:6px}.exh .ong button{padding-left:14px}.exh .ong{margin-left:-14px!important}}.filtres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;margin:0 0 16px}.filtres label{font-size:14px;gap:5px;color:var(--mu)}
 .filtres select{color:var(--tx);font-weight:700;text-overflow:ellipsis}.filtres .on{border-color:var(--ac);color:var(--ac)}.filtres option{color:var(--tx);background:var(--sf)}
 @media(min-width:620px){.filtres{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(min-width:1100px){.filtres{grid-template-columns:repeat(6,minmax(0,1fr))}}
 </style>
@@ -160,7 +163,7 @@ html:has(dialog[open]){overflow:hidden}
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0'),day=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),today=()=>day(new Date());
 const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{note("Impossible d'enregistrer sur cet appareil. Vérifie que la navigation privée est désactivée et qu'il reste de la place.");return false}},del(k){try{localStorage.removeItem(k)}catch{}}};
-let shows={},gens={},qui=null,tab='accueil',type='tv',pv=null,filt='tous',q='',found=[],cur=null,sous='',confirmDel=false,key=LS.get('ms-cle')||'',adding=new Set();
+let shows={},gens={},mesL={},qui=null,tab='accueil',type='tv',pv=null,filt='tous',q='',found=[],cur=null,sous='',confirmDel=false,key=LS.get('ms-cle')||'',adding=new Set();
 
 /* --- modèle --- */
 const k=(s,e)=>s+'x'+e;
@@ -177,12 +180,12 @@ const state=s=>s.stop?'stop':!vus(s).length?'new':next(s)?'cours':s.ended||s.fil
 const code=(n,e)=>'S'+n+' É'+e,lbl=(s,n,e)=>s.film?'Film':code(n,e);
 const mn=m=>m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+pad(m%60):'');
 const dur=m=>{const h=Math.round(m/60);return m<60?m+' min':h<48?h+' h':Math.floor(h/24)+' j '+h%24+' h'};
-/* Titres (ms:…) et personnes suivies (ms-p:…) se gardent et se synchronisent de la même façon. */
-const estP=id=>id.startsWith('person'),liste=id=>estP(id)?gens:shows,cleL=id=>(estP(id)?'ms-p:':'ms:')+id;
+/* Titres (ms:…), personnes suivies (ms-p:…) et listes perso (ms-l:…) se gardent et se synchronisent de la même façon. */
+const estP=id=>id.startsWith('person'),estL=id=>id.startsWith('liste'),liste=id=>estP(id)?gens:estL(id)?mesL:shows,cleL=id=>(estP(id)?'ms-p:':estL(id)?'ms-l:':'ms:')+id;
 const ecrit=id=>{const x=liste(id)[id];return x?LS.set(cleL(id),JSON.stringify(x)):(LS.del(cleL(id)),true)};
 /* Quand un compte est relié, la version d'avant est gardée dans ms-d:… jusqu'à l'envoi : elle sert à réunir les changements de deux appareils. */
 const save=id=>{if(LS.get('ms-compte')!==null){if(LS.get('ms-d:'+id)===null){const avant=norme(id,lit(cleL(id)));if(!meme(avant,norme(id,liste(id)[id])))LS.set('ms-d:'+id,JSON.stringify(avant))}if(LS.get('ms-d:'+id)!==null)plusTard()}return ecrit(id)};
-function load(){shows={};gens={};for(const c of cles('ms-p:')){const g=lit(c);if(g&&g.title&&SID.test(c.slice(5)))gens[c.slice(5)]=g}try{for(let i=0;i<localStorage.length;i++){const x=localStorage.key(i);if(!x.startsWith('ms:'))continue;try{const s=JSON.parse(localStorage.getItem(x));if(s&&s.title&&s.w)shows[x.slice(3)]=s}catch{}}}catch{}}
+function load(){shows={};gens={};mesL={};for(const c of cles('ms-l:')){const i=c.slice(5),o=SID.test(i)&&estL(i)&&norme(i,lit(c));if(o)mesL[i]=o}for(const c of cles('ms-p:')){const g=lit(c);if(g&&g.title&&SID.test(c.slice(5)))gens[c.slice(5)]=g}try{for(let i=0;i<localStorage.length;i++){const x=localStorage.key(i);if(!x.startsWith('ms:'))continue;try{const s=JSON.parse(localStorage.getItem(x));if(s&&s.title&&s.w)shows[x.slice(3)]=s}catch{}}}catch{}}
 
 /* --- messages --- */
 const note=t=>{$('note').hidden=!t;$('note').firstElementChild.textContent=t||''};
@@ -271,7 +274,7 @@ async function populaires(){
 const GENRES={act:['Action et aventure','10759','28|12','action'],action:['Action','','28','act'],aventure:['Aventure','','12','act'],anim:['Animation','16','16'],comedie:['Comédie','35','35'],crime:['Policier','80','80'],doc:['Documentaire','99','99'],drame:['Drame','18','18'],famille:['Famille','10751','10751'],fant:['Fantastique','','14','sff'],guerre:['Guerre','10768','10752'],histoire:['Histoire','','36'],horreur:['Horreur','','27'],enfants:['Jeunesse','10762',''],musique:['Musique','','10402'],mystere:['Mystère','9648','9648'],romance:['Romance','','10749'],sf:['Science-fiction','','878','sff'],sff:['SF et fantastique','10765','878|14','sf'],feuilleton:['Feuilleton','10766',''],telerealite:['Téléréalité','10764',''],thriller:['Thriller','','53'],western:['Western','37','37']};
 const DUREES={tv:[['1-29','Moins de 30 min'],['30-60','30 min à 1 h'],['61-400',"Plus d'1 h"]],movie:[['1-89','Moins de 1 h 30'],['90-120','1 h 30 à 2 h'],['121-900','Plus de 2 h']],tout:[['1-29','Moins de 30 min'],['30-60','30 min à 1 h'],['61-89','1 h à 1 h 30'],['90-120','1 h 30 à 2 h'],['121-900','Plus de 2 h']]};
 const TRIS={pop:'Populaires',note:'Mieux notés',date:'Plus récents'},ZERO={genre:'',annee:'',note:'',duree:'',plat:'',tri:'pop'};
-let ex={t:'tout',...ZERO},expl=new Map(),fh='';
+let ex={t:'tout',...ZERO},exOuv=false,expl=new Map(),fh='';
 const genreOk=(g,t)=>!g||(t==='tout'?!['action','aventure','sf','fant'].includes(g):!!GENRES[g][t==='tv'?1:2]&&!(t==='movie'&&(g==='act'||g==='sff')));
 const annees=()=>{const a=new Date().getFullYear(),l=[a,a-1,a-2].map(y=>[y+'-'+y,String(y)]);for(let d=Math.floor(a/10)*10;d>=1980;d-=10)l.push([d+'-'+(d+9),'Années '+d]);return [...l,['1900-1979','Avant 1980']]};
 const mesIds=()=>plats.filter(i=>i>0&&i<1e5).slice(0,60);
@@ -304,7 +307,8 @@ async function explore(){
   catch(e){o.err=why(e)}o.run=false;if(tab==='explorer'&&pret())render()}
 function filtres(){
   const mes=mesIds().length,s=(c,n,L,tout)=>`<label for="f-${c}">${n}<select id="f-${c}" class="${ex[c]!==ZERO[c]?'on':''}">${tout?`<option value="">${tout}</option>`:''}${L.map(([v,l])=>`<option value="${esc(v)}" ${String(v)===ex[c]?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`;
-  return `<div class="ong" role="group" aria-label="Type" style="margin-left:-18px">${[['tout','Tout'],['tv','Séries'],['movie','Films']].map(([v,l])=>`<button data-a="etype" data-v="${v}" class="${v===ex.t?'on':''}" aria-pressed="${v===ex.t}">${l}</button>`).join('')}</div><div class="filtres">${
+  const nb=Object.keys(ZERO).filter(c=>ex[c]!==ZERO[c]).length;
+  return `<div class="exh"><div class="ong" role="group" aria-label="Type" style="margin-left:-18px">${[['tout','Tout'],['tv','Séries'],['movie','Films']].map(([v,l])=>`<button data-a="etype" data-v="${v}" class="${v===ex.t?'on':''}" aria-pressed="${v===ex.t}">${l}</button>`).join('')}</div><button class="chip ${nb?'on':''}" data-a="exfiltres" aria-expanded="${exOuv}" aria-controls="exf">${ic('M4 7h16M7 12h10M10 17h4',20,2.4)}Filtres${nb?` (${nb})`:''}</button></div><div class="filtres" id="exf" ${exOuv?'':'hidden'}>${
     s('genre','Genre',Object.entries(GENRES).filter(([g])=>genreOk(g,ex.t)).map(([g,x])=>[g,x[0]]).sort((a,b)=>a[1].localeCompare(b[1],'fr')),'Tous')
     +s('annee','Année',annees(),'Toutes')+s('note','Note TMDB',[6,7,8].map(n=>[n,n+' et plus']),'Toutes')+s('duree',ex.t==='tv'?"Durée d'un épisode":'Durée',DUREES[ex.t],'Toutes')
     +s('plat','Plateforme',[...(mes?[['mes','Mes plateformes']]:[]),...(cat||[]).map(c=>[c.id,c.n])],'Toutes')+s('tri','Trier par',Object.entries(TRIS))}</div>`}
@@ -337,7 +341,7 @@ const cle=()=>`<label for="key">Clé TMDB<small>Clé API courte ou jeton d'accè
 function grande(s){const [n,e]=next(s);return `<div class="gde"><button class="vue" ${vers(s)}>${paysage(s)}<span class="av"><i style="width:${pc(s)}%"></i></span></button><div><div><b>${esc(s.title)}</b><span class="dim">${[lbl(s,n,e),mins(s,n,e)?mn(mins(s,n,e)):''].filter(Boolean).join(', ')}</span></div>${coche(s,n,e)}</div></div>`}
 function row(s){const [n,e]=next(s),t=info(s,n,e)[0],N=sortis(s),v=vus(s).length;return `<div class="row"><button class="post" ${vers(s)}>${art(s,'w185')}</button><div><b>${esc(s.title)}</b><span>${s.film?'Film':`${lbl(s,n,e)}${t?' : '+esc(t):''}`}</span><span class="dim">${infos(s,n,e)}</span>${s.film?'':`<span class="p"><span class="bar"><i style="width:${v/N*100}%"></i></span><span class="dim">${v} sur ${N}</span></span>`}</div>${coche(s,n,e)}</div>`}
 const boite=(x,bas,a)=>{const i=x.t+x.id,s=shows[i];return `<button class="aff" ${a?`data-a="${a}" data-id="${i}"`:s?`data-a="open" data-id="${i}"`:`data-a="voirsug" data-t="${x.t}" data-id="${x.id}"`} aria-label="${s?'Fiche de':'Découvrir'} ${esc(x.title)}"><span class="post">${art(x)}${s?`<span class="marque">${ic('M5 12.500l5 5L19.500 7',18,3)}</span>`:''}</span>${bas}</button>`};
-const carte=x=>boite(x,`<span class="dim">${[x.t==='tv'?'Série':'Film',x.y].filter(Boolean).map(esc).join(', ')}</span>`);
+const carte=x=>boite(x,`<b class="nom">${esc(x.title)}</b><span class="dim">${[x.t==='tv'?'Série':'Film',x.y].filter(Boolean).map(esc).join(', ')}</span>`);
 const topDe=t=>(reco?.tend||[]).filter(x=>x.t===t);
 /* Tops : 10 titres, puis 10 de plus à chaque « Voir plus ». La première page vient des suggestions, les suivantes de TMDB. */
 let topN={tv:10,movie:10},topP={tv:{l:[],p:1},movie:{l:[],p:1}};
@@ -400,9 +404,11 @@ venir(){
   return proposeNotif()+Object.keys(by).sort().map(d=>sec(longd(d),`<div class="liste">${Object.values(by[d]).map(({s,l})=>`<div class="row"><button class="post" ${vers(s)}>${art(s,'w185')}</button><div><b>${esc(s.title)}</b><span>${lbl(s,...l[0])}${l.length>1?` et ${l.length-1} autre${l.length>2?'s':''}`:info(s,...l[0])[0]?' : '+esc(info(s,...l[0])[0]):''}</span><span class="dim">${esc(lieu(s)||s.net||'')}</span></div><span class="when">${jours(d)?jours(d)+' j':''}</span>${cloche(s)}</div>`).join('')}</div>`)).join('')
     +G+sec('Sans date connue',no.length?`<div class="liste">${no.map(s=>`<div class="row"><button class="post" ${vers(s)}>${art(s,'w185')}</button><div><b>${esc(s.title)}</b><span class="dim">${esc(lieu(s)||s.net||'')}</span></div>${cloche(s)}</div>`).join('')}</div>`:'')+'<p class="dim">Dates fournies par TMDB, souvent celles du pays d\'origine. Mise à jour automatique une fois par jour.</p>'},
 series(){
-  const nG=Object.keys(gens).length;if(!all().length&&!nG)return vide('Ta liste est vide','Commence par ce que tu regardes en ce moment.');
+  if(sous)return maListe();
+  const nG=Object.keys(gens).length,nL=Object.keys(mesL).length;if(!all().length&&!nG&&!nL)return vide('Ta liste est vide','Commence par ce que tu regardes en ce moment.');
   const N=f=>all().filter(s=>!!s.film===f).length,F=type==='tv'?[['tous','Tout'],['cours','En cours'],['new','À commencer'],['jour','À jour'],['fin','Terminées'],['stop','De côté'],['fav','Favorites']]:[['tous','Tout'],['new','À voir'],['fin','Vus'],['stop','De côté'],['fav','Favoris']];
-  const haut=`<div class="tt"><div class="ong" role="group" aria-label="Type" style="margin-left:-18px">${[['tv','Séries',N(false)],['film','Films',N(true)],['gens','Personnes',nG]].map(([v,l,n])=>`<button data-a="type" data-v="${v}" class="${v===type?'on':''}" aria-pressed="${v===type}">${l} (${n})</button>`).join('')}</div></div>`;
+  const haut=`<div class="tt"><div class="ong ong4" role="group" aria-label="Type" style="margin-left:-18px">${[['tv','Séries',N(false)],['film','Films',N(true)],['gens','Personnes',nG],['listes','Listes',nL]].map(([v,l,n])=>`<button data-a="type" data-v="${v}" class="${v===type?'on':''}" aria-pressed="${v===type}">${l} <small>${n}</small></button>`).join('')}</div></div>`;
+  if(type==='listes')return haut+pageListes();
   if(type==='gens')return haut+(nG?`<div class="grid" id="grid">${grilleGens()}</div>`:`<p class="dim">Tu ne suis encore personne. Ouvre une fiche, touche un acteur ou un réalisateur dans le casting, puis appuie sur Suivre. Tu peux aussi chercher son nom.</p>`);
   return haut+`<input id="q" type="search" placeholder="Chercher dans ma liste" aria-label="Chercher dans ma liste" value="${esc(q)}"><div class="rail chips" data-s="filt" style="margin-top:14px">${F.map(([v,l])=>`<button data-a="filt" data-v="${v}" class="chip ${v===filt?'on':''}" aria-pressed="${v===filt}">${l}</button>`).join('')}</div><div class="grid" id="grid">${grid()}</div>`},
 compte(){return SOUSA.test(sous)?V.ami():sous?V[sous]():monCompte()},
@@ -418,6 +424,35 @@ stats(){
 sauv(){return `<div class="cpt"><p>${compte?'Ta liste est déjà gardée en ligne, sur ton compte. Tu peux aussi en télécharger une copie.':"Ta liste est enregistrée uniquement sur cet appareil. Garde une copie de temps en temps : effacer les données du navigateur l'efface aussi."}</p><div class="acts"><button class="btn" data-a="export">Télécharger une copie</button><button class="btn alt" data-a="file">Restaurer un fichier</button></div><label for="imp">Ou coller une copie<small>Les données copiées depuis l'ancienne version fonctionnent aussi.</small><textarea id="imp" rows="3"></textarea></label><div class="acts"><button class="btn alt" data-a="restore">Restaurer</button></div></div>`},
 cle(){return `<div class="cpt"><h2>Bienvenue</h2><p>Pour afficher les affiches, les résumés et les dates, l'appli a besoin d'une clé TMDB. Tu ne la saisis qu'une fois.</p>${cle()}<p class="dim">Ta clé se trouve sur <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org, dans Paramètres puis API</a>.</p></div>`}
 };
+/* --- listes perso : privées, elles ne rangent que des titres de « Ma liste » --- */
+let qL='',nomF=null;
+const sansAcc=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const parNom=()=>Object.entries(mesL).sort((a,b)=>a[1].n.localeCompare(b[1].n,'fr'));
+const titresL=o=>Object.keys(o.m).filter(i=>shows[i]).sort((a,b)=>o.m[b]-o.m[a]).map(i=>({id:i,...shows[i]}));
+const nTitres=n=>n?n+(n>1?' titres':' titre'):'Vide pour le moment';
+const champL=(id,a,mot,v='')=>`<form class="lform"><label for="${id}">Nom de la liste<input id="${id}" maxlength="40" autocomplete="off" placeholder="À voir en famille" value="${esc(v)}"></label><div class="acts"><button class="btn" data-a="${a}">${mot}</button><button type="button" class="btn alt" data-a="lnon">Annuler</button></div></form>`;
+function pageListes(){
+  const L=parNom();
+  return (conf==='nouvliste'?champL('nl','lcree','Créer'):`${L.length?'':'<p class="dim" style="margin-bottom:14px">Range tes séries et tes films comme tu veux, par exemple « À voir en famille ». Toi seul vois tes listes.</p>'}<button class="btn ${L.length?'alt':''}" data-a="lnouv">${ic('M12 5v14M5 12h14',22,2.6)}Nouvelle liste</button>`)
+    +`<div style="margin-top:10px">${L.map(([i,o])=>{const T=titresL(o);return `<button class="lst" data-a="lva" data-v="${i}"><span class="pile">${T.slice(0,3).map(s=>`<span class="post">${art(s,'w185')}</span>`).join('')||'<span class="post"></span>'}</span><span><b>${esc(o.n)}</b><span class="dim">${nTitres(T.length)}</span></span>${ic('M9 5l7 7-7 7',20)}</button>`}).join('')}</div>`}
+function maListe(){
+  const [id,choix]=sous.split('-'),o=mesL[id];type='listes';if(!o)return vide("Cette liste n'existe plus",'Elle a été supprimée.',false);
+  if(choix)return all().length?`<div class="tt"><p style="flex:1">Touche un titre pour le ranger ici ou l'enlever.</p><button class="btn" data-a="sous" data-v="">Terminé</button></div><input id="ql" type="search" placeholder="Chercher dans ma liste" aria-label="Chercher dans ma liste" value="${esc(qL)}"><div class="grid choixl" id="gridl" style="margin-top:18px">${choixL()}</div>`:vide('Ta liste est vide','Ajoute d\'abord une série ou un film, tu pourras ensuite le ranger ici.');
+  const T=titresL(o);
+  return (conf==='nomliste'?champL('rl','lnom','Enregistrer',o.n):'')+`<div class="tt"><span class="dim" style="flex:1">${nTitres(T.length)}</span><button class="btn ${T.length?'alt':''}" data-a="lva" data-v="${id}-choix">${ic('M12 5v14M5 12h14',22,2.6)}Ranger des titres</button></div>
+    <div class="grid">${T.map(s=>`<button class="aff" ${vers(s)}><span class="post">${art(s)}</span><b>${esc(s.title)}</b><span class="dim">${avance(s)}</span></button>`).join('')}</div>
+    <div class="acts" style="margin-top:28px">${conf==='nomliste'?'':'<button class="btn alt" data-a="lrenom">Renommer</button>'}<button class="btn ${conf==='supprliste'?'':'alt'}" data-a="lsuppr">${conf==='supprliste'?'Confirmer la suppression':'Supprimer la liste'}</button></div>${conf==='supprliste'?'<p class="dim" style="margin-top:8px">Les titres restent dans Ma liste.</p>':''}`}
+function choixL(){
+  const id=sous.split('-')[0],m=mesL[id]?.m||{},a=all().filter(s=>sansAcc(s.title).includes(sansAcc(qL))).sort((x,y)=>x.title.localeCompare(y.title,'fr'));
+  return a.map(s=>`<button class="aff" data-a="lrange" data-v="${id}" data-id="${esc(s.id)}" aria-pressed="${s.id in m}"><span class="post">${art(s)}<span class="marque">${ic('M5 12.500l5 5L19.500 7',18,3)}</span></span><b>${esc(s.title)}</b></button>`).join('')||'<p class="dim" style="grid-column:1/-1">Aucun titre trouvé.</p>'}
+/* Dans la fiche : une pastille par liste. */
+const rangeF=id=>`<div><h3 style="font-size:17px;margin-bottom:10px">Mes listes</h3>${Object.keys(mesL).length||nomF===null?`<div class="choix" role="group" aria-label="Mes listes" style="margin-bottom:${nomF===null?0:14}px">${parNom().map(([i,o])=>{const d=id in o.m;return `<button class="chip ${d?'on':''}" data-a="lrange" data-v="${i}" data-id="${id}" aria-pressed="${d}">${esc(o.n)}</button>`}).join('')}${nomF===null?`<button class="chip" data-a="lnouvf">${ic('M12 5v14M5 12h14',18,2.6)}Nouvelle liste</button>`:''}</div>`:''}${nomF===null?'':champL('nlf','lcreef','Créer et ranger',nomF)}</div>`;
+function creeL(nom){
+  const n=nomNet(nom);if(!n){toast('Donne un nom à ta liste');return ''}
+  if(Object.keys(mesL).length>=MAXL){toast('Tu as déjà '+MAXL+' listes, le maximum');return ''}
+  if(memeNom(n))return '';
+  let id;do id='liste'+(1+Math.floor(Math.random()*999999998));while(mesL[id]);mesL[id]={n,added:Date.now(),m:{}};return id}
+const memeNom=(n,sauf)=>{const d=Object.entries(mesL).some(([i,o])=>i!==sauf&&sansAcc(o.n)===sansAcc(n));if(d)toast('Tu as déjà une liste avec ce nom');return d};
 const avance=s=>{const v=vus(s).length,e=state(s);return s.film?(e==='stop'?'De côté':v?'Vu':s.date&&s.date>today()?'Sort le '+court(s.date):'À voir'):{stop:'De côté',new:'À commencer',cours:v+(v>1?' vus sur ':' vu sur ')+sortis(s),jour:'À jour',fin:'Terminée'}[e]};
 function grid(){const nf=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const a=all().filter(s=>!!s.film===(type==='film')&&(filt==='tous'||(filt==='fav'?s.fav:state(s)===filt))&&nf(s.title).includes(nf(q))).sort((x,y)=>x.title.localeCompare(y.title,'fr'));
@@ -427,9 +462,9 @@ const TI={notifs:'Notifications',accueil:'Tv-Geek',explorer:'Explorer',voir:'À 
 const vise=z=>{const a=document.activeElement;return z.contains(a)&&a.dataset.a?{...a.dataset}:null};
 const revise=(z,ds,C)=>{if(ds)[...z.querySelectorAll('[data-a]')].find(e=>C.every(c=>e.dataset[c]===ds[c]))?.focus({preventScroll:true})};
 function render(){
-  const f=document.activeElement?.id,champs=['q','imp','key','mail','mdp','mdp2','pseudo','collelien'],keep=champs.slice(1).map(i=>[i,$(i)?.value]),pos={};
+  const f=document.activeElement?.id,champs=['q','imp','key','mail','mdp','mdp2','pseudo','collelien','nl','rl'],keep=champs.slice(1).map(i=>[i,$(i)?.value]),pos={};
   document.querySelectorAll('main [data-s]').forEach(r=>pos[r.dataset.s]=r.scrollLeft);
-  const ok=pret(),home=!recup&&ok&&tab==='accueil';$('ttl').textContent=ok&&!recup?tab==='compte'&&SOUSA.test(sous)?nomA():TI[tab==='compte'&&sous||tab]:'Tv-Geek';$('ret').hidden=!(ok&&tab==='compte'&&sous);$('plus').hidden=!ok||!!recup||tab==='compte';$('gear').hidden=!ok;$('gear').className=tab==='compte'?'on':'';pastille();$('hd').className=home?'home':'';document.querySelector('nav').hidden=!ok;
+  const ok=pret(),home=!recup&&ok&&tab==='accueil';$('ttl').textContent=ok&&!recup?tab==='series'&&sous?mesL[sous.split('-')[0]]?.n||'Ma liste':tab==='compte'&&SOUSA.test(sous)?nomA():TI[tab==='compte'&&sous||tab]:'Tv-Geek';$('ret').hidden=!(ok&&(tab==='compte'||tab==='series')&&sous);$('plus').hidden=!ok||!!recup||tab==='compte'||tab==='series'&&!!sous;$('gear').hidden=!ok;$('gear').className=tab==='compte'?'on':'';pastille();$('hd').className=home?'home':'';document.querySelector('nav').hidden=!ok;
   document.querySelectorAll('nav button').forEach(b=>{const o=b.dataset.tab===tab;b.className=o?'on':'';o?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
   const ds=vise($('main'));
   /* Explorer : les menus restent en place si rien n'y change, sinon un menu ouvert se refermerait sous le doigt. */
@@ -439,6 +474,7 @@ function render(){
   document.querySelectorAll('main [data-s]').forEach(r=>{if(pos[r.dataset.s])r.scrollLeft=pos[r.dataset.s]});
   for(const [i,v] of keep)if(v&&$(i))$(i).value=v;
   if(champs.includes(f)&&$(f)){$(f).focus();if(f==='q')$(f).setSelectionRange(q.length,q.length)}
+  if(f==='ql'&&$(f)){$(f).focus({preventScroll:true});$(f).setSelectionRange(qL.length,qL.length)}
   if($('dlg').open)detail()}
 
 /* --- note IMDb : gardée deux jours sur l'appareil --- */
@@ -507,6 +543,7 @@ function detail(){
   if(qui)return personne();
   if(pv)return apercu();
   const s=shows[cur],d=$('dlg');if(!s){d.close();return}
+  const na=document.activeElement?.id==='nlf'?document.activeElement.selectionStart:-1;
   const y=d.scrollTop,rx=d.querySelector('.sais')?.scrollLeft||0,to=TO.parentNode===d,rails=glisse(d),v=vus(s),l=miss(s),nx=next(s),multi=!s.film&&s.seasons.length>1;
   if(!s.film&&!s.seasons.some(x=>x.n===sais))sais=nx?nx[0]:s.seasons.at(-1)?.n;
   const S=s.film?null:s.seasons.find(x=>x.n===sais);
@@ -516,11 +553,12 @@ function detail(){
   ${!s.film&&!v.length&&nx?`<label for="pos">Où en es-tu ?<select id="pos"><option value="">Pas commencée</option><option value="all">J'ai tout vu</option>${l.map(([n,e])=>`<option value="${n}x${e}">Vu jusqu'à ${code(n,e)}</option>`).join('')}</select></label>`:''}
   ${syn(s,cur)}${ficheAmis(cur)}
   <div class="acts">${annonce(cur,s)}<button class="btn alt" data-a="stop">${s.stop?'Reprendre':'Mettre de côté'}</button></div>
+  ${rangeF(cur)}
   ${S?episodes(cur,s):''}
   <div><h3 style="font-size:17px">Ma note</h3><div class="stars" role="group" aria-label="Ma note">${[1,2,3,4,5].map(i=>`<button data-a="rate" data-v="${i}" class="${i<=(s.rate||0)?'on':''}" aria-label="${i} sur 5">★</button>`).join('')}</div></div>
   ${sup(cur)}
   <div class="acts"><button class="btn alt" data-a="upd">Actualiser la fiche</button><button class="${confirmDel?'btn':'btn alt'}" data-a="del">${confirmDel?'Confirmer la suppression':'Supprimer de ma liste'}</button></div>${confirmDel?'<p class="dim">Les épisodes cochés et tes notes seront effacés aussi.</p>':''}</div>`;
-  if(to)d.append(TO);remet(d,cur,rails);d.scrollTop=y;remetSais(d,rx,y)}
+  if(to)d.append(TO);remet(d,cur,rails);if(na>=0&&$('nlf')){$('nlf').focus({preventScroll:true});$('nlf').setSelectionRange(na,na)}d.scrollTop=y;remetSais(d,rx,y)}
 function apercu(){const x=pv,d=$('dlg'),to=TO.parentNode===d,y=d.scrollTop,rx=d.querySelector('.sais')?.scrollLeft||0,rails=glisse(d);
   d.innerHTML=tete(x,[(x.t==='tv'?'Série':'Film')+(x.y?' de '+x.y:'')])+`<div class="db">${avis(x.t+x.id,x)}${regarder(x.t+x.id,x,!x.on&&!x.echec,x.echec)}<button class="btn large" data-a="sugadd">Ajouter à ma liste</button><div class="acts">${annonce(x.t+x.id,x)}<button class="btn alt" data-a="sugvu">Déjà vu</button><button class="btn alt" data-a="sugnon">Pas intéressé</button></div>${syn(x,x.t+x.id)}${ficheAmis(x.t+x.id)}${x.t==='tv'?episodesApercu(x.t+x.id):''}${x.par?.length?`<p class="dim">Suggéré parce que tu as vu ${esc(x.par.slice(0,3).join(', '))}.</p>`:''}${sup(x.t+x.id)}</div>`;
   if(to)d.append(TO);remet(d,x.t+x.id,rails);d.scrollTop=y;remetSais(d,rx,y);
@@ -675,11 +713,12 @@ function tick(id,n,e){
   const L=eps(s),i=L.findIndex(y=>y[0]===n&&y[1]===e),m=L.slice(0,i).filter(y=>!seen(s,...y));
   if(m.length)toast(code(n,e)+' vu.',m.length>1?'Cocher les '+m.length+' précédents':'Cocher le précédent',()=>{const s=shows[id];if(!s)return;for(const y of m)s.w[k(...y)]??=0;save(id);render()});
   else toast(s.title+(s.film?'':' '+code(n,e))+' : vu','Annuler',undo)}
-function open(id){repere();qui=null;pv=null;if(cur!==id)palm=false;noteEp='';cur=id;chargeSup(id);confirmDel=false;const s=shows[id],nx=next(s);sais=s.film?0:nx?nx[0]:s.seasons.at(-1)?.n||0;chercheNote(id);if(TO.parentNode!==document.body)document.body.append(TO);detail();montre($('dlg'),id);$('dlg').scrollTop=0;if(!ou(s).length||Date.now()-(s.upd||0)>216e5||sansNotes(s)||s.film&&!s.onp)verifie(id)}
+function open(id){repere();qui=null;pv=null;if(cur!==id)palm=false;noteEp='';nomF=null;cur=id;chargeSup(id);confirmDel=false;const s=shows[id],nx=next(s);sais=s.film?0:nx?nx[0]:s.seasons.at(-1)?.n||0;chercheNote(id);if(TO.parentNode!==document.body)document.body.append(TO);detail();montre($('dlg'),id);$('dlg').scrollTop=0;if(!ou(s).length||Date.now()-(s.upd||0)>216e5||sansNotes(s)||s.film&&!s.onp)verifie(id)}
 async function restore(txt){
   let d;try{d=JSON.parse(txt)}catch{}const S=d?.shows;if(!S||typeof S!=='object')return toast('Cette copie ne peut pas être lue');
   let n=0,ko=[],np=0;const L=Object.values(S).filter(o=>o&&typeof o.title==='string');
   for(const [i,g] of Object.entries(d.gens&&typeof d.gens==='object'?d.gens:{}))if(SID.test(i)&&estP(i)&&typeof g?.title==='string'&&g.title&&!gens[i]){gens[i]={title:g.title.slice(0,200),img:'',av:[],added:ent(g.added),upd:0,attente:true};save(i);np++}
+  let nl=0;for(const [i,x] of Object.entries(d.listes&&typeof d.listes==='object'?d.listes:{})){const o=SID.test(i)&&estL(i)?normeL(x):null;if(!o||!mesL[i]&&Object.keys(mesL).length>=MAXL)continue;if(mesL[i])mesL[i].m={...o.m,...mesL[i].m};else{mesL[i]=o;nl++}save(i)}
   if(np)autoGens();
   try{for(const [i,o] of L.entries()){note('Restauration : '+(i+1)+' sur '+L.length);
     let type,id;if(/^(tv|movie)\d+$/.test(o.tid||''))[type,id]=split(o.tid);
@@ -689,7 +728,7 @@ async function restore(txt){
     try{await add(type,id,{w,fav:!!o.fav,stop:!!o.stop,notif:o.notif===true,rate:Math.min(5,Math.max(0,Number(o.rate)||0)),ne:notesEp(o.ne),added:Number(o.added)||0,last:Number(o.last)||0});n++}catch(e){if(e.message!=='tmdb')throw e;ko.push(o.title)}}
     note(ko.length?'Pas retrouvé, à ajouter à la main : '+ko.join(', '):'')}
   catch(e){note(why(e)+' Relance la restauration pour continuer.')}
-  if($('imp')&&!ko.length)$('imp').value='';render();toast([n?n+(n>1?' titres restaurés':' titre restauré'):'',np?np+(np>1?' personnes restaurées':' personne restaurée'):''].filter(Boolean).join(', ')||'Aucun nouveau titre à restaurer')}
+  if($('imp')&&!ko.length)$('imp').value='';render();toast([n?n+(n>1?' titres restaurés':' titre restauré'):'',np?np+(np>1?' personnes restaurées':' personne restaurée'):'',nl?nl+(nl>1?' listes restaurées':' liste restaurée'):''].filter(Boolean).join(', ')||'Aucun nouveau titre à restaurer')}
 const A={
   add(){$('s').value='';found=[];foundP=[];$('res').innerHTML='';montre($('addd'));search()},
   voirsug(b){const x=trouve(b.dataset.t,b.dataset.id);if(x)voir(x)},
@@ -715,17 +754,26 @@ const A={
   rate(b){const s=shows[cur],v=+b.dataset.v;s.rate=s.rate===v?0:v;save(cur);render()},
   fav(){shows[cur].fav=!shows[cur].fav;save(cur);render()},stop(){shows[cur].stop=!shows[cur].stop;save(cur);render()},
   async upd(b){b.disabled=true;try{await maj(cur);render();toast('Fiche actualisée')}catch(e){b.disabled=false;toast(why(e))}},
-  del(){if(!confirmDel){confirmDel=true;return detail()}const id=cur,s=shows[id];delete shows[id];save(id);const pile=history.state?.d>1;quitte();if(!pile)render();toast(s.title+' : supprimé','Annuler',()=>{shows[id]=s;save(id);render()})},
+  del(){if(!confirmDel){confirmDel=true;return detail()}const id=cur,s=shows[id],dans=Object.entries(mesL).filter(([,o])=>id in o.m).map(([i,o])=>[i,o.m[id]]);delete shows[id];save(id);for(const [i] of dans){delete mesL[i].m[id];save(i)}const pile=history.state?.d>1;quitte();if(!pile)render();toast(s.title+' : supprimé','Annuler',()=>{shows[id]=s;save(id);for(const [i,t] of dans)if(mesL[i]){mesL[i].m[id]=t;save(i)}render()})},
   temps(b){const t=+b.dataset.v;soir=t===soir.t?{t:0,l:[],i:0}:{t,l:idees(t),i:0};render()},autre(){soir.i=(soir.i+1)%soir.l.length;render()},
   gen(b){gen=b.dataset.v;nReco=12;render()},plat(b){plat=+b.dataset.v;render()},suite(b){b.disabled=true;if(plat)populaires();else{nReco+=12;render()}},
-  etype(b){filtre('t',b.dataset.v)},eraz(){Object.assign(ex,ZERO);render()},eplus(){explore();render()},
-  topplus(b){topPlus(b.dataset.v)},reessayer(){relance();render()},choisir(){va('compte','plats')},sous(b){const v=b.dataset.v;if(!v&&history.state?.p)history.back();else va('compte',v)},sais(b){sais=+b.dataset.n;noteEp='';detail()},
+  etype(b){filtre('t',b.dataset.v)},exfiltres(){exOuv=!exOuv;render()},eraz(){Object.assign(ex,ZERO);render()},eplus(){explore();render()},
+  topplus(b){topPlus(b.dataset.v)},reessayer(){relance();render()},choisir(){va('compte','plats')},sous(b){const v=b.dataset.v;if(!v&&history.state?.p)history.back();else va(tab==='series'?'series':'compte',v)},sais(b){sais=+b.dataset.n;noteEp='';detail()},
   palm(){palm=!palm;detail()},vaep(b){const e=b.dataset.e;sais=+b.dataset.n;noteEp='';detail();$('dlg').querySelector(`[data-ep="${e}"]`)?.scrollIntoView({block:'center'})},
   epn(b){const x=k(sais,b.dataset.e);noteEp=noteEp===x?'':x;if(noteEp)chargeResumes(vueId(),sais);detail()},
   reresume(){chargeResumes(vueId(),sais);detail()},veps(){chargeEpisodes(vueId())},
   epr(b){const s=shows[cur],x=k(sais,b.dataset.e),v=+b.dataset.v,m={...s.ne};if(!v||m[x]===v)delete m[x];else m[x]=v;s.ne=m;noteEp='';save(cur);render()},
   monplat(b){const v=+b.dataset.v;plats=plats.includes(v)?plats.filter(x=>x!==v):[...plats,v];LS.set('ms-plats',JSON.stringify(plats));platsChanges();plat=0;render()},
-  type(b){type=b.dataset.v;filt='tous';q='';render()},
+  lva(b){qL='';va('series',b.dataset.v)},lnouv(){conf='nouvliste';render();$('nl')?.focus()},lrenom(){conf='nomliste';render();scrollTo(0,0);$('rl')?.focus()},
+  lnouvf(){nomF='';detail();$('nlf')?.focus()},lnon(){if($('dlg').open){nomF=null;detail()}else{conf='';render()}},
+  lcree(){const i=creeL($('nl').value);if(i){save(i);va('series',i)}},
+  lcreef(){const t=cur,i=creeL($('nlf').value);if(i){mesL[i].m[t]=Date.now();nomF=null;save(i);render();toast('Rangé dans « '+mesL[i].n+' »')}},
+  lnom(){const i=sous,n=nomNet($('rl').value);if(!mesL[i])return render();if(!n)return toast('Donne un nom à ta liste');if(memeNom(n,i))return;mesL[i].n=n;save(i);conf='';render()},
+  lrange(b){const o=mesL[b.dataset.v],i=b.dataset.id;if(!o||!shows[i])return render();
+    if(i in o.m)delete o.m[i];else if(Object.keys(o.m).length>=MAXT)return toast('Cette liste est pleine');else o.m[i]=Date.now();
+    save(b.dataset.v);if(b.closest('#gridl'))b.setAttribute('aria-pressed',i in o.m);else render()},
+  lsuppr(){if(conf!=='supprliste'){conf='supprliste';return render()}const i=sous,o=mesL[i];conf='';if(o){delete mesL[i];save(i)}if(history.state?.p)history.back();else va('series');if(o)toast(o.n+' : liste supprimée','Annuler',()=>{mesL[i]=o;save(i);render()})},
+  type(b){conf='';type=b.dataset.v;filt='tous';q='';render()},
   filt(b){filt=b.dataset.v;render()},
   async key(b){const v=$('key').value.trim();if(!/^[\w.-]{20,600}$/.test(v))return toast('Cette clé semble incomplète. Recopie-la en entier.');b.disabled=true;
     try{await api('configuration',{},v);const first=!key;key=v;LS.set('ms-cle',v);adresse();$('key').value='';note('');if(first)tab='accueil';render();toast('Clé enregistrée');auto()}catch(e){b.disabled=false;toast(e.message==='cle'?'TMDB refuse cette clé. Vérifie que tu as bien tout copié.':why(e))}},
@@ -733,11 +781,11 @@ const A={
     const url=(ANCIEN?NEUF:location.origin+location.pathname)+(sansRelais&&key?'#cle='+key:'');
     if(navigator.share)try{return await navigator.share({title:'Tv-Geek',text:'Une appli pour suivre tes séries et tes films',url})}catch(e){if(e.name==='AbortError')return}
     try{await navigator.clipboard.writeText(url);toast('Lien copié')}catch{toast("La copie n'a pas été autorisée")}},
-  export(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:2,shows,gens})],{type:'application/json'}));a.download='tv-geek-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9999)},
+  export(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:2,shows,gens,listes:mesL})],{type:'application/json'}));a.download='tv-geek-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9999)},
   file(){$('file').value='';$('file').click()},restore(){restore($('imp').value)}
 };
 document.addEventListener('click',ev=>{const t=ev.target.closest('[data-tab]');if(t)return va(t.dataset.tab);const b=ev.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b)});
-document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='q'){q=t.value;$('grid').innerHTML=grid()}if(t.id==='s'){clearTimeout(st);st=setTimeout(search,350)}});
+document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='q'){q=t.value;$('grid').innerHTML=grid()}if(t.id==='ql'){qL=t.value;$('gridl').innerHTML=choixL()}if(t.id==='nlf')nomF=t.value;if(t.id==='s'){clearTimeout(st);st=setTimeout(search,350)}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='key')document.querySelector('[data-a=key]').click()});
 document.addEventListener('change',ev=>{const fi=/^f-(genre|annee|note|duree|plat|tri)$/.exec(ev.target.id);if(fi)return filtre(fi[1],ev.target.value);if(ev.target.id==='file'&&ev.target.files[0])ev.target.files[0].text().then(restore);
   if(ev.target.id==='pos'&&ev.target.value){const s=shows[cur],v=ev.target.value,id=cur,was={...s.w},l=s.last;for(const [n,e] of miss(s)){s.w[k(n,e)]=0;if(v===k(n,e))break}s.last=Date.now();save(id);const nx=next(s);sais=nx?nx[0]:sais;render();toast('Progression enregistrée','Annuler',()=>back(id,was,l))}});
@@ -757,15 +805,20 @@ let ses=lit('ms-session'),compte=lit('ms-compte'),recup=null,cmsg='',conf='',err
 const seul=(()=>{let f=Promise.resolve();return g=>navigator.locks?navigator.locks.request('tv-geek',g):(f=f.then(g,g))})(); /* un seul onglet à la fois */
 
 /* Ce qui voyage : la progression, jamais les fiches TMDB. Tout est revérifié à l'arrivée. */
-const ID=/^(tv|movie)[1-9]\d{0,8}$/,SID=/^(tv|movie|person)[1-9]\d{0,8}$/,ent=x=>+x>0&&+x<1e14?Math.floor(+x):0;
+const ID=/^(tv|movie)[1-9]\d{0,8}$/,SID=/^(tv|movie|person|liste)[1-9]\d{0,8}$/,ent=x=>+x>0&&+x<1e14?Math.floor(+x):0;
 const notesEp=o=>{const r={};for(const a of Object.keys(o&&typeof o==='object'?o:{}).sort()){const v=Math.min(5,ent(o[a]));if(v&&/^\d{1,4}x\d{1,5}$/.test(a))r[a]=v}return r};
 function perso(d){if(!d||typeof d!=='object')return null;const w={};for(const a of Object.keys(d.w||{}).sort())if(/^\d{1,4}x\d{1,5}$/.test(a))w[a]=ent(d.w[a]);
   return {t:String(d.title??d.t??'').slice(0,200)||'Sans titre',w,fav:d.fav===true,stop:d.stop===true,notif:d.notif===true,rate:Math.min(5,ent(d.rate)),ne:notesEp(d.ne),added:ent(d.added),last:ent(d.last)}}
-const norme=(id,d)=>!estP(id)?perso(d):d&&typeof d==='object'?{t:String(d.title??d.t??'').slice(0,200)||'Sans nom',added:ent(d.added)}:null;
+/* Liste perso : son nom (n) et ses titres (m : identifiant et date de rangement). */
+const MAXL=50,MAXT=1000,nomNet=s=>[...String(s??'').replace(/[\p{Cc}\p{Cs}]+/gu,' ').replace(/\s+/g,' ').trim()].slice(0,40).join('').trim();
+const normeL=d=>{if(!d||typeof d!=='object')return null;const m={};for(const a of Object.keys(d.m&&typeof d.m==='object'?d.m:{}).filter(a=>ID.test(a)).sort().slice(0,MAXT))m[a]=ent(d.m[a]);return {n:nomNet(d.n)||'Sans nom',added:ent(d.added),m}};
+const norme=(id,d)=>estL(id)?normeL(d):!estP(id)?perso(d):d&&typeof d==='object'?{t:String(d.title??d.t??'').slice(0,200)||'Sans nom',added:ent(d.added)}:null;
 function meme(a,b){const f=x=>x&&JSON.stringify({...x,t:0});return f(a)===f(b)}
 /* b : dernière version commune (null si aucune), l : ici, r : en ligne */
 function fusion(b,l,r){
   if(!r)return b&&meme(b,l)?null:l;if(!l)return b&&!meme(b,r)?r:null;
+  if(l.m&&r.m){const m={};for(const x of [...new Set([...Object.keys(l.m),...Object.keys(r.m)])].sort()){const L=x in l.m,R=x in r.m;if(!b||(L===(x in b.m)?R:L))m[x]=Math.max(l.m[x]||0,r.m[x]||0)}
+    return {n:b&&l.n!==b.n?l.n:r.n,added:Math.min(l.added||r.added,r.added||l.added),m}}
   if(!l.w||!r.w)return {...r,added:Math.min(l.added||r.added,r.added||l.added)};
   const w={},ne={},o={...r,w,ne};
   for(const x of [...new Set([...Object.keys(l.w),...Object.keys(r.w)])].sort()){const L=x in l.w,R=x in r.w;if(!b||(L===(x in b.w)?R:L))w[x]=Math.max(l.w[x]||0,r.w[x]||0)}
@@ -790,9 +843,9 @@ async function avec(f){const g=async force=>{try{return await f(await jeton(forc
 const cles=p=>{const l=[];try{for(let i=0;i<localStorage.length;i++){const c=localStorage.key(i);if(c.startsWith(p))l.push(c)}}catch{}return l};
 const aEnvoyer=()=>cles('ms-d:').map(c=>c.slice(5));
 const delie=()=>{LS.del('ms-plats-s');muet();cles('ms-d:').forEach(LS.del);LS.del('ms-compte');fin();compte=null};
-function oublie(){if(lit('ms-plats-s')){LS.del('ms-plats');plats=[];plat=0}delie();cles('ms:').forEach(LS.del);cles('ms-p:').forEach(LS.del);LS.del('ms-reco');LS.del('ms-non');LS.del('ms-imdb');notes={};videAmis();sups.clear();connus.clear();pers.clear();shows={};gens={};reco=null;recoSig='';non.clear();if($('dlg').open)$('dlg').close()}
-const frais=id=>{if(estP(id)){const g=lit(cleL(id));if(g&&g.title)gens[id]=g;else delete gens[id];return norme(id,gens[id])}const s=lit('ms:'+id);if(s&&s.title&&s.w)shows[id]=s;else delete shows[id];return perso(shows[id])};
-function pose(id,p){if(!p)delete liste(id)[id];else if(estP(id))gens[id]={...(gens[id]||{title:p.t,img:'',av:[],upd:0,attente:true}),added:p.added};else{const {t,...x}=p;shows[id]={...(shows[id]||{title:t,film:id.startsWith('movie'),seasons:[],ep:{},img:'',bd:'',syn:'',genre:'',net:'',on:[],run:0,upd:0,attente:true}),...x}}
+function oublie(){if(lit('ms-plats-s')){LS.del('ms-plats');plats=[];plat=0}delie();cles('ms:').forEach(LS.del);cles('ms-p:').forEach(LS.del);cles('ms-l:').forEach(LS.del);LS.del('ms-reco');LS.del('ms-non');LS.del('ms-imdb');notes={};videAmis();sups.clear();connus.clear();pers.clear();shows={};gens={};mesL={};reco=null;recoSig='';non.clear();if($('dlg').open)$('dlg').close()}
+const frais=id=>{if(estL(id)){const o=normeL(lit(cleL(id)));if(o)mesL[id]=o;else delete mesL[id];return o}if(estP(id)){const g=lit(cleL(id));if(g&&g.title)gens[id]=g;else delete gens[id];return norme(id,gens[id])}const s=lit('ms:'+id);if(s&&s.title&&s.w)shows[id]=s;else delete shows[id];return perso(shows[id])};
+function pose(id,p){if(!p)delete liste(id)[id];else if(estL(id))mesL[id]=p;else if(estP(id))gens[id]={...(gens[id]||{title:p.t,img:'',av:[],upd:0,attente:true}),added:p.added};else{const {t,...x}=p;shows[id]={...(shows[id]||{title:t,film:id.startsWith('movie'),seasons:[],ep:{},img:'',bd:'',syn:'',genre:'',net:'',on:[],run:0,upd:0,attente:true}),...x}}
   if(!ecrit(id))throw Error('plein')}
 
 function plusTard(){if(!ses)return;clearTimeout(minuteur);minuteur=setTimeout(synchro,1500)}
@@ -804,7 +857,7 @@ function synchro(){
 async function echange(){
   let recu=false;
   for(let tour=0;tour<300;tour++){
-    compte=lit('ms-compte');if(!compte)return recu;if(!compte.p){compte.rev=0;compte.p=1} /* une fois : relit tout, car les versions d'avant ignoraient les personnes suivies */
+    compte=lit('ms-compte');if(!compte)return recu;if(compte.p!==2){compte.rev=0;compte.p=2} /* une fois : relit tout, car les versions d'avant ignoraient les personnes suivies, puis les listes perso */
     const lot=[];let o=0;for(const id of aEnvoyer()){if(!SID.test(id)){LS.del('ms-d:'+id);continue}const p=frais(id);o+=JSON.stringify(p).length;if(lot.length&&(lot.length>=60||o>8e5))break;lot.push({id,p})}
     const r=await avec(at=>appel('/rest/v1/rpc/tv_sync',{p_rev:compte.rev,p_items:lot.map(x=>({id:x.id,base:compte.r[x.id]||0,data:x.p}))},{jeton:at}));
     for(const {id,p} of lot)if(id in r.acceptes){compte.r[id]=r.acceptes[id];if(meme(frais(id),p))LS.del('ms-d:'+id);else LS.set('ms-d:'+id,JSON.stringify(p))}
@@ -839,7 +892,7 @@ function majEtat(){if($('etat'))$('etat').textContent=etat()}
 const rang=(a,v,t,d)=>`<button class="rang" data-a="${a}" data-v="${v}"><span><b>${t}</b><span class="dim">${d}</span></span>${ic('M9 5l7 7-7 7',20)}</button>`;
 function monCompte(){
   const m=`<p id="cmsg" role="status">${esc(cmsg)}</p>`,perdus=conf==='deco'?`<p>Des changements ne sont pas envoyés. Si tu te déconnectes maintenant, ils seront perdus.</p>`:'',deco=`<button class="btn alt" data-a="deco">${conf==='deco'?'Se déconnecter quand même':'Se déconnecter'}</button>`;
-  const autres=`<div>${rang('sous','amis','Amis',sousAmis())}${rang('sous','notifs','Notifications',!notifOn()?'Nouveaux épisodes, films en streaming':nCloches()?nCloches()+(nCloches()>1?' titres te préviennent':' titre te prévient'):'Aucun titre choisi')}${rang('sous','plats','Mes plateformes','Choisis celles que tu as')}${rang('sous','stats','Mes stats','Temps passé, épisodes par mois')}${rang('invite','','Inviter quelqu\'un','Chacun a sa liste et son compte'+(sansRelais&&key?'. Le lien contient ta clé TMDB':''))}${rang('sous','import','Importer ta liste d\'une autre appli','Avec le fichier de tes données')}${rang('sous','sauv','Sauvegarde','Télécharger ou restaurer une copie')}</div>`;
+  const autres=`<div>${rang('sous','amis','Amis',sousAmis())}${rang('sous','notifs','Notifications',!notifOn()?'Nouveaux épisodes, films en streaming':nCloches()?nCloches()+(nCloches()>1?' titres te préviennent':' titre te prévient'):'Aucun titre choisi')}${rang('sous','plats','Mes plateformes','Choisis celles que tu as')}${rang('sous','stats','Mes stats','Temps passé, épisodes par mois')}${rang('sous','import','Importer ta liste d\'une autre appli','Avec le fichier de tes données')}${rang('sous','sauv','Sauvegarde','Télécharger ou restaurer une copie')}</div>`;
   const bas=`${sansRelais?`<div class="carte"><h2>Changer de clé</h2>${cle()}</div>`:''}<div class="cred"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB"><p class="dim">This product uses the TMDB API but is not endorsed or certified by TMDB. Disponibilité en streaming : JustWatch.</p></div>`;
   if(ses)return `<div class="cpt" id="compte"><div class="carte"><b style="overflow-wrap:anywhere">${esc(ses.email)}</b><p id="etat" role="status">${esc(etat())}</p>${m}<div class="acts"><button class="btn" data-a="sync">Synchroniser</button></div></div>${autres}
     ${perdus}<div class="acts">${deco}</div><p class="dim">Se déconnecter retire ta liste de cet appareil. Elle reste sur ton compte.</p>
@@ -850,7 +903,7 @@ function monCompte(){
     <div><button class="lien" data-a="oubli">Mot de passe oublié</button></div></div>${compte?perdus+`<div class="acts">${deco}</div>`:''}${autres}${bas}</div>`}
 /* Tv-Geek a changé d'adresse. L'ancienne continue de marcher, car une liste sans compte n'existe que là. */
 const NEUF='https://tv-geek.github.io/',ANCIEN=location.hostname==='lobrask.github.io';
-function demenage(){return ANCIEN&&!cles('ms:').length&&!cles('ms-p:').length&&!ses&&!compte&&!/[?&]code=|access_token|error/.test(location.search+location.hash)}
+function demenage(){return ANCIEN&&!cles('ms:').length&&!cles('ms-p:').length&&!cles('ms-l:').length&&!ses&&!compte&&!/[?&]code=|access_token|error/.test(location.search+location.hash)}
 function invitation(){if(ANCIEN)return `<section class="carte demenage"><h2>Nouvelle adresse</h2>${ses?`<p>Tv-Geek est maintenant sur <b>tv-geek.github.io</b>. Ta liste t'y attend : connecte-toi avec le même compte, puis remets l'appli sur ton écran d'accueil.</p><a class="btn" href="${NEUF}">Ouvrir la nouvelle adresse</a>`:`<p>Tv-Geek est maintenant sur <b>tv-geek.github.io</b>. Pour y retrouver ta liste, ${compte?'reconnecte-toi':'crée d\'abord ton compte ici'}.</p><button class="btn" data-a="vers">${compte?'Me reconnecter':'Mon compte'}</button>`}</section>`;
   return ses||!compte&&LS.get('ms-plus-tard')?'':`<div class="inv"><p>${compte?'Ta session est terminée.':'Retrouve ta liste sur tous tes appareils.'}</p>${compte?'':'<button class="lien" data-a="plustard">Plus tard</button>'}<button class="btn" style="min-height:44px;padding:6px 16px" data-a="vers">${compte?'Me reconnecter':'Mon compte'}</button></div>`}
 V.recup=()=>`<div class="cpt"><h2>Nouveau mot de passe</h2><p id="cmsg" role="status">${esc(cmsg)}</p><form><label for="mdp2">Choisis un nouveau mot de passe<small>8 caractères minimum.</small><input id="mdp2" type="password" autocomplete="new-password"></label><div class="acts"><button class="btn" data-a="nouveau">Enregistrer</button></div></form></div>`;
@@ -858,7 +911,7 @@ V.recup=()=>`<div class="cpt"><h2>Nouveau mot de passe</h2><p id="cmsg" role="st
 const dire=t=>{cmsg=t;if($('cmsg'))$('cmsg').textContent=t;else if(t)note(t)};
 const occupe=c=>Object.assign(Error(),{texte:`Cet appareil a des changements pas encore envoyés pour ${c.email}. Reconnecte-toi d'abord à ce compte, ou déconnecte-le plus bas.`});
 function relie(r){const c=lit('ms-compte'),autre=c&&c.email.toLowerCase()!==r.user.email.toLowerCase();if(autre&&aEnvoyer().length)throw occupe(c);if(autre)oublie();
-  if(!c||c.uid!==r.user.id){compte={uid:r.user.id,email:r.user.email,rev:0,r:{}};LS.set('ms-compte',JSON.stringify(compte));for(const x of cles('ms:'))LS.set('ms-d:'+x.slice(3),'null');for(const x of cles('ms-p:'))LS.set('ms-d:'+x.slice(5),'null')}garde(r)}
+  if(!c||c.uid!==r.user.id){compte={uid:r.user.id,email:r.user.email,rev:0,r:{}};LS.set('ms-compte',JSON.stringify(compte));for(const x of cles('ms:'))LS.set('ms-d:'+x.slice(3),'null');for(const x of [...cles('ms-p:'),...cles('ms-l:')])LS.set('ms-d:'+x.slice(5),'null')}garde(r)}
 async function entrer(b,nouveau){
   const m=$('mail').value.trim().toLowerCase(),p=$('mdp').value;
   if(!/^\S+@\S+\.\S+$/.test(m))return dire("Cette adresse mail n'est pas valide.");if(!p)return dire('Écris ton mot de passe.');if(nouveau&&p.length<8)return dire('Le mot de passe doit faire au moins 8 caractères.');
@@ -1016,7 +1069,8 @@ function ficheAmis(id){if(!am()?.amis.length||!ID.test(id))return '';const o=tit
   return o?.l?.length?`<div><h3 style="font-size:17px;margin-bottom:6px">Tes amis</h3>${o.l.map(c=>`<div class="ligA"><b>${esc(c.pseudo)}</b><span class="dim">${ouA(c)}</span></div>`).join('')}</div>`:''}
 async function chargeTitreA(id){const o={run:true,l:titresA.get(id)?.l};titresA.set(id,o);try{o.l=cartesA(await rpc('tv_amis_titre',{p_titre:id}))}catch{}o.run=false;o.le=Date.now();if(titresA.size>60)titresA.delete(titresA.keys().next().value);if(o.l?.length&&$('dlg').open&&vueId()===id)detail()}
 
-const sousAmis=()=>{const a=am(),n=nDem(),m=a?.amis.length;return n?n+(n>1?' demandes reçues':' demande reçue'):m?m+(m>1?' amis':' ami'):'Voir ce que tes amis regardent'};
+const sousAmis=()=>{const a=am(),n=nDem(),m=a?.amis.length;return n?n+(n>1?' demandes reçues':' demande reçue'):m?m+(m>1?' amis':' ami')+", inviter quelqu'un":"Inviter quelqu'un, voir ce que tes amis regardent"};
+const lienAppli=()=>`<div><button class="lien" data-a="invite">Envoyer juste le lien de l'appli</button><p class="dim">Sans devenir amis : chacun a sa liste et son compte.${sansRelais&&key?' Le lien contient ta clé TMDB.':''}</p></div>`;
 const PARTAGE="<p class=\"dim\">Tes amis voient les titres que tu as commencés ou notés, l'épisode où tu en es et tes notes. Ils ne voient ni ton adresse mail, ni les titres que tu n'as pas commencés.</p>";
 const champPseudo=v=>`<label for="pseudo">Ton pseudo<small>C'est le nom que tes amis verront.</small><input id="pseudo" maxlength="30" autocomplete="nickname" value="${esc(v)}"></label>`;
 function carteInvit(){const c=LS.get('ms-ami');if(!c)return '';const a=am();
@@ -1028,12 +1082,13 @@ function carteInvit(){const c=LS.get('ms-ami');if(!c)return '';const a=am();
 async function chargeInvit(c){const i=invit={code:c,run:true};try{const r=await rpc('tv_ami_lien',{p_code:c});i.pseudo=String(r.pseudo||'');i.etat=r.etat||''}catch(e){i.err=dit(e);i.mort=e.message==='lien_invalide'}i.run=false;if(invit===i&&sous==='amis')render()}
 TI.amis='Amis';
 V.amis=()=>{chargeAmis();const a=am(),inv=carteInvit(),m=`<p id="cmsg" role="status">${esc(cmsg)}</p>`;
-  if(!ses)return `<div class="cpt">${inv||'<div class="carte"><p>Il faut un compte pour avoir des amis sur Tv-Geek.</p><button class="btn" data-a="vers">Mon compte</button></div>'}${PARTAGE}</div>`;
+  if(!ses)return `<div class="cpt">${inv||'<div class="carte"><p>Il faut un compte pour avoir des amis sur Tv-Geek.</p><button class="btn" data-a="vers">Mon compte</button></div>'}${inv?'':lienAppli()}${PARTAGE}</div>`;
   if(!a)return `<div class="cpt">${inv}<p class="dim" role="status">${amisErr?esc(amisErr):'Chargement…'}</p>${amisErr?'<button class="btn alt" data-a="amisre">Réessayer</button>':''}</div>`;
   const demande=x=>`<div class="carte"><p><b>${esc(x.pseudo)}</b> te demande en ami. Si tu acceptes, chacun verra ce que l'autre regarde et ses notes.</p><div class="acts"><button class="btn" data-a="repami" data-id="${esc(x.id)}" data-v="accepter">Accepter</button><button class="btn alt" style="background:var(--ln)" data-a="repami" data-id="${esc(x.id)}" data-v="refuser">Refuser</button></div></div>`;
   return `<div class="cpt">${m}${inv}${a.recues.map(demande).join('')}
     ${!a.moi?inv&&!invit.run&&!invit.err&&!invit.etat?'':`<div class="carte"><h2>Pour commencer</h2>${champPseudo('')}<button class="btn" data-a="pseudook">Enregistrer</button></div>`
       :`<div class="carte"><h2>Inviter un ami</h2><p>Envoie-lui ton lien. Il te fera une demande, et tu n'auras plus qu'à l'accepter ici.</p><button class="btn" data-a="lienami">Envoyer mon lien</button></div>`}
+    ${inv?'':lienAppli()}
     ${a.amis.length?`<section style="margin:0"><h2>Mes amis</h2>${a.amis.map(x=>rang('sous','ami-'+esc(x.id),esc(x.pseudo),'Voir ses titres et ses notes')).join('')}</section>`:''}
     ${a.envoyees.length?`<section style="margin:0"><h2>Demandes envoyées</h2>${a.envoyees.map(x=>`<div class="ligA"><b>${esc(x.pseudo)}</b><span class="dim">en attente</span><button class="lien" data-a="repami" data-id="${esc(x.id)}" data-v="annuler" aria-label="Annuler la demande à ${esc(x.pseudo)}">Annuler</button></div>`).join('')}</section>`:''}
     <div><label for="collelien">Tu as reçu un lien ?<small>Colle-le ici si tu utilises l'appli depuis ton écran d'accueil.</small><input id="collelien" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://tv-geek.github.io/#ami=…"></label><button class="lien" data-a="colle">Ouvrir ce lien</button></div>
