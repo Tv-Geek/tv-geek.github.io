@@ -1370,19 +1370,19 @@ if(prendLien()){tab='compte';sous='amis'}
 const avant=history.state;if(tab==='accueil'&&avant?.tab){tab=avant.tab;sous=avant.sous;if(avant.d)history.go(-avant.d)}else history.replaceState({tab,sous},'');
 load();caleT();render();if(depuis)aller(depuis[1]||depuis[2]);auto();synchro();suisNotif();chargeAmis();navigator.storage?.persist?.().catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if($('main').contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;render();auto();chargeAmis()}});
-/* Mise à jour automatique : la date de la page affichée est comparée à celle du site. Si le site est plus récent, la page se recharge
+/* Mise à jour automatique : le code de la page affichée est comparé à celui du site. S'il a changé, la page se recharge
    au retour dans l'appli ou quand elle passe en arrière-plan, jamais au milieu d'une saisie, d'un import ou d'une fiche. Sinon, un message le propose. */
-let majLe=0,majVu=0,majDit=0,arrive=Date.now(),touche=false;
+const majCode=[document.currentScript.textContent,document.querySelector('style').textContent];let majLe='',majVu=0,majDit='',arrive=Date.now(),touche=false;
 const saisie=()=>[...$('main').querySelectorAll('input:not([type=file]),textarea')].some(x=>x.value||x===document.activeElement);
 const majCalme=()=>!ouverte()&&!Imp&&tab!=='compte'&&TO.hidden&&!saisie();
-function recharge(){try{sessionStorage.setItem('ms-maj',majLe+':'+Date.now())}catch{return}location.reload()}
+function recharge(){try{sessionStorage.setItem('ms-maj',majLe+' '+Date.now())}catch{return}location.reload()}
 function majFaire(){if(!majLe||!navigator.onLine)return;
   if(majCalme()&&(document.hidden||!touche&&Date.now()-arrive<8e3))return recharge();
   if(!document.hidden&&majDit!==majLe&&!Imp&&TO.hidden&&tab!=='compte'){majDit=majLe;toast('Une nouvelle version est prête.','Mettre à jour',()=>sansFenetre(recharge))}}
 async function majVoir(){if(document.hidden||!navigator.onLine||Date.now()-majVu<3e4)return;majVu=Date.now();
-  try{const r=await fetch('./',{method:'HEAD',cache:'no-store'}),t=r.ok?Date.parse(r.headers.get('last-modified')):NaN;if(!(t>Date.parse(document.lastModified)+1e3))return;
+  try{const r=await fetch('./',{cache:'no-cache'}),h=r.ok?await r.text():'';if(!h.includes('</html>')||majCode.every(c=>h.includes(c))){majLe='';return}
     /* Déjà rechargée pour cette version sans succès : on attend dix minutes, pour ne jamais tourner en boucle. */
-    const [v,le]=(sessionStorage.getItem('ms-maj')||'').split(':');if(+v===t&&Date.now()-le<6e5)return;majLe=t;majFaire()}catch{}}
+    const t=(r.headers.get('etag')||'')+h.length,[v,le]=(sessionStorage.getItem('ms-maj')||'').split(' ');if(v===t&&Date.now()-le<6e5)return;majLe=t;majFaire()}catch{}}
 if(/^https?:$/.test(location.protocol)){
   for(const e of ['pointerdown','keydown','wheel'])addEventListener(e,()=>{touche=true},{passive:true,capture:true});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){arrive=Date.now();touche=false}majFaire();majVoir()});
