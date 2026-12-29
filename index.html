@@ -826,7 +826,7 @@ async function avec(f){const g=async force=>{try{return await f(await jeton(forc
 
 const cles=p=>{const l=[];try{for(let i=0;i<localStorage.length;i++){const c=localStorage.key(i);if(c.startsWith(p))l.push(c)}}catch{}return l};
 const aEnvoyer=()=>cles('ms-d:').map(c=>c.slice(5));
-const delie=()=>{LS.del('ms-plats-s');muet();cles('ms-d:').forEach(LS.del);LS.del('ms-compte');fin();compte=null};
+const delie=()=>{LS.del('ms-plats-s');muet();videAmis();cles('ms-d:').forEach(LS.del);LS.del('ms-compte');fin();compte=null};
 function oublie(){if(lit('ms-plats-s')){LS.del('ms-plats');plats=[];plat=0}delie();cles('ms:').forEach(LS.del);cles('ms-p:').forEach(LS.del);cles('ms-l:').forEach(LS.del);LS.del('ms-reco');LS.del('ms-non');LS.del('ms-imdb');notes={};videAmis();sups.clear();connus.clear();pers.clear();shows={};gens={};mesL={};nivT={};reco=null;recoSig='';non.clear();if($('dlg').open)$('dlg').close()}
 const frais=id=>{if(estL(id)){const o=normeL(lit(cleL(id)));if(o)mesL[id]=o;else delete mesL[id];return o}if(estP(id)){const g=lit(cleL(id));if(g&&g.title)gens[id]=g;else delete gens[id];return norme(id,gens[id])}const s=lit('ms:'+id);if(s&&s.title&&s.w)shows[id]=s;else delete shows[id];return perso(shows[id])};
 function pose(id,p){if(!p)delete liste(id)[id];else if(estL(id))mesL[id]=p;else if(estP(id))gens[id]={...(gens[id]||{title:p.t,img:'',av:[],upd:0,attente:true}),added:p.added};else{const {t,...x}=p;shows[id]={...(shows[id]||{title:t,film:id.startsWith('movie'),seasons:[],ep:{},img:'',bd:'',syn:'',genre:'',net:'',on:[],run:0,upd:0,attente:true}),...x}}
