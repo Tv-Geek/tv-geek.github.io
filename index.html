@@ -646,13 +646,16 @@ const tuile=x=>`<button class="act" data-a="qui" data-id="${x.id}">${portrait(x.
 const METIER={Acting:['Interprétation','Actrice','Acteur'],Directing:['Réalisation','Réalisatrice','Réalisateur'],Writing:['Scénario','Scénariste','Scénariste'],Production:['Production','Productrice','Producteur']},POSTE={Director:'Réalisation',Creator:'Création',Writer:'Scénario',Screenplay:'Scénario'};
 /* Les passages dans des émissions ou en tant que soi-même ne comptent pas. Le scénario ne compte que pour les scénaristes. */
 function lisPers(d){
-  const C=d.combined_credits||{},M=new Map(),soi=x=>/\b(self|himself|herself|themselves)\b|(lui|elle|soi)-même/i.test(x.character||'')||(x.genre_ids||[]).some(g=>g===10767||g===10763);
-  const mets=(x,r,a)=>{const m=mini(x),i=m.t+m.id;if(!ID.test(i))return;const o=M.get(i)||{...m,d:date(x.release_date||x.first_air_date),r:[],a};if(r&&!o.r.includes(r))o.r.push(r);M.set(i,o)};
+  const C=d.combined_credits||{},M=new Map(),P=new Map(),soi=x=>/\b(self|himself|herself|themselves)\b|(lui|elle|soi)-même/i.test(x.character||'')||(x.genre_ids||[]).some(g=>g===10767||g===10763);
+  const mets=(x,r,a)=>{const m=mini(x),i=m.t+m.id;if(!ID.test(i))return;const o=M.get(i)||{...m,d:date(x.release_date||x.first_air_date),r:[],a};if(r&&!o.r.includes(r))o.r.push(r);M.set(i,o);const p=date(x.first_credit_air_date);if(p&&!(P.get(i)<=p))P.set(i,p)};
   for(const x of C.crew||[])if(x.job==='Director'||x.job==='Creator'||d.known_for_department==='Writing'&&POSTE[x.job])mets(x,POSTE[x.job],false);
   for(const x of C.cast||[])if(!soi(x))mets(x,String(x.character||'').replace(/ ?\((voice|uncredited)\)/g,'').slice(0,80),true);
   const l=[...M.values()].map(o=>({...o,r:o.r.slice(0,2).join(', ')})),t=today();
   return {n:String(d.name||''),img:path(d.profile_path),bio:String(d.biography||''),metier:METIER[d.known_for_department]?.[d.gender===1||d.gender===2?d.gender:0]||'',ne:date(d.birthday),mort:date(d.deathday),
-    av:l.filter(x=>x.d&&x.d>=t).sort((a,b)=>a.d<b.d?-1:1).slice(0,30),proj:l.filter(x=>!x.d&&!x.n).sort((a,b)=>!!b.img-!!a.img).slice(0,20),titres:l.filter(x=>x.d?x.d<t:x.n).sort((a,b)=>b.n-a.n)}}
+    av:l.filter(x=>x.d&&x.d>=t).sort((a,b)=>a.d<b.d?-1:1).slice(0,30),proj:l.filter(x=>!x.d&&!x.n).sort((a,b)=>!!b.img-!!a.img).slice(0,20),titres:l.filter(x=>x.d?x.d<t:x.n).map(x=>{const p=P.get(x.t+x.id);return p>(x.d||'')?{...x,part:p}:x}).sort((a,b)=>b.n-a.n)}}
+/* Une série compte à la date du premier épisode avec cette personne, pas à celle du début de la série. À date égale, le plus connu d'abord ; sans date, à la fin. */
+let triF='date';
+const TRISF={date:'Plus récents',connus:'Plus connus'},jourP=x=>x.part||x.d||'',rangeP=l=>triF==='date'?[...l].sort((a,b)=>jourP(a)===jourP(b)?b.n-a.n:jourP(a)<jourP(b)?1:-1):l;
 async function chargeQui(id){
   let o=pers.get(id);if(!pret()||o?.run||o?.titres&&Date.now()-o.le<36e5)return;
   if(!o)pers.set(id,o={nb:12,gen:'tout'});o.run=true;o.echec=false;
@@ -670,14 +673,14 @@ function voirQui(id,base){repere();pv=null;cur=null;qui=id;if(base&&!pers.has(id
 const quand=x=>x.d?longd(x.d):'Pas encore daté',genreT=x=>x.t==='tv'?'Série':'Film';
 const ligne=(x,sous)=>`<div class="row"><button class="post" data-a="titre" data-id="${x.t+x.id}" aria-label="Fiche de ${esc(x.title)}">${art(x,'w185')}</button><div><b>${esc(x.title)}</b><span>${sous}</span><span class="dim">${esc(quand(x))}${duree(x.t+x.id,{av:', ',f:1})}</span></div>${jours(x.d)?`<span class="when">${jours(x.d)} j</span>`:''}</div>`;
 function personne(){
-  const id=qui,g=gens[id],o=pers.get(id)||{},d=$('dlg'),y=d.scrollTop,to=TO.parentNode===d,rails=glisse(d),n=o.n||g?.title||'',img=o.img||g?.img||'',L=(o.titres||[]).filter(x=>o.gen==='tout'||x.t===o.gen),deux=new Set((o.titres||[]).map(x=>x.t)).size>1;
+  const id=qui,g=gens[id],o=pers.get(id)||{},d=$('dlg'),y=d.scrollTop,to=TO.parentNode===d,rails=glisse(d),n=o.n||g?.title||'',img=o.img||g?.img||'',L=rangeP((o.titres||[]).filter(x=>o.gen==='tout'||x.t===o.gen)),deux=new Set((o.titres||[]).map(x=>x.t)).size>1;
   const age=o.ne?(o.mort||today()).slice(0,4)-o.ne.slice(0,4)-((o.mort||today()).slice(5)<o.ne.slice(5)):0;
   d.innerHTML=`<div class="fh pers"><div class="bt"><button data-a="close" aria-label="${history.state?.d>1?'Retour':'Fermer'}">${ic('M15 5l-7 7 7 7',22,2.4)}</button></div>${portrait(n,img,'w342')}<div><h2>${esc(n)||'…'}</h2><p>${[o.metier,o.mort?o.ne?`${o.ne.slice(0,4)} – ${o.mort.slice(0,4)}`:'':age?age+' ans':''].filter(Boolean).map(esc).join(', ')}</p></div></div><div class="db">
   ${n?`<button class="btn large ${g?'alt':''}" data-a="suivre">${g?'Ne plus suivre':ic('M12 5v14M5 12h14',22,2.6)+'Suivre'}</button>`:''}
   ${o.bio?`<div><p class="bio ${o.bioT?'tout':''}">${esc(o.bio)}</p>${o.bio.length>220?`<button class="lien" data-a="bio">${o.bioT?'Réduire':'Lire la suite'}</button>`:''}</div>`:''}
   ${o.titres?`<div class="sup">${sec('Prochaines sorties',o.av.length?`<div class="liste">${o.av.map(x=>ligne(x,[genreT(x),x.r].filter(Boolean).map(esc).join(', '))).join('')}</div>`:o.proj.length?'':'<p class="dim">Rien d\'annoncé pour le moment.</p>')}
     ${sec('En projet, sans date',o.proj.length?`<div class="rail" data-s="proj">${o.proj.map(x=>`<div style="width:116px">${boite(x,`<span class="dim">${genreT(x)}${x.r?', '+esc(x.r):''}</span>`,'titre')}</div>`).join('')}</div>`:'')}
-    ${sec('Les plus connus',L.length?`<div class="grid">${L.slice(0,o.nb).map(x=>boite(x,`<span class="dim">${[x.y,x.r].filter(Boolean).map(esc).join(', ')||genreT(x)}</span>`,'titre')).join('')}</div>${L.length>o.nb?'<button class="btn alt large plus" data-a="quiplus">Voir plus</button>':''}`:'',deux?`<div class="ong" role="group" aria-label="Type">${[['tout','Tout'],['movie','Films'],['tv','Séries']].map(([v,l])=>`<button data-a="quigen" data-v="${v}" class="${v===o.gen?'on':''}" aria-pressed="${v===o.gen}">${l}</button>`).join('')}</div>`:'')}</div>`
+    ${sec('Filmographie',L.length?`${o.titres.length>1?`<div class="choix" role="group" aria-label="Trier par" style="margin-bottom:16px">${Object.entries(TRISF).map(([v,l])=>`<button class="chip ${v===triF?'on':''}" data-a="quitri" data-v="${v}" aria-pressed="${v===triF}">${l}</button>`).join('')}</div>`:''}<div class="grid">${L.slice(0,o.nb).map(x=>boite(x,`<span class="dim">${[jourP(x).slice(0,4),x.r].filter(Boolean).map(esc).join(', ')||genreT(x)}</span>`,'titre')).join('')}</div>${L.length>o.nb?'<button class="btn alt large plus" data-a="quiplus">Voir plus</button>':''}`:'',deux?`<div class="ong" role="group" aria-label="Type">${[['tout','Tout'],['movie','Films'],['tv','Séries']].map(([v,l])=>`<button data-a="quigen" data-v="${v}" class="${v===o.gen?'on':''}" aria-pressed="${v===o.gen}">${l}</button>`).join('')}</div>`:'')}</div>`
   :o.echec?`<p class="dim">${o.echec==='absent'?"Cette personne n'est plus sur TMDB.":"Cette page n'a pas pu être chargée."}</p>${o.echec==='absent'?'':'<button class="btn alt" data-a="requi">Réessayer</button>'}`:'<p class="dim" role="status">Chargement…</p>'}</div>`;
   if(to)d.append(TO);remet(d,id,rails);d.scrollTop=y}
 /* À venir : les titres déjà dans la liste y sont déjà, on ne les répète pas. */
@@ -780,7 +783,7 @@ const A={
   voirsug(b){const x=trouve(b.dataset.t,b.dataset.id);if(x)voir(x)},
   sim(b){const i=b.dataset.id,x=sups.get(vueId())?.sim?.find(x=>x.t+x.id===i);if(shows[i])open(i);else if(x)voir(connus.get(i)||x)},
   qui(b){const n=+b.dataset.id,x=[...foundP,...[...sups.values()].flatMap(o=>[...(o.cast||[]),...(o.par||[])])].find(x=>x.id===n);voirQui('person'+n,x)},
-  requi(){chargeQui(qui);personne()},bio(){const o=pers.get(qui);o.bioT=!o.bioT;personne()},quiplus(){pers.get(qui).nb+=12;personne()},quigen(b){const o=pers.get(qui);o.gen=b.dataset.v;o.nb=12;personne()},
+  requi(){chargeQui(qui);personne()},bio(){const o=pers.get(qui);o.bioT=!o.bioT;personne()},quiplus(){pers.get(qui).nb+=12;personne()},quigen(b){const o=pers.get(qui);o.gen=b.dataset.v;o.nb=12;personne()},quitri(b){triF=b.dataset.v;pers.get(qui).nb=12;personne()},
   titre(b){const i=b.dataset.id,x=titreP(i);if(shows[i])open(i);else if(x)voir(connus.get(i)||{...x})},
   suivre(){const id=qui,o=pers.get(id)||{},g=gens[id],n=g?.title||o.n;if(g)delete gens[id];else gens[id]={title:n,img:o.img||'',av:o.av||[],added:Date.now(),upd:o.le||0,...(o.titres?{}:{attente:true})};
     save(id);render();if(g)toast('Tu ne suis plus '+n,'Annuler',()=>{gens[id]=g;save(id);render()});else toast('Tu suis '+n+'. Ses sorties datées seront dans À venir.')},
