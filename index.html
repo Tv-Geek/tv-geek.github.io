@@ -364,7 +364,7 @@ accueil(){suggest();catalogue();
   const m=mesPlats(),l=aVoir('a').slice(0,12);
   return (m.length?`<div class="rail chips" data-s="plat" role="group" aria-label="Plateformes"><button class="chip ${plat?'':'on'}" data-a="plat" data-v="0" aria-pressed="${!plat}">Toutes</button>${m.map(p=>`<button class="chip ${p.id===plat?'on':''}" data-a="plat" data-v="${p.id}" aria-pressed="${p.id===plat}">${p.logo?im(p.logo,'w92'):''}${esc(p.n)}</button>`).join('')}<button class="chip" data-a="choisir">Choisir</button></div>`:'')
     +(plat?'':invitation()+(IOS&&!ICONE?`<section class="carte"><h2>Installer sur iPhone</h2><p>Appuie sur Partager, puis « Sur l'écran d'accueil ». Connecte-toi ensuite à ton compte depuis l'icône pour retrouver ta liste.</p></section>`:'')
-      +(l.length?sec(l.some(s=>vus(s).length)?'Continuer':'À commencer',`<div class="rail" data-s="cont">${l.map(grande).join('')}</div>`):all().length?'':`<section class="carte"><h2>Ta liste est vide</h2><p>Ajoute une série ou un film, puis indique où tu en es.</p><button class="btn" data-a="add">Ajouter un titre</button><button class="lien" data-a="impva" style="text-align:center">Importer ta liste d'une autre appli</button></section>`)+accueilAmis()+tops())
+      +(l.length?sec(l.some(s=>vus(s).length)?'Continuer':'À commencer',`<div class="rail" data-s="cont">${l.map(grande).join('')}</div>`):all().length?'':`<section class="carte"><h2>Ta liste est vide</h2><p>Ajoute une série ou un film, puis indique où tu en es.</p><button class="btn" data-a="add">Ajouter un titre</button><button class="lien" data-a="impva" style="text-align:center">Importer ta liste d'une autre appli</button></section>`)+tops())
     +decouvrir()},
 voir(){
   const a=aVoir('v'),lim=Date.now()-30*864e5,st=a.filter(s=>vus(s).length),nw=a.filter(s=>!vus(s).length),L=l=>l.length?`<div class="liste">${l.map(row).join('')}</div>`:'';
@@ -1023,7 +1023,7 @@ async function chargeAmis(force){
   if(!ses||amisRun||!force&&(am()||amisErr)&&Date.now()-amisLe<(amisErr?6e4:3e5))return;let libre;amisRun=new Promise(o=>libre=o);amisErr='';const uid=ses.uid;
   try{const r=await rpc('tv_amis'),noms=Object.fromEntries(r.amis.map(x=>[x.id,x.pseudo]));amis={...r,uid,recents:cartesA(r.recents).map(c=>({...c,pseudo:String(noms[c.ami]||'')}))};if(force)titresA.clear()}
   catch(e){amisErr=dit(e)}
-  amisLe=Date.now();amisRun=false;libre();if(tab==='accueil'||tab==='compte')render();else pastille()}
+  amisLe=Date.now();amisRun=false;libre();if(tab==='compte')render();else{pastille();if($('dlg').open)detail()}}
 /* Point sur le bouton Mon compte quand une demande attend une réponse. */
 function pastille(){const n=nDem();$('gear').classList.toggle('dem',!!n);$('gear').setAttribute('aria-label','Mon compte'+(n?`, ${n} demande${n>1?'s':''} d'ami`:''))}
 /* Affiches des titres qui ne sont pas dans ma liste : gardées sur l'appareil, 120 au plus. */
@@ -1034,10 +1034,10 @@ async function chargeVigs(L){
   await Promise.all([w(),w(),w(),w()]);if(!n)return;
   vigs=Object.fromEntries(Object.entries(vigs).sort((a,b)=>b[1].le-a[1].le).slice(0,120));LS.set('ms-vig',JSON.stringify(vigs));if(tab==='accueil'||tab==='compte')render()}
 const boiteA=(c,haut)=>`<button class="aff" data-a="titreami" data-id="${c.id}" aria-label="${shows[c.id]?'Fiche de':'Découvrir'} ${esc(c.title)}"><span class="post">${art({title:c.title,img:vig(c).img})}${shows[c.id]?`<span class="marque">${ic('M5 12.500l5 5L19.500 7',18,3)}</span>`:''}</span>${haut?`<b style="overflow-wrap:anywhere">${haut}</b>`:''}<span class="dim">${ouA(c)}</span></button>`;
-/* Accueil : une demande en attente, puis ce que les amis ont regardé en dernier. Un titre vu par plusieurs amis n'est montré qu'une fois. */
-function accueilAmis(){const a=am();if(!a)return '';const M=new Map();for(const c of a.recents)M.has(c.id)?M.get(c.id).push(c):M.set(c.id,[c]);const L=[...M.values()].slice(0,12);chargeVigs(L.map(l=>l[0]));
-  return (a.recues.length?`<div class="inv"><p>${a.recues.length>1?a.recues.length+" personnes te demandent en ami.":`<b>${esc(a.recues[0].pseudo)}</b> te demande en ami.`}</p><button class="btn" style="min-height:44px;padding:6px 16px" data-a="sous" data-v="amis">Répondre</button></div>`:'')
-    +sec('Tes amis regardent',L.length?`<div class="rail" data-s="amis">${L.map(l=>`<div style="width:128px">${boiteA(l[0],esc(l[0].pseudo)+(l.length>1?` et ${l.length-1} autre${l.length>2?'s':''}`:''))}</div>`).join('')}</div>`:'')}
+/* Ce que les amis ont regardé en dernier, sur la page Amis. Un titre vu par plusieurs amis n'est montré qu'une fois. Rien sur l'accueil, à la demande de Lob : une demande reçue se voit au point rouge sur Mon compte. */
+const recentsA=()=>{const M=new Map();for(const c of am()?.recents||[])M.has(c.id)?M.get(c.id).push(c):M.set(c.id,[c]);return [...M.values()].slice(0,12)};
+function affichesAmis(){const L=recentsA();chargeVigs(L.map(l=>l[0]));
+  return L.length?`<section style="margin:0"><h2 style="margin-bottom:12px">Tes amis regardent</h2><div class="rail" data-s="amis">${L.map(l=>`<div style="width:112px">${boiteA(l[0],esc(l[0].pseudo)+(l.length>1?` et ${l.length-1} autre${l.length>2?'s':''}`:''))}</div>`).join('')}</div></section>`:''}
 /* Fiche : où en sont mes amis sur ce titre. */
 function ficheAmis(id){if(!am()?.amis.length||!ID.test(id))return '';const o=titresA.get(id);
   if(!o||!o.run&&Date.now()-o.le>3e5)chargeTitreA(id);
@@ -1064,7 +1064,7 @@ V.amis=()=>{chargeAmis();const a=am(),inv=carteInvit(),m=`<p id="cmsg" role="sta
     ${!a.moi?inv&&!invit.run&&!invit.err&&!invit.etat?'':`<div class="carte"><h2>Pour commencer</h2>${champPseudo('')}<button class="btn" data-a="pseudook">Enregistrer</button></div>`
       :`<div class="carte"><h2>Inviter un ami</h2><p>Envoie-lui ton lien. Il te fera une demande, et tu n'auras plus qu'à l'accepter ici.</p><button class="btn" data-a="lienami">Envoyer mon lien</button></div>`}
     ${inv?'':lienAppli()}
-    ${a.amis.length?`<section style="margin:0"><h2>Mes amis</h2>${a.amis.map(x=>rang('sous','ami-'+esc(x.id),esc(x.pseudo),'Voir ses titres et ses notes')).join('')}</section>`:''}
+    ${a.amis.length?`<section style="margin:0"><h2>Mes amis</h2>${a.amis.map(x=>rang('sous','ami-'+esc(x.id),esc(x.pseudo),'Voir ses titres et ses notes')).join('')}</section>`:''}${affichesAmis()}
     ${a.envoyees.length?`<section style="margin:0"><h2>Demandes envoyées</h2>${a.envoyees.map(x=>`<div class="ligA"><b>${esc(x.pseudo)}</b><span class="dim">en attente</span><button class="lien" data-a="repami" data-id="${esc(x.id)}" data-v="annuler" aria-label="Annuler la demande à ${esc(x.pseudo)}">Annuler</button></div>`).join('')}</section>`:''}
     <div><label for="collelien">Tu as reçu un lien ?<small>Colle-le ici si tu utilises l'appli depuis ton écran d'accueil.</small><input id="collelien" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://tv-geek.github.io/#ami=…"></label><button class="lien" data-a="colle">Ouvrir ce lien</button></div>
     ${a.moi?`<div class="carte">${conf==='pseudo'?champPseudo(a.moi.pseudo)+'<button class="btn" data-a="pseudook">Enregistrer</button>':`<p>Ton pseudo : <b style="overflow-wrap:anywhere">${esc(a.moi.pseudo)}</b></p><button class="lien" data-a="pseudomod">Changer de pseudo</button>`}<button class="lien" data-a="lienneuf">${conf==='lien'?"Confirmer : l'ancien lien ne marchera plus":"Changer mon lien d'invitation"}</button></div>`:''}${PARTAGE}</div>`};
