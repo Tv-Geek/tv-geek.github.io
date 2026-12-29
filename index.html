@@ -537,7 +537,7 @@ function detail(){
   ${avertit(s)||guette(s)?`<button class="btn large alt" data-a="cloche" aria-pressed="${!!s.notif}"${s.notif?' style="color:var(--ac)"':''}>${ic(CL,22)}${s.film?s.notif?'Tu seras prévenu de son arrivée':'Me prévenir quand il est sur mes plateformes':s.notif?'Tu seras prévenu':'Me prévenir des nouveaux épisodes'}</button>`:''}
   ${!s.film&&!v.length&&nx?`<label for="pos">Où en es-tu ?<select id="pos"><option value="">Pas commencée</option><option value="all">J'ai tout vu</option>${l.map(([n,e])=>`<option value="${n}x${e}">Vu jusqu'à ${code(n,e)}</option>`).join('')}</select></label>`:''}
   ${syn(s,cur)}${ficheAmis(cur)}
-  <div class="acts">${annonce(cur,s)}<button class="btn alt" data-a="stop">${s.stop?'Reprendre':'Mettre de côté'}</button></div>
+  <div class="acts">${annonce(cur,s)}<button class="btn alt" data-a="stop">${s.stop?'Reprendre':'Mettre de côté'}</button>${conseille(cur)}</div>
   ${rangeF(cur)}
   ${S?episodes(cur,s):''}
   <div><h3 style="font-size:17px">Ma note</h3><div class="stars" role="group" aria-label="Ma note">${[1,2,3,4,5].map(i=>`<button data-a="rate" data-v="${i}" class="${i<=(s.rate||0)?'on':''}" aria-label="${i} sur 5">★</button>`).join('')}</div></div>
@@ -545,7 +545,7 @@ function detail(){
   <div class="acts"><button class="btn alt" data-a="upd">Actualiser la fiche</button><button class="${confirmDel?'btn':'btn alt'}" data-a="del">${confirmDel?'Confirmer la suppression':'Supprimer de ma liste'}</button></div>${confirmDel?'<p class="dim">Les épisodes cochés et tes notes seront effacés aussi.</p>':''}</div>`;
   if(to)d.append(TO);remet(d,cur,rails);if(na>=0&&$('nlf')){$('nlf').focus({preventScroll:true});$('nlf').setSelectionRange(na,na)}d.scrollTop=y;remetSais(d,rx,y)}
 function apercu(){const x=pv,d=$('dlg'),to=TO.parentNode===d,y=d.scrollTop,rx=d.querySelector('.sais')?.scrollLeft||0,rails=glisse(d);
-  d.innerHTML=tete(x,[(x.t==='tv'?'Série':'Film')+(x.y?' de '+x.y:'')])+`<div class="db">${avis(x.t+x.id,x)}${regarder(x.t+x.id,x,!x.on&&!x.echec,x.echec)}<button class="btn large" data-a="sugadd">Ajouter à ma liste</button><div class="acts">${annonce(x.t+x.id,x)}<button class="btn alt" data-a="sugvu">Déjà vu</button><button class="btn alt" data-a="sugnon">Pas intéressé</button></div>${syn(x,x.t+x.id)}${ficheAmis(x.t+x.id)}${x.t==='tv'?episodesApercu(x.t+x.id):''}${x.par?.length?`<p class="dim">Suggéré parce que tu as vu ${esc(x.par.slice(0,3).join(', '))}.</p>`:''}${sup(x.t+x.id)}</div>`;
+  d.innerHTML=tete(x,[(x.t==='tv'?'Série':'Film')+(x.y?' de '+x.y:'')])+`<div class="db">${avis(x.t+x.id,x)}${regarder(x.t+x.id,x,!x.on&&!x.echec,x.echec)}<button class="btn large" data-a="sugadd">Ajouter à ma liste</button><div class="acts">${annonce(x.t+x.id,x)}<button class="btn alt" data-a="sugvu">Déjà vu</button><button class="btn alt" data-a="sugnon">Pas intéressé</button>${conseille(x.t+x.id)}</div>${syn(x,x.t+x.id)}${ficheAmis(x.t+x.id)}${x.t==='tv'?episodesApercu(x.t+x.id):''}${x.par?.length?`<p class="dim">Suggéré parce que tu as vu ${esc(x.par.slice(0,3).join(', '))}.</p>`:''}${sup(x.t+x.id)}</div>`;
   if(to)d.append(TO);remet(d,x.t+x.id,rails);d.scrollTop=y;remetSais(d,rx,y);
 }
 
@@ -579,8 +579,8 @@ function sup(id){const o=sups.get(id);
   const sim=o.sim.filter(x=>!non.has(x.t+x.id));
   return `<div class="sup">${o.cast.length||o.par.length?`<section><h3>Casting</h3>${o.par.length?`<div class="par"><span class="dim">${id.startsWith('tv')?'Créée':'Réalisé'} par</span>${o.par.map(x=>`<button class="lien" data-a="qui" data-id="${x.id}">${esc(x.n)}</button>`).join('')}</div>`:''}${o.cast.length?`<div class="rail" data-s="cast" role="group" aria-label="Casting">${o.cast.map(tuile).join('')}</div>`:''}</section>`:''}${sim.length?`<section><h3>Titres similaires</h3><div class="rail" data-s="sim">${sim.map(x=>`<div style="width:116px">${boite(x,`<span class="dim">${esc(x.title)}</span>`,'sim')}</div>`).join('')}</div></section>`:''}</div>`}
 /* Une fiche redessinée garde la position de ses rangées ; une autre fiche repart du début. */
-const glisse=d=>({id:d.dataset.vue,b:vise(d),p:[...d.querySelectorAll('.sup [data-s]')].map(r=>[r.dataset.s,r.scrollLeft])});
-const remet=(d,id,g)=>{d.dataset.vue=id;if(g.id===id)for(const [k,x] of g.p){const r=d.querySelector(`.sup [data-s=${k}]`);if(r&&x)r.scrollLeft=x}if(g.id===id)revise(d,g.b,['a','id','v','t','n','e'])};
+const glisse=d=>({c:document.activeElement?.id==='cmot'?document.activeElement.selectionStart:-1,id:d.dataset.vue,b:vise(d),p:[...d.querySelectorAll('.sup [data-s]')].map(r=>[r.dataset.s,r.scrollLeft])});
+const remet=(d,id,g)=>{d.dataset.vue=id;if(g.id===id)for(const [k,x] of g.p){const r=d.querySelector(`.sup [data-s=${k}]`);if(r&&x)r.scrollLeft=x}if(g.id===id)revise(d,g.b,['a','id','v','t','n','e']);if(g.c>=0&&$('cmot')){$('cmot').focus({preventScroll:true});$('cmot').setSelectionRange(g.c,g.c)}};
 
 /* --- personnes : page d'un acteur ou d'un réalisateur, suivi et prochaines sorties --- */
 const pers=new Map();
@@ -684,7 +684,7 @@ const repere=()=>{if($('dlg').open&&history.state?.f&&history.state.f===vueId())
 const sansFenetre=f=>{const d=history.state?.d;if(d){addEventListener('popstate',f,{once:true});history.go(-d)}else f()};
 const quitte=()=>{if($('dlg').open&&history.state?.d>1)history.back();else $('dlg').close()};
 function revoir(s){if(SID.test(s.f)&&estP(s.f))voirQui(s.f);else if(shows[s.f])open(s.f);else if(connus.has(s.f))voir(connus.get(s.f));else return $('dlg').close();$('dlg').scrollTop=s.y||0;if(!TO.hidden)$('dlg').append(TO)}
-function voir(x){repere();qui=null;connus.set(x.t+x.id,x);pv=x;cur=null;sais=0;noteEp='';palm=false;chercheNote(x.t+x.id);chargeSup(x.t+x.id);complete(x);apercu();montre($('dlg'),x.t+x.id);$('dlg').scrollTop=0}
+function voir(x){repere();qui=null;consF=null;connus.set(x.t+x.id,x);pv=x;cur=null;sais=0;noteEp='';palm=false;chercheNote(x.t+x.id);chargeSup(x.t+x.id);complete(x);apercu();montre($('dlg'),x.t+x.id);$('dlg').scrollTop=0}
 addEventListener('popstate',e=>{const s=e.state;if(!s?.tab)return;if(s.d){if(!ouverte())history.back();else if($('dlg').open)s.f?revoir(s):$('dlg').close();else if(s.f)history.back();return}
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());if(s.tab===tab&&s.sous===sous)return;tab=s.tab;sous=s.sous;conf='';cmsg='';ordre={};render()});
 
@@ -698,7 +698,7 @@ function tick(id,n,e){
   const L=eps(s),i=L.findIndex(y=>y[0]===n&&y[1]===e),m=L.slice(0,i).filter(y=>!seen(s,...y));
   if(m.length)toast(code(n,e)+' vu.',m.length>1?'Cocher les '+m.length+' précédents':'Cocher le précédent',()=>{const s=shows[id];if(!s)return;for(const y of m)s.w[k(...y)]??=0;save(id);render();const g=gagne();if(g)toast(g)},1);
   else toast(s.title+(s.film?'':' '+code(n,e))+' : vu','Annuler',undo,1)}
-function open(id){repere();qui=null;pv=null;if(cur!==id)palm=false;noteEp='';nomF=null;cur=id;chargeSup(id);confirmDel=false;const s=shows[id],nx=next(s);sais=s.film?0:nx?nx[0]:s.seasons.at(-1)?.n||0;chercheNote(id);if(TO.parentNode!==document.body)document.body.append(TO);detail();montre($('dlg'),id);$('dlg').scrollTop=0;if(!ou(s).length||Date.now()-(s.upd||0)>216e5||sansNotes(s)||s.film&&!s.onp)verifie(id)}
+function open(id){repere();qui=null;pv=null;if(cur!==id)palm=false;noteEp='';nomF=null;consF=null;cur=id;chargeSup(id);confirmDel=false;const s=shows[id],nx=next(s);sais=s.film?0:nx?nx[0]:s.seasons.at(-1)?.n||0;chercheNote(id);if(TO.parentNode!==document.body)document.body.append(TO);detail();montre($('dlg'),id);$('dlg').scrollTop=0;if(!ou(s).length||Date.now()-(s.upd||0)>216e5||sansNotes(s)||s.film&&!s.onp)verifie(id)}
 async function restore(txt){
   let d;try{d=JSON.parse(txt)}catch{}const S=d?.shows;if(!S||typeof S!=='object')return toast('Cette copie ne peut pas être lue');
   let n=0,ko=[],np=0;const L=Object.values(S).filter(o=>o&&typeof o.title==='string');
@@ -769,7 +769,7 @@ const A={
   file(){$('file').value='';$('file').click()},restore(){restore($('imp').value)}
 };
 document.addEventListener('click',ev=>{const t=ev.target.closest('[data-tab]');if(t)return va(t.dataset.tab);const b=ev.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b)});
-document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='q'){q=t.value;$('grid').innerHTML=grid()}if(t.id==='ql'){qL=t.value;$('gridl').innerHTML=choixL()}if(t.id==='nlf')nomF=t.value;if(t.id==='s'){clearTimeout(st);st=setTimeout(search,350)}});
+document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='q'){q=t.value;$('grid').innerHTML=grid()}if(t.id==='ql'){qL=t.value;$('gridl').innerHTML=choixL()}if(t.id==='nlf')nomF=t.value;if(t.id==='cmot'&&consF)consF.mot=t.value;if(t.id==='s'){clearTimeout(st);st=setTimeout(search,350)}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='key')document.querySelector('[data-a=key]').click()});
 document.addEventListener('change',ev=>{const fi=/^f-(genre|annee|note|duree|plat|tri)$/.exec(ev.target.id);if(fi)return filtre(fi[1],ev.target.value);if(ev.target.id==='file'&&ev.target.files[0])ev.target.files[0].text().then(restore);
   if(ev.target.id==='pos'&&ev.target.value){const s=shows[cur],v=ev.target.value,id=cur,was={...s.w},l=s.last;for(const [n,e] of miss(s)){s.w[k(n,e)]=0;if(v===k(n,e))break}s.last=Date.now();save(id);const nx=next(s);sais=nx?nx[0]:sais;render();toast('Progression enregistrée','Annuler',()=>back(id,was,l),1)}});
@@ -1020,11 +1020,11 @@ if(NP)navigator.serviceWorker.addEventListener('message',e=>{const v=e.data?.ouv
 
 /* --- amis : invitation par lien, acceptée des deux côtés ---
    Un ami voit les titres commencés ou notés, l'épisode atteint et la note. C'est la base qui trie et qui vérifie l'accord : rien d'autre n'arrive ici. */
-Object.assign(DIT,{lien_invalide:"Ce lien d'invitation ne marche plus. Demande à ton ami de t'en envoyer un nouveau.",soi_meme:"C'est ton propre lien : envoie-le à un ami.",pseudo_invalide:'Choisis un pseudo de 2 à 30 caractères, sans @, < ni >.',trop_amis:"Il y a trop d'amis ou de demandes en attente.",plus_ami:"Cette personne n'est plus dans tes amis."});
+Object.assign(DIT,{lien_invalide:"Ce lien d'invitation ne marche plus. Demande à ton ami de t'en envoyer un nouveau.",soi_meme:"C'est ton propre lien : envoie-le à un ami.",pseudo_invalide:'Choisis un pseudo de 2 à 30 caractères, sans @, < ni >.',trop_amis:"Il y a trop d'amis ou de demandes en attente.",plus_ami:"Cette personne n'est plus dans tes amis.",trop_conseils:'Cet ami a déjà 30 conseils de ta part. Attends un peu avant le prochain.'});
 const LIENA=/#ami=([0-9a-f]{32})$/,SOUSA=/^ami-[0-9a-f-]{36}$/,rpc=(f,c={})=>avec(at=>appel('/rest/v1/rpc/'+f,c,{jeton:at}));
 let amis=null,amisLe=0,amisRun=false,amisErr='',invit=null,listesA=new Map(),titresA=new Map(),vigs=lit('ms-vig')||{};const vigRun=new Set(),vigKo=new Set();
-const am=()=>ses&&amis?.uid===ses.uid?amis:null,nDem=()=>am()?.recues.length||0;
-function videAmis(){amis=null;amisErr='';invit=null;listesA.clear();titresA.clear();vigs={};LS.del('ms-vig')}
+const am=()=>ses&&amis?.uid===ses.uid?amis:null,nDem=()=>am()?.recues.length||0,nCons=()=>conseils().filter(c=>!c.lu).length;
+function videAmis(){amis=null;consF=null;amisErr='';invit=null;listesA.clear();titresA.clear();vigs={};LS.del('ms-vig')}
 const carteA=c=>({id:c.id,title:String(c.t||'').slice(0,200)||'Sans titre',vus:ent(c.vus),ep:/^\d{1,4}x\d{1,5}$/.test(c.ep)?c.ep:'',note:Math.min(5,ent(c.note)),ami:String(c.ami||''),pseudo:String(c.pseudo||'')}),cartesA=l=>(Array.isArray(l)?l:[]).filter(c=>ID.test(c?.id)).map(carteA);
 const ouA=c=>[c.id.startsWith('movie')?c.vus?'Vu':'':c.ep?code(...c.ep.split('x')):'',c.note?`★ ${c.note}/5`:''].filter(Boolean).join(', ');
 async function chargeAmis(force){
@@ -1034,7 +1034,21 @@ async function chargeAmis(force){
   catch(e){amisErr=dit(e)}
   amisLe=Date.now();amisRun=false;libre();publieT();if(tab==='accueil'||tab==='compte')render();else{pastille();if($('dlg').open)detail()}}
 /* Point sur le bouton Mon compte quand une demande attend une réponse. */
-function pastille(){const n=nDem();$('gear').classList.toggle('dem',!!n);$('gear').setAttribute('aria-label','Mon compte'+(n?`, ${n} demande${n>1?'s':''} d'ami`:''))}
+function pastille(){const n=nDem(),c=nCons();$('gear').classList.toggle('dem',!!(n||c));$('gear').setAttribute('aria-label','Mon compte'+(n?`, ${n} demande${n>1?'s':''} d'ami`:'')+(c?', '+nConseils(c):''))}
+/* --- conseils : un titre envoyé à un ami depuis la fiche, avec un petit mot. Seul le numéro du titre voyage, son nom et son affiche viennent de TMDB. --- */
+let consF=null,consT=false; /* consF : le formulaire ouvert, {id: titre, ami, mot} */
+const nConseils=n=>n+(n>1?' titres conseillés':' titre conseillé');
+const conseils=()=>{const N=Object.fromEntries((am()?.amis||[]).map(x=>[x.id,String(x.pseudo||'')]));return (Array.isArray(am()?.conseils)?amis.conseils:[]).filter(c=>ID.test(c?.titre)&&c.ami in N).map(c=>({cle:String(c.id),id:c.titre,mot:String(c.mot||'').slice(0,400),lu:!!c.lu,pseudo:N[c.ami]}))};
+function conseille(id){const L=am()?.amis||[];if(!L.length||!ID.test(id))return '';const f=consF?.id===id?consF:null;
+  if(!f)return `<button class="btn alt" data-a="cons">${ic('M4 12l16-7-6 15-3-6z',20,2.2)}Conseiller à un ami</button>`;
+  return `<form class="carte" style="flex:1 1 100%"><h3 style="font-size:17px">Conseiller à un ami</h3><div class="choix" role="group" aria-label="Choisir un ami">${L.map(x=>`<button type="button" class="chip ${x.id===f.ami?'on':''}" ${x.id===f.ami?'':'style="background:var(--ln)"'} data-a="consami" data-v="${esc(x.id)}" aria-pressed="${x.id===f.ami}">${esc(x.pseudo)}</button>`).join('')}</div>
+    <label for="cmot">Un petit mot<small>Facultatif</small><input id="cmot" maxlength="200" autocomplete="off" placeholder="Tu vas adorer" value="${esc(f.mot)}"></label><div class="acts"><button class="btn" data-a="consok" ${f.ami&&!f.run?'':'disabled'}>${f.run?'Envoi…':'Envoyer'}</button><button type="button" class="btn alt" style="background:var(--ln)" data-a="consnon">Annuler</button></div></form>`}
+/* Page Amis : les conseils reçus. Les afficher éteint le point rouge. */
+function conseilsRecus(){const L=conseils(),l=consT?L:L.slice(0,5);if(!L.length)return '';chargeVigs(l);consLus();
+  return `<section style="margin:0"><h2 style="margin-bottom:12px">On te conseille</h2><div class="liste" style="grid-template-columns:minmax(0,1fr)">${l.map(c=>{const v=vig(c),t=v.title||'';return `<div class="row"><button class="post" data-a="titreami" data-id="${c.id}" ${t?'':'disabled'} aria-label="${shows[c.id]?'Fiche de':'Découvrir'} ${esc(t||'ce titre')}">${art({title:t,img:v.img},'w185')}</button><div><b>${esc(t)||(vigKo.has(c.id)?'Titre introuvable':'Chargement…')}</b><span class="dim">Conseillé par ${esc(c.pseudo)}</span>${c.mot?`<span style="overflow-wrap:anywhere">« ${esc(c.mot)} »</span>`:''}</div><button class="cl" data-a="consfin" data-id="${esc(c.cle)}" aria-label="Enlever ce conseil">${ic('M6 6l12 12M18 6L6 18',22,2.2)}</button></div>`}).join('')}</div>${L.length>l.length?`<button class="btn alt large plus" data-a="constout">Voir les ${L.length} conseils</button>`:''}</section>`}
+let consRun=false;
+function consLus(){if(consRun||document.hidden)return;const l=amis.conseils.filter(c=>!c.lu);if(!l.length)return;consRun=true;
+  rpc('tv_conseils_lus',{p_ids:l.map(c=>c.id)}).then(()=>{l.forEach(c=>c.lu=true);pastille()},()=>{}).finally(()=>setTimeout(()=>consRun=false,5e3))}
 /* Affiches des titres qui ne sont pas dans ma liste : gardées sur l'appareil, 120 au plus. */
 const vig=c=>shows[c.id]||vigs[c.id]||c;
 async function chargeVigs(L){
@@ -1051,12 +1065,12 @@ function accueilAmis(){const L=(am()?.amis||[]).map(x=>({id:String(x.id),n:Strin
 function affichesAmis(){const L=recentsA();chargeVigs(L.map(l=>l[0]));
   return L.length?`<section style="margin:0"><h2 style="margin-bottom:12px">Tes amis regardent</h2><div class="rail" data-s="amis">${L.map(l=>`<div style="width:112px">${boiteA(l[0],esc(l[0].pseudo)+(l.length>1?` et ${l.length-1} autre${l.length>2?'s':''}`:''))}</div>`).join('')}</div></section>`:''}
 /* Fiche : où en sont mes amis sur ce titre. */
-function ficheAmis(id){if(!am()?.amis.length||!ID.test(id))return '';const o=titresA.get(id);
+function ficheAmis(id){if(!am()?.amis.length||!ID.test(id))return '';const o=titresA.get(id),C=conseils().filter(c=>c.id===id);
   if(!o||!o.run&&Date.now()-o.le>3e5)chargeTitreA(id);
-  return o?.l?.length?`<div><h3 style="font-size:17px;margin-bottom:6px">Tes amis</h3>${o.l.map(c=>`<div class="ligA"><b>${esc(c.pseudo)}</b><span class="dim">${ouA(c)}</span></div>`).join('')}</div>`:''}
+  return o?.l?.length||C.length?`<div><h3 style="font-size:17px;margin-bottom:6px">Tes amis</h3>${C.map(c=>`<p style="overflow-wrap:anywhere;padding:6px 0"><b>${esc(c.pseudo)}</b> te le conseille${c.mot?` : « ${esc(c.mot)} »`:''}</p>`).join('')}${(o?.l||[]).map(c=>`<div class="ligA"><b>${esc(c.pseudo)}</b><span class="dim">${ouA(c)}</span></div>`).join('')}</div>`:''}
 async function chargeTitreA(id){const o={run:true,l:titresA.get(id)?.l};titresA.set(id,o);try{o.l=cartesA(await rpc('tv_amis_titre',{p_titre:id}))}catch{}o.run=false;o.le=Date.now();if(titresA.size>60)titresA.delete(titresA.keys().next().value);if(o.l?.length&&$('dlg').open&&vueId()===id)detail()}
 
-const sousAmis=()=>{const a=am(),n=nDem(),m=a?.amis.length;return n?n+(n>1?' demandes reçues':' demande reçue'):m?m+(m>1?' amis':' ami')+", inviter quelqu'un":"Inviter quelqu'un, voir ce que tes amis regardent"};
+const sousAmis=()=>{const a=am(),n=nDem(),c=nCons(),m=a?.amis.length;return n||c?[n?n+(n>1?' demandes reçues':' demande reçue'):'',c?nConseils(c):''].filter(Boolean).join(', '):m?m+(m>1?' amis':' ami')+", inviter quelqu'un":"Inviter quelqu'un, voir ce que tes amis regardent"};
 const lienAppli=()=>`<div><button class="lien" data-a="invite">Envoyer juste le lien de l'appli</button><p class="dim">Sans devenir amis : chacun a sa liste et son compte.${sansRelais&&key?' Le lien contient ta clé TMDB.':''}</p></div>`;
 const PARTAGE="<p class=\"dim\">Tes amis voient les titres que tu as commencés ou notés, l'épisode où tu en es, tes notes et tes trophées. Ils ne voient ni ton adresse mail, ni les titres que tu n'as pas commencés.</p>";
 const champPseudo=v=>`<label for="pseudo">Ton pseudo<small>C'est le nom que tes amis verront.</small><input id="pseudo" maxlength="30" autocomplete="nickname" value="${esc(v)}"></label>`;
@@ -1072,7 +1086,7 @@ V.amis=()=>{chargeAmis();const a=am(),inv=carteInvit(),m=`<p id="cmsg" role="sta
   if(!ses)return `<div class="cpt">${inv||'<div class="carte"><p>Il faut un compte pour avoir des amis sur Tv-Geek.</p><button class="btn" data-a="vers">Mon compte</button></div>'}${inv?'':lienAppli()}${PARTAGE}</div>`;
   if(!a)return `<div class="cpt">${inv}<p class="dim" role="status">${amisErr?esc(amisErr):'Chargement…'}</p>${amisErr?'<button class="btn alt" data-a="amisre">Réessayer</button>':''}</div>`;
   const demande=x=>`<div class="carte"><p><b>${esc(x.pseudo)}</b> te demande en ami. Si tu acceptes, chacun verra ce que l'autre regarde, ses notes et ses trophées.</p><div class="acts"><button class="btn" data-a="repami" data-id="${esc(x.id)}" data-v="accepter">Accepter</button><button class="btn alt" style="background:var(--ln)" data-a="repami" data-id="${esc(x.id)}" data-v="refuser">Refuser</button></div></div>`;
-  return `<div class="cpt">${m}${inv}${a.recues.map(demande).join('')}
+  return `<div class="cpt">${m}${inv}${a.recues.map(demande).join('')}${conseilsRecus()}
     ${!a.moi?inv&&!invit.run&&!invit.err&&!invit.etat?'':`<div class="carte"><h2>Pour commencer</h2>${champPseudo('')}<button class="btn" data-a="pseudook">Enregistrer</button></div>`
       :`<div class="carte"><h2>Inviter un ami</h2><p>Envoie-lui ton lien. Il te fera une demande, et tu n'auras plus qu'à l'accepter ici.</p><button class="btn" data-a="lienami">Envoyer mon lien</button></div>`}
     ${inv?'':lienAppli()}
@@ -1098,6 +1112,12 @@ const lienA=()=>(ANCIEN?NEUF:location.origin+location.pathname)+'#ami='+am().moi
 Object.assign(A,{
   titreami(b){const i=b.dataset.id;if(shows[i])return open(i);const c=[...(am()?.recents||[]),...(listesA.get(idA())?.l||[])].find(c=>c.id===i),[t,id]=split(i);voir(connus.get(i)||{t,id:+id,y:'',syn:'',img:'',bd:'',v:0,n:0,title:c?.title||'Sans titre',...vigs[i]})},
   ami(b){typeA='';nA=30;va('compte',b.dataset.v)},
+  cons(){const L=am()?.amis||[];consF={id:vueId(),ami:L.length===1?L[0].id:'',mot:''};detail();$('dlg').querySelector('[data-a=consami]')?.focus()},
+  consami(b){consF.ami=b.dataset.v;detail()},consnon(){consF=null;detail();$('dlg').querySelector('[data-a=cons]')?.focus()},constout(){consT=true;render()},
+  async consok(){const f=consF,n=am()?.amis.find(x=>x.id===f?.ami)?.pseudo;if(!n||f.run)return;f.run=true;detail();
+    try{await rpc('tv_conseiller',{p_ami:f.ami,p_titre:f.id,p_mot:f.mot.trim()});if(consF===f)consF=null;toast('Conseil envoyé à '+n)}catch(e){toast(dit(e));if(e.message==='plus_ami'){f.ami='';chargeAmis(true)}}
+    f.run=false;if($('dlg').open)detail()},
+  consfin(b){const i=b.dataset.id,uid=ses?.uid;b.disabled=true;return rpc('tv_conseil_enlever',{p_id:i}).then(()=>{if(am()?.uid===uid)amis.conseils=amis.conseils.filter(c=>c.id!==i);render();toast('Conseil enlevé')},e=>{b.disabled=false;toast(dit(e))})},
   typeami(b){typeA=b.dataset.v;nA=30;render()},plusami(){nA+=30;render()},listere(){listesA.delete(idA());render()},amisre(){chargeAmis(true);render()},
   invitnon(){LS.del('ms-ami');invit=null;render()},invitre(){invit=null;render()},
   pseudomod(){conf='pseudo';render();$('pseudo')?.focus()},
