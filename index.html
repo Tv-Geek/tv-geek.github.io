@@ -132,6 +132,7 @@ body{padding-left:104px}nav{inset:0 auto 0 0;width:104px;border-top:0;border-rig
 .home #plus{max-width:460px;margin-right:auto}main{padding-bottom:60px}.liste{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 40px}.toast{bottom:24px}
 .rail{scrollbar-width:thin;scrollbar-color:#3d5164 transparent;padding-bottom:8px}.rail::-webkit-scrollbar{display:block;height:8px}
 dialog{height:min(100%,920px);margin:auto;border-radius:16px}.db{padding-bottom:100px}}
+.bil{display:block;width:min(100%,400px);height:auto;border-radius:16px;border:1px solid var(--ln)}.bil.att{aspect-ratio:9/16;background:var(--sf);display:grid;place-items:center}
 .ggl{display:grid;gap:14px}.ggl p{text-align:center}
 html:has(dialog[open]){overflow:hidden}
 .tro{display:flex;align-items:center;gap:14px;background:var(--sf);border-radius:14px;padding:14px 16px}.tro>.med{margin-left:-6px}.tro>div{flex:1;display:grid;gap:5px;align-content:center}.tro h2{font-size:17px}.tro .tt{gap:10px;margin:0}.tro .bar{height:7px;border-radius:4px}
@@ -447,7 +448,7 @@ const TI={notifs:'Notifications',accueil:'Tv-Geek',explorer:'Explorer',voir:'À 
 const vise=z=>{const a=document.activeElement;return z.contains(a)&&a.dataset.a?{...a.dataset}:null};
 const revise=(z,ds,C)=>{if(ds)[...z.querySelectorAll('[data-a]')].find(e=>C.every(c=>e.dataset[c]===ds[c]))?.focus({preventScroll:true})};
 function render(){
-  const f=document.activeElement?.id,champs=['q','imp','key','mail','mdp','mdp2','pseudo','collelien','nl','rl'],keep=champs.slice(1).map(i=>[i,$(i)?.value]),pos={};
+  const f=document.activeElement?.id,champs=['q','imp','key','mail','mdp','mdp2','pseudo','collelien','nl','rl','qb'],keep=champs.slice(1).map(i=>[i,$(i)?.value]),pos={};
   document.querySelectorAll('main [data-s]').forEach(r=>pos[r.dataset.s]=r.scrollLeft);
   const ok=pret(),home=!recup&&ok&&tab==='accueil';$('ttl').textContent=ok&&!recup?tab==='series'&&sous?mesL[sous.split('-')[0]]?.n||'Ma liste':tab==='compte'&&SOUSA.test(sous)?nomA():TI[tab==='compte'&&sous||tab]:'Tv-Geek';$('ret').hidden=!(ok&&(tab==='compte'||tab==='series')&&sous);$('plus').hidden=!ok||!!recup||tab==='compte'||tab==='series'&&!!sous;$('gear').hidden=!ok;$('gear').className=tab==='compte'?'on':'';pastille();$('hd').className=home?'home':'';document.querySelector('nav').hidden=!ok;
   document.querySelectorAll('nav button').forEach(b=>{const o=b.dataset.tab===tab;b.className=o?'on':'';o?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
@@ -827,7 +828,7 @@ async function avec(f){const g=async force=>{try{return await f(await jeton(forc
 const cles=p=>{const l=[];try{for(let i=0;i<localStorage.length;i++){const c=localStorage.key(i);if(c.startsWith(p))l.push(c)}}catch{}return l};
 const aEnvoyer=()=>cles('ms-d:').map(c=>c.slice(5));
 const delie=()=>{LS.del('ms-plats-s');muet();videAmis();cles('ms-d:').forEach(LS.del);LS.del('ms-compte');fin();compte=null};
-function oublie(){if(lit('ms-plats-s')){LS.del('ms-plats');plats=[];plat=0}delie();cles('ms:').forEach(LS.del);cles('ms-p:').forEach(LS.del);cles('ms-l:').forEach(LS.del);LS.del('ms-reco');LS.del('ms-non');LS.del('ms-imdb');notes={};videAmis();sups.clear();connus.clear();pers.clear();shows={};gens={};mesL={};nivT={};reco=null;recoSig='';non.clear();if($('dlg').open)$('dlg').close()}
+function oublie(){LS.del('ms-bilan');if(lit('ms-plats-s')){LS.del('ms-plats');plats=[];plat=0}delie();cles('ms:').forEach(LS.del);cles('ms-p:').forEach(LS.del);cles('ms-l:').forEach(LS.del);LS.del('ms-reco');LS.del('ms-non');LS.del('ms-imdb');notes={};videAmis();sups.clear();connus.clear();pers.clear();shows={};gens={};mesL={};nivT={};reco=null;recoSig='';non.clear();if($('dlg').open)$('dlg').close()}
 const frais=id=>{if(estL(id)){const o=normeL(lit(cleL(id)));if(o)mesL[id]=o;else delete mesL[id];return o}if(estP(id)){const g=lit(cleL(id));if(g&&g.title)gens[id]=g;else delete gens[id];return norme(id,gens[id])}const s=lit('ms:'+id);if(s&&s.title&&s.w)shows[id]=s;else delete shows[id];return perso(shows[id])};
 function pose(id,p){if(!p)delete liste(id)[id];else if(estL(id))mesL[id]=p;else if(estP(id))gens[id]={...(gens[id]||{title:p.t,img:'',av:[],upd:0,attente:true}),added:p.added};else{const {t,...x}=p;shows[id]={...(shows[id]||{title:t,film:id.startsWith('movie'),seasons:[],ep:{},img:'',bd:'',syn:'',genre:'',net:'',on:[],run:0,upd:0,attente:true}),...x}}
   if(!ecrit(id))throw Error('plein')}
@@ -876,7 +877,7 @@ function majEtat(){if($('etat'))$('etat').textContent=etat()}
 const rang=(a,v,t,d)=>`<button class="rang" data-a="${a}" data-v="${v}"><span><b>${t}</b><span class="dim">${d}</span></span>${ic('M9 5l7 7-7 7',20)}</button>`;
 function monCompte(){
   const m=`<p id="cmsg" role="status">${esc(cmsg)}</p>`,perdus=conf==='deco'?`<p>Des changements ne sont pas envoyés. Si tu te déconnectes maintenant, ils seront perdus.</p>`:'',deco=`<button class="btn alt" data-a="deco">${conf==='deco'?'Se déconnecter quand même':'Se déconnecter'}</button>`;
-  const autres=`<div>${rang('sous','amis','Amis',sousAmis())}${rang('sous','notifs','Notifications',!notifOn()?'Nouveaux épisodes, films en streaming':nCloches()?nCloches()+(nCloches()>1?' titres te préviennent':' titre te prévient'):'Aucun titre choisi')}${rang('sous','plats','Mes plateformes','Choisis celles que tu as')}${rang('sous','trophees','Trophées',sousTro())}${rang('sous','stats','Mes stats','Temps passé, épisodes par mois')}${rang('sous','import','Importer ta liste d\'une autre appli','Avec le fichier de tes données')}${rang('sous','sauv','Sauvegarde','Télécharger ou restaurer une copie')}</div>`;
+  const autres=`<div>${rang('sous','amis','Amis',sousAmis())}${rang('sous','notifs','Notifications',!notifOn()?'Nouveaux épisodes, films en streaming':nCloches()?nCloches()+(nCloches()>1?' titres te préviennent':' titre te prévient'):'Aucun titre choisi')}${rang('sous','plats','Mes plateformes','Choisis celles que tu as')}${rang('sous','trophees','Trophées',sousTro())}${rang('sous','stats','Mes stats','Temps passé, épisodes par mois')}${rang('sous','bilan',"Bilan de l'année",'Une image de ton année à partager')}${rang('sous','import','Importer ta liste d\'une autre appli','Avec le fichier de tes données')}${rang('sous','sauv','Sauvegarde','Télécharger ou restaurer une copie')}</div>`;
   const bas=`${sansRelais?`<div class="carte"><h2>Changer de clé</h2>${cle()}</div>`:''}<div class="cred"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB"><p class="dim">This product uses the TMDB API but is not endorsed or certified by TMDB. Disponibilité en streaming : JustWatch.</p></div>`;
   if(ses)return `<div class="cpt" id="compte"><div class="carte"><b style="overflow-wrap:anywhere">${esc(ses.email)}</b><p id="etat" role="status">${esc(etat())}</p>${m}<div class="acts"><button class="btn" data-a="sync">Synchroniser</button></div></div>${autres}
     ${perdus}<div class="acts">${deco}</div><p class="dim">Se déconnecter retire ta liste de cet appareil. Elle reste sur ton compte.</p>
@@ -1163,6 +1164,79 @@ V.trophees=()=>{const c=comptesT(),N=niveauxT(c),g=totalT(N);
   return `<div class="cpt"><div class="tro"><div><div class="tt"><h2>${palT(g)}</h2></div><span class="bar"><i style="width:${g/MAXN*100}%"></i></span><p class="dim">Dix trophées, dix paliers chacun, de Bronze I à Diamant II. Ils avancent tout seuls quand tu coches ce que tu as vu.</p></div></div>${TRO.map(([i,t,d,P,u,x])=>{const n=N[i],v=c[i],p=P[n];
     return `<div class="tro m${rg(n)}">${medaille(i,d,n)}<div><div class="tt"><h2>${t}</h2><span class="niv">${nomN(n)}</span></div><p class="dim">${x}</p><span class="pal" role="img" aria-label="Palier ${n} sur 10">${P.map((_,j)=>`<i class="${j<n?'m'+rg(j+1):''}"></i>`).join('')}</span><p class="dim">${nbT(v)} ${u[+(v>1)]}${p?` sur ${nbT(p)}, pour ${nomN(n+1)}`:', tout est gagné'}</p></div></div>`}).join('')}
     ${ses?'<p class="dim">Tes amis voient tes trophées sur ta page, et toi les leurs.</p>':''}</div>`};
+
+/* --- bilan de l'année ---
+   Compté à partir des dates de coche. Ce qui est coché en bloc n'a pas de date (0) : on le compte s'il est sorti cette année-là, sinon la personne choisit ses titres.
+   ms-bilan : {année:{titre:1 (tout ce qui n'a pas de date compte) ou 0 (rien ne compte)}}, sur cet appareil seulement. */
+let anB=0,qB='',bi=null;
+const anneeB=t=>new Date(t).getFullYear(),choixB=()=>{const o=lit('ms-bilan');return o&&typeof o==='object'?o:{}},vusB=s=>s.attente&&!s.film?Object.keys(s.w):vus(s).map(x=>k(...x));
+function compteB(s,an,c){if(c===0)return [];
+  return vusB(s).filter(x=>{if(s.w[x]>0)return anneeB(s.w[x])===an;if(c===1)return true;const d=s.film?s.date:s.ep?.[x]?.[1];return !!d&&+d.slice(0,4)===an})}
+/* Revus : s.re={moment:épisodes vus à ce moment-là}. Au plus une fois par titre et par jour, car on peut rattraper d'anciennes fois d'un coup. Donne [épisodes, minutes]. */
+function reB(s,an,c){const J={};if(c===0||s.attente&&!s.film)return [0,0];for(const [t,n] of Object.entries(s.re||{}))if(anneeB(+t)===an){const d=day(new Date(+t));J[d]=Math.max(J[d]||0,ent(n))}
+  return Object.values(J).reduce(([a,m],n)=>{const L=vus(s).slice(0,n);return [a+L.length,m+sum(s,L)]},[0,0])}
+const nbB=(s,an,c)=>compteB(s,an,c).length+reB(s,an,c)[0];
+const ansB=()=>{const A=new Set([new Date().getFullYear()]);for(const s of Object.values(shows))for(const t of [...Object.values(s.w),...Object.keys(s.re||{})])if(+t>0)A.add(anneeB(+t));return [...A].filter(a=>a<=new Date().getFullYear()).sort((a,b)=>b-a)};
+/* En janvier et février, on ouvre le bilan de l'année qui vient de finir. */
+const anVu=()=>{const A=ansB(),n=new Date();return A.includes(anB)?anB:n.getMonth()<2&&A.includes(n.getFullYear()-1)?n.getFullYear()-1:n.getFullYear()};
+function bilanB(an){const C=choixB()[an]||{},G={},l=[],r={an,mn:0,ep:0,serie:0,film:0,sans:0};
+  for(const s of all()){const L=compteB(s,an,C[s.id]),[re,rm]=reB(s,an,C[s.id]);
+    if(!L.length&&!re){if(C[s.id]===undefined&&compteB(s,an,1).length)r.sans++;continue}
+    const m=s.attente&&!s.film?0:L.reduce((t,x)=>t+(mins(s,...x.split('x'))||0),0)+rm;r.mn+=m;if(s.film)r.film++;else{r.serie++;r.ep+=L.length+re}
+    for(const g of new Set((s.genre||'').split(', ').map(g=>GEN1[g]||g)))if(g){const o=G[g]??={g,n:0,m:0};o.n++;o.m+=m}
+    l.push({t:s.title,img:s.img||'',bd:s.bd||'',m,p:(s.rate||3)+(s.fav?1.5:0)})}
+  l.sort((a,b)=>b.p-a.p||b.m-a.m||a.t.localeCompare(b.t,'fr'));r.top=l.slice(0,5);r.aime=r.top.some(x=>x.p>3);
+  r.genres=Object.values(G).sort((a,b)=>b.n-a.n||b.m-a.m||a.g.localeCompare(b.g,'fr')).slice(0,4).map(({g,n})=>({g,n}));return r}
+const heuresB=m=>m<60?m+' min':nbT(Math.round(m/60))+' h',titreB=r=>r.aime?'Mes préférés':'Ce que j\'ai le plus regardé';
+const chiffresB=r=>[[r.ep,'épisode','épisodes'],[r.serie,'série','séries'],[r.film,'film','films']].filter(x=>x[0]);
+const imageB=(src,cors)=>new Promise(o=>{const i=new Image(),t=setTimeout(()=>o(null),8e3);if(cors)i.crossOrigin='anonymous';i.onload=()=>{clearTimeout(t);o(i)};i.onerror=()=>{clearTimeout(t);o(null)};i.src=src});
+/* L'image à partager, 1080 de large. Les affiches viennent de TMDB, qui permet de les redessiner ; « ?b » évite de reprendre une version gardée par le navigateur sans cette permission. */
+async function dessineB(r,sig){const b=bi={sig};
+  const tm=(p,w)=>p?imageB('https://image.tmdb.org/t/p/'+w+p+'?b',true):null,n=r.top.length,gr=n===5,un=r.top[0];
+  try{const [lg,fond,...aff]=await Promise.all([imageB('popcorn.svg'),tm(un.bd,'w1280'),...r.top.map((x,i)=>tm(x.img,gr&&!i?'w780':'w500')),...[500,700,800].map(w=>document.fonts.load(w+' 40px Figtree').catch(()=>{}))]);
+  if(bi!==b)return;
+  const M=72,W=1080,hA=gr?678:n<3?600:444,yG=818+hA+92,H=(r.genres.length?yG+48+r.genres.length*54:yG-50)+68,c=document.createElement('canvas'),x=c.getContext('2d');c.width=W;c.height=H;
+  const F=(p,w=800)=>x.font=w+' '+p+'px Figtree,system-ui,sans-serif',ecris=(t,X,Y,p,w,coul='#f2f5f7',max=W-2*M)=>{F(p,w);while(p>20&&x.measureText(t).width>max)F(--p,w);x.fillStyle=coul;x.fillText(t,X,Y)};
+  const rond=(X,Y,w,h,R)=>{x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,R):x.rect(X,Y,w,h)},couvre=(i,X,Y,w,h)=>{const z=Math.max(w/i.width,h/i.height),a=w/z,e=h/z;x.drawImage(i,(i.width-a)/2,(i.height-e)/2,a,e,X,Y,w,h)};
+  x.fillStyle='#0f1720';x.fillRect(0,0,W,H);
+  if(fond){couvre(fond,0,0,W,700);const g=x.createLinearGradient(0,0,0,701);g.addColorStop(0,'#0f1720a6');g.addColorStop(.55,'#0f1720cc');g.addColorStop(1,'#0f1720');x.fillStyle=g;x.fillRect(0,0,W,701)}
+  if(lg)x.drawImage(lg,M-8,64,76,76);ecris('Tv-Geek',M+(lg?82:0),118,46,800);
+  ecris('Mon année '+r.an,M,250,64,800);
+  ecris(heuresB(r.mn),M-6,450,210,800,'#8cc8ff');ecris('devant mes séries et mes films',M,516,40,500,'#d5dee6');
+  chiffresB(r).forEach(([v,a,z],i)=>{const X=M+i*312;ecris(nbT(v),X,644,76,800,'#f2f5f7',290);ecris(v>1?z:a,X,690,36,500,'#a9b7c4',290)});
+  ecris(titreB(r),M,784,42,800);
+  const P=gr?[[M,818,452,678],...[0,1,2,3].map(i=>[M+476+(i%2)*242,818+(i>>1)*351,218,327])]:r.top.slice(0,3).map((_,i)=>{const w=hA/1.5;return [M+i*(w+24),818,w,hA]});
+  P.forEach(([X,Y,w,h],i)=>{x.save();rond(X,Y,w,h,20);x.clip();if(aff[i])couvre(aff[i],X,Y,w,h);else{x.fillStyle='#2b3d4f';x.fillRect(X,Y,w,h);const p=w/8;F(p);x.fillStyle='#f2f5f7';const L=[''];for(const m of r.top[i].t.split(' ')){const d=L.at(-1);if(d&&x.measureText(d+' '+m).width>w*.84)L.push(m);else L[L.length-1]=(d?d+' ':'')+m}
+    L.slice(0,6).forEach((l,j)=>x.fillText(l,X+w*.08,Y+p*1.6+j*p*1.15,w*.84))}x.restore()});
+  if(r.genres.length){ecris('Mes genres',M,yG,42,800);r.genres.forEach((g,i)=>{const Y=yG+66+i*54;ecris(g.g,M,Y,34,700,'#f2f5f7',310);x.fillStyle='#2e3e4d';rond(M+330,Y-22,440,20,10);x.fill();x.fillStyle='#8cc8ff';rond(M+330,Y-22,Math.max(20,440*g.n/r.genres[0].n),20,10);x.fill();ecris(plur(g.n,'titre'),M+792,Y,32,500,'#a9b7c4',144)})}
+  F(30,500);x.textAlign='center';x.fillStyle='#a9b7c4';x.fillText('tv-geek.github.io',W/2,H-32);
+  b.url=c.toDataURL('image/jpeg',.92);const o=await new Promise(o=>c.toBlob(o,'image/jpeg',.92));b.file=new File([o],'tv-geek-'+r.an+'.jpg',{type:'image/jpeg'});b.manque=r.top.some((t,i)=>t.img&&i<P.length&&!aff[i])}
+  catch{b.echec=true}
+  if(bi===b&&tab==='compte'&&sous==='bilan')render()}
+addEventListener('online',()=>{if(bi?.manque||bi?.echec){bi=null;if(tab==='compte'&&sous==='bilan')render()}});
+const partageB=()=>{try{return !!bi?.file&&!!navigator.canShare?.({files:[bi.file]})}catch{return false}};
+A.anb=b=>{anB=+b.dataset.v;render()};A.bilre=()=>{bi=null;render()};
+A.biltel=()=>{if(!bi?.file)return;const a=document.createElement('a');a.href=URL.createObjectURL(bi.file);a.download=bi.file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9999);toast('Image téléchargée')};
+A.bilpart=async()=>{if(!bi?.file)return;try{await navigator.share({files:[bi.file]})}catch(e){if(e.name!=='AbortError')A.biltel()}};
+A.bilchoix=()=>{qB='';va('compte','bilanchoix')};
+TI.bilan="Bilan de l'année";TI.bilanchoix='Titres du bilan';
+V.bilan=()=>{const an=anVu(),A=ansB(),r=bilanB(an),T=r.serie+r.film,ch=A.length>1?`<div class="rail chips" data-s="anb" role="group" aria-label="Année" style="margin-bottom:0">${A.map(a=>`<button class="chip ${a===an?'on':''}" data-a="anb" data-v="${a}" aria-pressed="${a===an}">${a}</button>`).join('')}</div>`:'';
+  if(!all().some(s=>vusB(s).length))return vide('Pas encore de bilan','Coche ce que tu as vu, ton année se construira toute seule.',!all().length);
+  const bas=`<div><p class="dim">${T?(T>1?`${nbT(T)} titres comptés`:'1 titre compté')+` en ${an}.`:`Rien de compté en ${an} pour le moment.`}${r.sans?` ${r.sans>1?`${nbT(r.sans)} autres titres sont cochés`:'1 autre titre est coché'} sans date : dis-nous ${r.sans>1?'lesquels tu as vus':'si tu l\'as vu'} cette année-là.`:''}</p><button class="btn alt" style="margin-top:10px" data-a="bilchoix">Choisir les titres</button></div>`;
+  if(!T)return `<div class="cpt">${ch}${bas}</div>`;
+  const sig=JSON.stringify(r);if(bi?.sig!==sig)dessineB(r,sig);
+  const alt=`Mon année ${an} : ${heuresB(r.mn)}, ${chiffresB(r).map(([v,a,z])=>nbT(v)+' '+(v>1?z:a)).join(', ')}. ${titreB(r)} : ${r.top.map(x=>x.t).join(', ')}.${r.genres.length?` Mes genres : ${r.genres.map(g=>g.g).join(', ')}.`:''}`;
+  return `<div class="cpt">${ch}${bi.url?`<img class="bil" src="${bi.url}" alt="${esc(alt)}">`:bi.echec?'<p role="alert">L\'image n\'a pas pu être faite.</p><div class="acts"><button class="btn alt" data-a="bilre">Réessayer</button></div>':'<div class="bil att"><p role="status">Préparation de ton bilan…</p></div>'}
+    ${bi.file?`<div class="acts">${partageB()?'<button class="btn" data-a="bilpart">Partager</button><button class="btn alt" data-a="biltel">Télécharger</button>':'<button class="btn" data-a="biltel">Télécharger l\'image</button>'}</div>`:''}${bas}</div>`};
+/* Choix des titres : chaque appui passe à l'état suivant parmi « compté tout seul », « tout compté » et « pas compté », en sautant ceux qui donnent le même résultat. */
+const etatsB=(s,an)=>{const v=new Set();return [undefined,1,0].map(c=>[c,nbB(s,an,c)]).filter(([,n])=>!v.has(n)&&v.add(n))};
+const legB=(s,n)=>s.film?n?'Compté':'Pas compté':n?n>vusB(s).length?nbT(n)+' épisodes, revus compris':`${nbT(n)} épisode${n>1?'s':''} sur ${nbT(vusB(s).length)}`:'Pas comptée';
+function grilleB(){const an=anVu(),C=choixB()[an]||{};
+  return all().filter(s=>sansAcc(s.title).includes(sansAcc(qB))&&nbB(s,an,1)).sort((a,b)=>a.title.localeCompare(b.title,'fr')).map(s=>{const n=nbB(s,an,C[s.id]);return `<button class="aff" data-a="bilt" data-id="${esc(s.id)}" aria-pressed="${n>0}"><span class="post">${art(s)}<span class="marque">${ic('M5 12.500l5 5L19.500 7',18,3)}</span></span><b>${esc(s.title)}</b><span class="dim">${legB(s,n)}</span></button>`}).join('')||'<p class="dim" style="grid-column:1/-1">Aucun titre trouvé.</p>'}
+A.bilt=b=>{const s=shows[b.dataset.id],an=anVu();if(!s)return render();const id=b.dataset.id,T=choixB(),C={...T[an]},E=etatsB(s,an),n=nbB(s,an,C[id]),[c,m]=E[(E.findIndex(e=>e[1]===n)+1)%E.length];
+  if(c===undefined)delete C[id];else C[id]=c;T[an]=C;if(!LS.set('ms-bilan',JSON.stringify(T)))return;b.setAttribute('aria-pressed',m>0);b.lastElementChild.textContent=legB(s,m)};
+V.bilanchoix=()=>`<div class="tt"><p style="flex:1">Touche un titre pour le compter en ${anVu()} ou l'enlever.</p><button class="btn" data-a="sous" data-v="">Terminé</button></div><input id="qb" type="search" placeholder="Chercher dans ma liste" aria-label="Chercher dans ma liste" value="${esc(qB)}"><div class="grid choixl" id="gridb" style="margin-top:18px">${grilleB()}</div><p class="dim" style="margin-top:18px">Ce choix ne change que le bilan, sur cet appareil.</p>`;
+document.addEventListener('input',e=>{if(e.target.id==='qb'){qB=e.target.value;$('gridb').innerHTML=grilleB()}});
 
 /* --- import depuis une autre appli ---
    Les fichiers sont lus ici, sur l'appareil : seuls les titres et leurs numéros partent vers TMDB, pour retrouver les fiches.
