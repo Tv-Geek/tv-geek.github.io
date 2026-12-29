@@ -254,7 +254,10 @@ async function auto(){ /* mise à jour quotidienne des séries en cours, et fich
 /* --- images --- */
 const ic=(d,t=22,w=2.2)=>`<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const CK=ic('M5 12.500l5 5L19.500 7',22,2.6),TV=ic('M4 7h16v11H4zM9 3l3 4 3-4M9 21h6',64,1.6);
-const im=(p,w)=>`<img src="https://image.tmdb.org/t/p/${w}${esc(p)}" alt="" loading="lazy">`;
+/* Écran d'ordinateur ordinaire (densité sous 1,3) : des images plus petites suffisent. Les téléphones et les écrans fins gardent les grandes. « plein » : toujours la grande. */
+const FIN=matchMedia('(min-resolution:1.3dppx),(-webkit-min-device-pixel-ratio:1.3)'),PETIT={w342:'w185',w500:'w342',w780:'w500'};
+const im=(p,w,plein)=>`<img src="https://image.tmdb.org/t/p/${!plein&&!FIN.matches&&PETIT[w]||w}${esc(p)}" alt="" loading="lazy">`;
+FIN.addEventListener?.('change',()=>render());
 const art=(s,w='w342',h)=>`<span class="ph"${h?' aria-hidden="true"':''}>${esc(s.title)}</span>`+(s.img?im(s.img,w):'');
 const paysage=s=>`<span class="ph">${esc(s.title)}</span>`+(s.bd||s.img?im(s.bd||s.img,s.bd?'w780':'w500'):'');
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove()},true);
@@ -388,14 +391,18 @@ async function topPlus(t){const o=topP[t],n=topN[t]+10;if(o.run)return;o.err=fal
   if(!o.err)topN[t]=n;if(tab==='accueil'&&pret())render()}
 function tops(){const h=[['tv','Top séries du moment'],['movie','Top films du moment']].map(([t,n])=>{const L=topTous(t),l=L.slice(0,topN[t]),o=topP[t],reste=!o.fin||L.length>l.length;return l.length?sec(n,`<div class="rail" data-s="top${t}">${l.map((x,i)=>`<div style="width:128px">${boite(x,`<span class="rg"><b>${i+1}</b><span>${esc(x.title)}</span></span>`)}</div>`).join('')}${reste?`<div style="width:128px"><button class="aff" data-a="topplus" data-v="${t}" ${o.run?'disabled':''} aria-label="Voir plus de ${t==='tv'?'séries':'films'}"><span class="post suitep">${ic('M9 5l7 7-7 7',30)}<b>${o.run?'Chargement…':o.err?'Réessayer':'Voir plus'}</b></span></button></div>`:''}</div>`,'<span class="dim">cette semaine</span>'):''}).join('');return h&&`<div id="tops">${h}</div>`}
 const parType=x=>gen==='tout'||x.t===gen;
+/* « Pour toi » s'arrête sur une rangée complète. Le nombre de colonnes est lu sur la grille affichée : 3 sur téléphone, plus sur grand écran. */
+let colG=3;
+const recale=()=>{const g=$('dec'),n=g?getComputedStyle(g).gridTemplateColumns.match(/[\d.]+px/g)?.length:0;if(!n||n===colG)return false;colG=n;return true};
+addEventListener('resize',()=>{if(recale())render()});
 function decouvrir(){
   const ong=`<div class="ong" role="group" aria-label="Type">${[['tout','Tout'],['tv','Séries'],['movie','Films']].map(([v,l])=>`<button data-a="gen" data-v="${v}" class="${v===gen?'on':''}" aria-pressed="${v===gen}">${l}</button>`).join('')}</div>`;
   if(plat){const o=pop[plat+gen];if(!o)populaires();const l=o?.l||[],n=cat?.find(c=>c.id===plat)?.n||'cette plateforme';
     return `<section><div class="tt"><h2>${esc(n)}</h2>${ong}</div>${l.length?`<div class="grid" id="dec">${l.map(carte).join('')}</div>`:`<p class="dim">${o?.err?esc(o.err):o?.fin?'Rien à afficher ici pour le moment.':'Chargement…'}</p>`}${l.length&&!o.fin||o?.err?`<button class="btn alt large plus" data-a="suite">${o.err?'Réessayer':'Voir plus'}</button>`:''}</section>`}
   const R=reco;if(!R)return `<section><div class="tt"><h2>Pour toi</h2></div><p class="dim">${recoErr?esc(recoErr):'Recherche de suggestions pour toi…'}</p>${recoErr?'<button class="btn alt large plus" data-a="reessayer">Réessayer</button>':''}</section>`;
   if(!R.pour.length)return sec('Pour toi','<p class="dim">Coche des épisodes ou des films vus : cette page te proposera alors des titres proches de tes goûts.</p>');
-  const l=R.pour.filter(x=>!shows[x.t+x.id]&&!non.has(x.t+x.id)&&parType(x));
-  return `<section><div class="tt"><h2>Pour toi</h2>${ong}</div><div class="grid" id="dec">${l.slice(0,nReco).map(carte).join('')||'<p class="dim" style="grid-column:1/-1">Rien à afficher ici pour le moment.</p>'}</div>${l.length>nReco?'<button class="btn alt large plus" data-a="suite">Voir plus</button>':''}</section>`}
+  const l=R.pour.filter(x=>!shows[x.t+x.id]&&!non.has(x.t+x.id)&&parType(x)),n=Math.ceil(nReco/colG)*colG;
+  return `<section><div class="tt"><h2>Pour toi</h2>${ong}</div><div class="grid" id="dec">${l.slice(0,n).map(carte).join('')||'<p class="dim" style="grid-column:1/-1">Rien à afficher ici pour le moment.</p>'}</div>${l.length>n?'<button class="btn alt large plus" data-a="suite">Voir plus</button>':''}</section>`}
 const V={
 explorer(){catalogue();if(ex.plat==='mes'&&!mesIds().length)ex.plat='';fh=filtres();return `<div id="filtres">${fh}</div><div id="expl">${resultats()}</div>`},
 accueil(){suggest();catalogue();
@@ -484,7 +491,7 @@ function render(){
   document.querySelectorAll('nav button').forEach(b=>{const o=b.dataset.tab===tab;b.className=o?'on':'';o?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
   const ds=vise($('main'));
   /* Explorer : les menus restent en place si rien n'y change, sinon un menu ouvert se refermerait sous le doigt. */
-  if(!recup&&ok&&tab==='explorer'&&$('expl')&&fh===filtres())$('expl').innerHTML=resultats();else $('main').innerHTML=V[recup?'recup':ok?tab:'cle']();
+  if(!recup&&ok&&tab==='explorer'&&$('expl')&&fh===filtres())$('expl').innerHTML=resultats();else{const v=V[recup?'recup':ok?tab:'cle'];$('main').innerHTML=v();if(recale())$('main').innerHTML=v()}
   if(/^f-/.test(f)&&document.activeElement!==$(f))$(f)?.focus({preventScroll:true});
   revise($('main'),ds,['a','id','v','t']);
   document.querySelectorAll('main [data-s]').forEach(r=>{if(pos[r.dataset.s])r.scrollLeft=pos[r.dataset.s]});
@@ -551,7 +558,7 @@ function remetSais(d,rx,y){const r=d.querySelector('.sais');if(!r)return;r.scrol
 
 /* --- fiche --- */
 let sais=0;
-const tete=(s,meta,coeur,id)=>`<div class="fh">${s.bd||s.img?im(s.bd||s.img,s.bd?'w1280':'w780'):''}<div class="bt"><button data-a="close" aria-label="${history.state?.d>1?'Retour':'Fermer'}">${ic('M15 5l-7 7 7 7',22,2.4)}</button>${coeur?`<button data-a="fav" class="${s.fav?'on':''}" aria-pressed="${!!s.fav}" aria-label="Favori">${ic('M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500C21 11.500 19 15 12 20z')}</button>`:''}</div><div class="ti"><h2>${esc(s.title)}</h2><p>${meta.filter(Boolean).map(esc).join(', ')}${duree(id,{av:', ',f:coeur?!sorti(s):futur(s)})}</p></div></div>`;
+const tete=(s,meta,coeur,id)=>`<div class="fh">${s.bd||s.img?im(s.bd||s.img,s.bd?'w1280':'w780',1):''}<div class="bt"><button data-a="close" aria-label="${history.state?.d>1?'Retour':'Fermer'}">${ic('M15 5l-7 7 7 7',22,2.4)}</button>${coeur?`<button data-a="fav" class="${s.fav?'on':''}" aria-pressed="${!!s.fav}" aria-label="Favori">${ic('M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500C21 11.500 19 15 12 20z')}</button>`:''}</div><div class="ti"><h2>${esc(s.title)}</h2><p>${meta.filter(Boolean).map(esc).join(', ')}${duree(id,{av:', ',f:coeur?!sorti(s):futur(s)})}</p></div></div>`;
 const regarder=(id,s,cherche,echec)=>{const l=ou(s),o=origine(s);return `<div class="ou"><span class="dim">À voir sur :</span>${l.length?l.map(n=>`<b>${logo(n)}${esc(n)}</b>`).join(''):cherche?'<b>Recherche…</b>':o?`<b>${logo(o)}${esc(o)}</b><span class="dim" style="width:auto">plateforme d'origine</span>`:echec?"<b>Je n'ai pas pu vérifier, pas de connexion</b>":`<b>${s.loc?"En location ou à l'achat":'Pas encore en streaming'}</b>`}${vod(id)}</div>`};
 const syn=(s,id)=>{const o=sups.get(id),t=s.syn||o?.syn;return t?`<div><p>${esc(t)}</p>${o?.vo&&o.syn===t?VO:''}</div>`:`<p class="dim">${o?.run?'Chargement du résumé…':'Pas de résumé disponible sur TMDB.'}</p>`};
 /* Rien n'est encore sorti : la première date connue, s'il y en a une. */
