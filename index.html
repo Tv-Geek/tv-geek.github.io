@@ -333,7 +333,7 @@ function filtres(){
     +s('plat','Plateforme',[...(mes?[['mes','Mes plateformes']]:[]),...(cat||[]).map(c=>[c.id,c.n])],'Toutes')+s('tri','Trier par',Object.entries(TRIS))}</div>`}
 function resultats(){
   const o=expl.get(JSON.stringify(demande()));if(!o)explore();const l=(o?.l||[]).filter(x=>!non.has(x.t+x.id)),mod=Object.keys(ZERO).some(c=>ex[c]!==ZERO[c]);
-  return `<div class="tt"><p class="dim" role="status" style="flex:1">${!o||o.run&&!l.length?'Recherche…':o.p?(o.n>2e4?'Plus de 20 000':o.n.toLocaleString('fr-FR'))+(o.n>1?' titres':' titre'):''}</p>${mod?'<button class="lien" data-a="eraz">Effacer les filtres</button>':''}</div>${l.length?`<div class="grid" id="dec">${l.map(carte).join('')}</div>`:o?.err?`<p class="dim">${esc(o.err)}</p>`:o?.fin?'<p>Aucun titre ne correspond. Enlève un filtre pour élargir.</p>':''}${o?.err||o?.p&&!o.fin?`<button class="btn alt large plus" data-a="eplus" ${o.run?'disabled':''}>${o.run?'Chargement…':o.err?'Réessayer':'Voir plus'}</button>`:''}`}
+  return `<div class="tt"><p class="dim" role="status" style="flex:1">${!o||o.run&&!l.length?'Recherche…':o.p?(o.n>2e4?'Plus de 20 000':o.n.toLocaleString('fr-FR'))+(o.n>1?' titres':' titre'):''}</p>${mod?'<button class="lien" data-a="eraz">Effacer les filtres</button>':''}</div>${l.length?`<div class="grid" id="dec">${pleines(l,o.fin).map(carte).join('')}</div>`:o?.err?`<p class="dim">${esc(o.err)}</p>`:o?.fin?'<p>Aucun titre ne correspond. Enlève un filtre pour élargir.</p>':''}${o?.err||o?.p&&!o.fin?`<button class="btn alt large plus" data-a="eplus" ${o.run?'disabled':''}>${o.run?'Chargement…':o.err?'Réessayer':'Voir plus'}</button>`:''}`}
 function filtre(c,v){if(c==='t'){ex.t=v;if(!genreOk(ex.genre,v)){const g=GENRES[ex.genre][3]||'';ex.genre=g&&genreOk(g,v)?g:''}if(!DUREES[v].some(d=>d[0]===ex.duree))ex.duree=''}else ex[c]=v;render()}
 
 /* --- durées : un titre de ma liste connaît la sienne. Pour les autres, une demande par lot de 40, gardée 60 jours sur l'appareil (1 jour si TMDB ne la connaît pas).
@@ -391,14 +391,15 @@ async function topPlus(t){const o=topP[t],n=topN[t]+10;if(o.run)return;o.err=fal
   if(!o.err)topN[t]=n;if(tab==='accueil'&&pret())render()}
 function tops(){const h=[['tv','Top séries du moment'],['movie','Top films du moment']].map(([t,n])=>{const L=topTous(t),l=L.slice(0,topN[t]),o=topP[t],reste=!o.fin||L.length>l.length;return l.length?sec(n,`<div class="rail" data-s="top${t}">${l.map((x,i)=>`<div style="width:128px">${boite(x,`<span class="rg"><b>${i+1}</b><span>${esc(x.title)}</span></span>`)}</div>`).join('')}${reste?`<div style="width:128px"><button class="aff" data-a="topplus" data-v="${t}" ${o.run?'disabled':''} aria-label="Voir plus de ${t==='tv'?'séries':'films'}"><span class="post suitep">${ic('M9 5l7 7-7 7',30)}<b>${o.run?'Chargement…':o.err?'Réessayer':'Voir plus'}</b></span></button></div>`:''}</div>`,'<span class="dim">cette semaine</span>'):''}).join('');return h&&`<div id="tops">${h}</div>`}
 const parType=x=>gen==='tout'||x.t===gen;
-/* « Pour toi » s'arrête sur une rangée complète. Le nombre de colonnes est lu sur la grille affichée : 3 sur téléphone, plus sur grand écran. */
+/* « Pour toi », Explorer et les plateformes s'arrêtent sur une rangée complète tant qu'il reste des titres. Le nombre de colonnes est lu sur la grille affichée : 3 sur téléphone, plus sur grand écran. */
 let colG=3;
+const pleines=(l,fin)=>fin?l:l.slice(0,Math.floor(l.length/colG)*colG||l.length);
 const recale=()=>{const g=$('dec'),n=g?getComputedStyle(g).gridTemplateColumns.match(/[\d.]+px/g)?.length:0;if(!n||n===colG)return false;colG=n;return true};
 addEventListener('resize',()=>{if(recale())render()});
 function decouvrir(){
   const ong=`<div class="ong" role="group" aria-label="Type">${[['tout','Tout'],['tv','Séries'],['movie','Films']].map(([v,l])=>`<button data-a="gen" data-v="${v}" class="${v===gen?'on':''}" aria-pressed="${v===gen}">${l}</button>`).join('')}</div>`;
   if(plat){const o=pop[plat+gen];if(!o)populaires();const l=o?.l||[],n=cat?.find(c=>c.id===plat)?.n||'cette plateforme';
-    return `<section><div class="tt"><h2>${esc(n)}</h2>${ong}</div>${l.length?`<div class="grid" id="dec">${l.map(carte).join('')}</div>`:`<p class="dim">${o?.err?esc(o.err):o?.fin?'Rien à afficher ici pour le moment.':'Chargement…'}</p>`}${l.length&&!o.fin||o?.err?`<button class="btn alt large plus" data-a="suite">${o.err?'Réessayer':'Voir plus'}</button>`:''}</section>`}
+    return `<section><div class="tt"><h2>${esc(n)}</h2>${ong}</div>${l.length?`<div class="grid" id="dec">${pleines(l,o.fin).map(carte).join('')}</div>`:`<p class="dim">${o?.err?esc(o.err):o?.fin?'Rien à afficher ici pour le moment.':'Chargement…'}</p>`}${l.length&&!o.fin||o?.err?`<button class="btn alt large plus" data-a="suite">${o.err?'Réessayer':'Voir plus'}</button>`:''}</section>`}
   const R=reco;if(!R)return `<section><div class="tt"><h2>Pour toi</h2></div><p class="dim">${recoErr?esc(recoErr):'Recherche de suggestions pour toi…'}</p>${recoErr?'<button class="btn alt large plus" data-a="reessayer">Réessayer</button>':''}</section>`;
   if(!R.pour.length)return sec('Pour toi','<p class="dim">Coche des épisodes ou des films vus : cette page te proposera alors des titres proches de tes goûts.</p>');
   const l=R.pour.filter(x=>!shows[x.t+x.id]&&!non.has(x.t+x.id)&&parType(x)),n=Math.ceil(nReco/colG)*colG;
@@ -491,7 +492,8 @@ function render(){
   document.querySelectorAll('nav button').forEach(b=>{const o=b.dataset.tab===tab;b.className=o?'on':'';o?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
   const ds=vise($('main'));
   /* Explorer : les menus restent en place si rien n'y change, sinon un menu ouvert se refermerait sous le doigt. */
-  if(!recup&&ok&&tab==='explorer'&&$('expl')&&fh===filtres())$('expl').innerHTML=resultats();else{const v=V[recup?'recup':ok?tab:'cle'];$('main').innerHTML=v();if(recale())$('main').innerHTML=v()}
+  const seuls=!recup&&ok&&tab==='explorer'&&$('expl')&&fh===filtres(),z=seuls?$('expl'):$('main'),v=seuls?resultats:V[recup?'recup':ok?tab:'cle'];
+  z.innerHTML=v();if(recale())z.innerHTML=v();
   if(/^f-/.test(f)&&document.activeElement!==$(f))$(f)?.focus({preventScroll:true});
   revise($('main'),ds,['a','id','v','t']);
   document.querySelectorAll('main [data-s]').forEach(r=>{if(pos[r.dataset.s])r.scrollLeft=pos[r.dataset.s]});
