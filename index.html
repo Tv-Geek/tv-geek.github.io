@@ -140,7 +140,7 @@ html:has(dialog[open]){overflow:hidden}
 .pal{display:flex;gap:3px}.pal i{flex:1;height:8px;border-radius:3px;background:var(--ln)}.pal i[class^=m]{background:var(--md)}
 .troA{display:grid;gap:12px;width:100%;background:var(--sf);border-radius:14px;padding:14px 16px;margin-bottom:26px}.troA .tt{gap:8px;margin:0}.troA .tt b{flex:1;font-size:20px}.troA .bar{height:7px;border-radius:4px}.troA .bar i{background:var(--md,var(--ac))}.meds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.meds>span{display:grid;justify-items:center;gap:7px;text-align:center}.meds .niv{font-size:13px}.niv.m0{color:var(--mu)}@media(hover:hover){.troA:hover{outline:2px solid var(--ac);outline-offset:2px}}
 .trA{margin-bottom:22px;gap:6px;padding-block:3px}.trA>div{width:92px;display:grid;gap:7px;justify-items:center;align-content:start;text-align:center;font-size:13px;font-weight:600;line-height:1.2}
-.miniA>.dim{margin-bottom:8px}.miniA button{width:50px;min-height:0;text-align:center}.miniA .post{border-radius:6px}.miniA .ph{font-size:9px;left:4px;right:4px;bottom:4px}.miniA .rail .dim{display:block;font-size:12px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.miniA>.dim{margin-bottom:8px}.miniA button{width:50px;min-height:0;text-align:center}.miniA .post{border-radius:6px}.miniA .ph{font-size:17px;left:0;right:0;bottom:26px;text-align:center}.miniA .rail .dim{display:block;font-size:12px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ligA{display:flex;align-items:center;gap:4px 14px;min-height:48px;border-bottom:1px solid var(--ln)}.ligA b{flex:1;overflow-wrap:anywhere}
 .exh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.exh .chip{flex:none}@media(max-width:359px){.exh{gap:6px}.exh .chip{padding:0 10px;gap:6px}.exh .ong button{padding-left:14px}.exh .ong{margin-left:-14px!important}}.filtres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;margin:0 0 16px}.filtres label{font-size:14px;gap:5px;color:var(--mu)}
 .filtres select{color:var(--tx);font-weight:700;text-overflow:ellipsis}.filtres .on{border-color:var(--ac);color:var(--ac)}.filtres option{color:var(--tx);background:var(--sf)}
@@ -1042,10 +1042,11 @@ async function chargeVigs(L){
   await Promise.all([w(),w(),w(),w()]);if(!n)return;
   vigs=Object.fromEntries(Object.entries(vigs).sort((a,b)=>b[1].le-a[1].le).slice(0,120));LS.set('ms-vig',JSON.stringify(vigs));if(tab==='accueil'||tab==='compte')render()}
 const boiteA=(c,haut)=>`<button class="aff" data-a="titreami" data-id="${c.id}" aria-label="${shows[c.id]?'Fiche de':'Découvrir'} ${esc(c.title)}"><span class="post">${art({title:c.title,img:vig(c).img})}${shows[c.id]?`<span class="marque">${ic('M5 12.500l5 5L19.500 7',18,3)}</span>`:''}</span>${haut?`<b style="overflow-wrap:anywhere">${haut}</b>`:''}<span class="dim">${ouA(c)}</span></button>`;
-/* Ce que les amis ont regardé en dernier, en miniature sur l'accueil (taille choisie par Lob) et en plus grand sur la page Amis. Un titre vu par plusieurs amis n'est montré qu'une fois. */
+/* Ce que les amis ont regardé en dernier, sur la page Amis. Un titre vu par plusieurs amis n'est montré qu'une fois. */
 const recentsA=()=>{const M=new Map();for(const c of am()?.recents||[])M.has(c.id)?M.get(c.id).push(c):M.set(c.id,[c]);return [...M.values()].slice(0,12)};
-function accueilAmis(){const L=recentsA();chargeVigs(L.map(l=>l[0]));
-  return L.length?`<section class="miniA"><p class="dim">Tes amis regardent</p><div class="rail" data-s="amis">${L.map(l=>{const c=l[0],n=esc(c.pseudo)+(l.length>1?' +'+(l.length-1):'');return `<button data-a="titreami" data-id="${c.id}" aria-label="${esc(c.title)}, ${n}"><span class="post">${art({title:c.title,img:vig(c).img},'w154')}</span><span class="dim">${n}</span></button>`}).join('')}</div></section>`:''}
+/* Accueil : une vignette par ami, avec l'affiche du dernier titre regardé, le plus récent d'abord. Elle ouvre la liste de l'ami. */
+function accueilAmis(){const L=(am()?.amis||[]).map(x=>({id:String(x.id),n:String(x.pseudo||''),le:ent(x.dernier?.le),c:cartesA([x.dernier])[0]})).filter(x=>SOUSA.test('ami-'+x.id)).sort((a,b)=>b.le-a.le);chargeVigs(L.flatMap(x=>x.c||[]));
+  return L.length?`<section class="miniA"><p class="dim">Tes amis</p><div class="rail" data-s="amis">${L.map(x=>`<button data-a="ami" data-v="ami-${x.id}" aria-label="Ce que regarde ${esc(x.n)}">${portrait(x.n,x.c&&vig(x.c).img,'w154')}<span class="dim">${esc(x.n)}</span></button>`).join('')}</div></section>`:''}
 function affichesAmis(){const L=recentsA();chargeVigs(L.map(l=>l[0]));
   return L.length?`<section style="margin:0"><h2 style="margin-bottom:12px">Tes amis regardent</h2><div class="rail" data-s="amis">${L.map(l=>`<div style="width:112px">${boiteA(l[0],esc(l[0].pseudo)+(l.length>1?` et ${l.length-1} autre${l.length>2?'s':''}`:''))}</div>`).join('')}</div></section>`:''}
 /* Fiche : où en sont mes amis sur ce titre. */
@@ -1083,7 +1084,7 @@ let typeA='tv',nA=30;
 const idA=()=>sous.slice(4),nomA=()=>am()?.amis.find(x=>x.id===idA())?.pseudo||listesA.get(idA())?.pseudo||'Ami';
 V.ami=()=>{chargeAmis();const id=idA(),o=listesA.get(id);if(!ses)return V.amis();if(!o||!o.run&&!o.err&&Date.now()-o.le>3e5)chargeListeA(id);
   if(!o?.l)return `<div class="cpt"><p role="status">${o?.err?esc(o.err):'Chargement…'}</p>${o?.err&&!o.mort?'<button class="btn alt" data-a="listere">Réessayer</button>':''}</div>`;
-  const T=t=>o.l.filter(c=>c.id.startsWith(t)),L=T(typeA),l=L.slice(0,nA);chargeVigs(l);
+  const T=t=>o.l.filter(c=>c.id.startsWith(t));typeA||=T('tv').length||!T('movie').length?'tv':'movie';const L=T(typeA),l=L.slice(0,nA);chargeVigs(l);
   return `${rangeeT(o.tro)}<div class="tt"><div class="ong" role="group" aria-label="Type" style="margin-left:-18px">${[['tv','Séries'],['movie','Films']].map(([v,n])=>`<button data-a="typeami" data-v="${v}" class="${v===typeA?'on':''}" aria-pressed="${v===typeA}">${n} (${T(v).length})</button>`).join('')}</div></div>
     ${l.length?`<div class="grid">${l.map(c=>boiteA(c)).join('')}</div>`:`<p class="dim">${typeA==='tv'?'Aucune série commencée pour le moment.':'Aucun film vu pour le moment.'}</p>`}${L.length>l.length?'<button class="btn alt large plus" data-a="plusami">Voir plus</button>':''}
     <div style="margin-top:34px">${conf==='ami'?`<p style="margin-bottom:10px">Vous ne verrez plus vos titres ni vos notes, ni l'un ni l'autre.</p>`:''}<button class="${conf==='ami'?'btn':'lien non'}" data-a="retireami">${conf==='ami'?'Confirmer':'Retirer de mes amis'}</button></div>`};
@@ -1095,6 +1096,7 @@ const litPseudo=async()=>{const v=$('pseudo').value.trim();if(v.length<2)throw E
 const lienA=()=>(ANCIEN?NEUF:location.origin+location.pathname)+'#ami='+am().moi.code;
 Object.assign(A,{
   titreami(b){const i=b.dataset.id;if(shows[i])return open(i);const c=[...(am()?.recents||[]),...(listesA.get(idA())?.l||[])].find(c=>c.id===i),[t,id]=split(i);voir(connus.get(i)||{t,id:+id,y:'',syn:'',img:'',bd:'',v:0,n:0,title:c?.title||'Sans titre',...vigs[i]})},
+  ami(b){typeA='';nA=30;va('compte',b.dataset.v)},
   typeami(b){typeA=b.dataset.v;nA=30;render()},plusami(){nA+=30;render()},listere(){listesA.delete(idA());render()},amisre(){chargeAmis(true);render()},
   invitnon(){LS.del('ms-ami');invit=null;render()},invitre(){invit=null;render()},
   pseudomod(){conf='pseudo';render();$('pseudo')?.focus()},
