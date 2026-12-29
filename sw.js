@@ -6,7 +6,12 @@ self.addEventListener('fetch',e=>{
   const q=e.request,u=new URL(q.url);if(q.method!=='GET'||u.origin!==location.origin)return;
   const page=q.mode==='navigate',cle=page?'./':q;if(page&&u.pathname!==new URL('./',self.registration.scope).pathname)return;
   /* La page est toujours redemandée au site : sans cela, le navigateur peut garder l'ancienne une dizaine de minutes. */
-  e.respondWith((page?fetch(u.href,{cache:'no-cache'}):fetch(q)).then(r=>{if(r.ok){const c=r.clone();e.waitUntil(caches.open(N).then(k=>k.put(cle,c)))}return r}).catch(async()=>await caches.match(cle,{ignoreSearch:true})||Response.error()))});
+  let range;const garde=()=>caches.match(cle,{ignoreSearch:true}),
+    site=(page?fetch(u.href,{cache:'no-cache'}):fetch(q)).then(r=>{if(r.ok){const c=r.clone();range=caches.open(N).then(k=>k.put(cle,c))}return r}),
+    reponse=site.catch(async()=>await garde()||Response.error());
+  e.waitUntil(site.then(()=>range).catch(()=>{}));
+  /* Réseau trop lent : au bout de 4 s sans réponse, la page gardée s'affiche. La réponse du site, quand elle arrive, remplace la copie gardée. */
+  e.respondWith(page?Promise.race([reponse,new Promise(o=>setTimeout(o,4000))]).then(async r=>r||await garde()||reponse):reponse)});
 /* Notifications : la base envoie {t: titre, c: texte, id: série ou film, « voir » pour plusieurs films}. */
 self.addEventListener('push',e=>{let d={};try{d=e.data.json()}catch{}
   const id=/^((tv|movie)\d{1,9}|voir)$/.test(d.id)?d.id:'';
