@@ -69,6 +69,7 @@ main section{margin-bottom:30px}
 .cher{display:flex;gap:10px}.cher input{flex:1}.tri{position:relative;flex:none;width:48px;height:48px;place-items:center;border-radius:10px;background:var(--sf);color:var(--mu)}.tri.on{color:var(--ac)}.tri select{position:absolute;inset:0;height:100%;padding:0;opacity:0;cursor:pointer}.tri option{color:var(--tx);background:var(--sf)}.tri:has(:focus-visible){outline:3px solid var(--ac);outline-offset:2px}
 .nb{position:absolute;top:6px;left:6px;padding:2px 7px;border-radius:7px;background:#0f1720d9;color:var(--tx);font-size:13px;font-weight:800;line-height:1.4}
 .marque{position:absolute;top:7px;right:7px;width:28px;height:28px;border-radius:50%;background:var(--ac);color:var(--dk);display:grid;place-items:center}
+.surp{margin-bottom:16px}.surp span{display:flex;align-items:center;gap:4px}.surp img{width:24px;height:24px;margin:0;border-radius:6px}.surp small{font-size:13px;margin-left:2px}@media(max-width:359px){.surp span{display:none}}.lgp{position:absolute;left:7px;bottom:7px;display:flex;gap:4px}.post .lgp img{position:static;width:30px;height:30px;border-radius:8px;box-shadow:0 0 0 2px #0f1720b3}
 .vue{position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:11px;overflow:hidden;background:linear-gradient(160deg,#2b3d4f,#16212c)}
 .vue .av{position:absolute;inset:auto 0 0;height:5px;background:#0009}.av i,.bar i{display:block;height:100%;background:var(--ac)}
 .bar{display:block;height:5px;border-radius:3px;background:var(--ln);overflow:hidden}
@@ -392,8 +393,8 @@ const court=d=>d?new Date(d+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',
 const cle=()=>`<label for="key">Clé TMDB<small>Clé API courte ou jeton d'accès. Elle reste enregistrée sur cet appareil.</small><input id="key" type="password" autocomplete="off" spellcheck="false"></label><button class="btn" data-a="key">Enregistrer la clé</button>`;
 function grande(s){const [n,e]=next(s);return `<div class="gde"><button class="vue" ${vers(s)}>${paysage(s)}<span class="av"><i style="width:${pc(s)}%"></i></span></button><div><div><b>${esc(s.title)}</b><span class="dim">${lbl(s,n,e)}${dureeE(s,n,e,{av:', '})}</span></div>${coche(s,n,e)}</div></div>`}
 function row(s){const [n,e]=next(s),t=info(s,n,e)[0],N=sortis(s),v=vus(s).length;return `<div class="row"><button class="post" ${vers(s)}>${art(s,'w185')}</button><div><b>${esc(s.title)}</b><span>${s.film?'Film':`${lbl(s,n,e)}${t?' : '+esc(t):''}`}</span><span class="dim">${infos(s,n,e)}</span>${s.film?'':`<span class="p"><span class="bar"><i style="width:${v/N*100}%"></i></span><span class="dim">${v} sur ${N}</span></span>`}</div>${coche(s,n,e)}</div>`}
-const boite=(x,bas,a)=>{const i=x.t+x.id,s=shows[i];return `<button class="aff" ${a?`data-a="${a}" data-id="${i}"`:s?`data-a="open" data-id="${i}"`:`data-a="voirsug" data-t="${x.t}" data-id="${x.id}"`}><span class="post">${art(x,undefined,bas.includes('>'+esc(x.title)+'<'))}${s?dansL:''}</span>${bas}${duree(i,{c:1,f:futur(x)})}</button>`};
-const carte=x=>boite(x,`<b class="nom">${esc(x.title)}</b><span class="dim">${[x.t==='tv'?'Série':'Film',x.y].filter(Boolean).map(esc).join(', ')}</span>`);
+const boite=(x,bas,a,sur='')=>{const i=x.t+x.id,s=shows[i];return `<button class="aff" ${a?`data-a="${a}" data-id="${i}"`:s?`data-a="open" data-id="${i}"`:`data-a="voirsug" data-t="${x.t}" data-id="${x.id}"`}><span class="post">${art(x,undefined,bas.includes('>'+esc(x.title)+'<'))}${s?dansL:''}${sur}</span>${bas}${duree(i,{c:1,f:futur(x)})}</button>`};
+const carteL=(x,sur)=>boite(x,`<b class="nom">${esc(x.title)}</b><span class="dim">${[x.t==='tv'?'Série':'Film',x.y].filter(Boolean).map(esc).join(', ')}</span>`,'',sur),carte=x=>carteL(x);
 const dureeV=(s,l)=>{const p=esc(lieu(s)||s.net||''),o={f:1,ap:p&&', '};return (l.length===1?dureeE(s,...l[0],o):duree(s.id,o))+p};
 const topDe=t=>(reco?.tend||[]).filter(x=>x.t===t);
 /* Tops : 10 titres, puis 10 de plus à chaque « Voir plus ». La première page vient des suggestions, les suivantes de TMDB. */
@@ -415,8 +416,9 @@ function decouvrir(){
     return `<section><div class="tt"><h2>${esc(n)}</h2>${ong}</div>${l.length?`<div class="grid" id="dec">${pleines(l,o.fin).map(carte).join('')}</div>`:`<p class="dim">${o?.err?esc(o.err):o?.fin?'Rien à afficher ici pour le moment.':'Chargement…'}</p>`}${l.length&&!o.fin||o?.err?`<button class="btn alt large plus" data-a="suite">${o.err?'Réessayer':'Voir plus'}</button>`:''}</section>`}
   const R=reco;if(!R)return `<section><div class="tt"><h2>Pour toi</h2></div><p class="dim">${recoErr?esc(recoErr):'Recherche de suggestions pour toi…'}</p>${recoErr?'<button class="btn alt large plus" data-a="reessayer">Réessayer</button>':''}</section>`;
   if(!R.pour.length)return sec('Pour toi','<p class="dim">Coche des épisodes ou des films vus : cette page te proposera alors des titres proches de tes goûts.</p>');
-  const l=R.pour.filter(x=>!shows[x.t+x.id]&&!non.has(x.t+x.id)&&parType(x)),n=Math.ceil(nReco/colG)*colG;
-  return `<section><div class="tt"><h2>Pour toi</h2>${ong}</div><div class="grid" id="dec">${l.slice(0,n).map(carte).join('')||'<p class="dim" style="grid-column:1/-1">Rien à afficher ici pour le moment.</p>'}</div>${l.length>n?'<button class="btn alt large plus" data-a="suite">Voir plus</button>':''}</section>`}
+  const mes=recoMes&&plats.length>0;if(mes)chargePf();
+  const l=R.pour.filter(x=>!shows[x.t+x.id]&&!non.has(x.t+x.id)&&parType(x)&&(!mes||surMesP(x).length)),n=Math.ceil(nReco/colG)*colG;
+  return `<section><div class="tt"><h2>Pour toi</h2>${ong}</div>${boutonMes(mes)}<div class="grid" id="dec">${l.slice(0,n).map(mes?x=>carteL(x,logosMes(x)):carte).join('')||`<p class="dim" role="status" style="grid-column:1/-1">${mes&&pfErr?esc(pfErr):mes&&pfRun?'Recherche sur tes plateformes…':mes?"Aucune de ces suggestions n'est sur tes plateformes pour le moment.":'Rien à afficher ici pour le moment.'}</p>`}</div>${mes&&pfErr?'<button class="btn alt large plus" data-a="reessayer">Réessayer</button>':''}${l.length>n?'<button class="btn alt large plus" data-a="suite">Voir plus</button>':''}</section>`}
 const V={
 explorer(){catalogue();if(ex.plat==='mes'&&!mesIds().length)ex.plat='';fh=filtres();return `<div id="filtres">${fh}</div><div id="expl">${resultats()}</div>`},
 accueil(){suggest();catalogue();
@@ -509,7 +511,7 @@ async function chargeNotes(){
 function trie(v){if(!TRIL[v])return;triL=v;LS.set('ms-tri',v);render()}
 function grid(){const nf=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const a=all().filter(s=>!!s.film===(type==='film')&&(filt==='tous'||(filt==='fav'?s.fav:state(s)===filt))&&nf(s.title).includes(nf(q))).sort(RANGE[triL]);
-  return a.map(s=>`<button class="aff" ${versA(s)}><span class="post">${art(s)}${triL==='note'&&noteL(s)?`<span class="nb" role="img" aria-label="Note IMDb ${noteL(s).toFixed(1).replace('.',',')} sur 10">${noteL(s).toFixed(1).replace('.',',')}</span>`:''}</span><span class="bar"><i style="width:${pc(s)}%"></i></span><span class="dim">${avance(s)}</span>${dureeS(s)}</button>`).join('')||'<p class="dim" style="grid-column:1/-1">Rien à afficher ici pour le moment.</p>'}
+  return a.map(s=>`<button class="aff" ${versA(s)}><span class="post">${art(s,undefined,1)}${triL==='note'&&noteL(s)?`<span class="nb" role="img" aria-label="Note IMDb ${noteL(s).toFixed(1).replace('.',',')} sur 10">${noteL(s).toFixed(1).replace('.',',')}</span>`:''}</span><span class="bar"><i style="width:${pc(s)}%"></i></span><b class="nom">${esc(s.title)}</b><span class="dim">${avance(s)}</span>${dureeS(s)}</button>`).join('')||'<p class="dim" style="grid-column:1/-1">Rien à afficher ici pour le moment.</p>'}
 const TI={notifs:'Notifications',accueil:'Tv-Geek',explorer:'Explorer',voir:'À voir',venir:'À venir',series:'Ma liste',compte:'Mon compte',plats:'Mes plateformes',stats:'Mes stats',sauv:'Sauvegarde'};
 /* Au clavier : on reste sur le même bouton quand la page ou la fiche est redessinée. */
 const vise=z=>{const a=document.activeElement;return z.contains(a)&&a.dataset.a?{...a.dataset}:null};
@@ -602,9 +604,10 @@ function detail(){
   const y=d.scrollTop,rx=d.querySelector('.sais')?.scrollLeft||0,to=TO.parentNode===d,rails=glisse(d),v=vus(s),l=miss(s),nx=next(s),multi=!s.film&&s.seasons.length>1;
   if(!s.film&&!s.seasons.some(x=>x.n===sais))sais=nx?nx[0]:s.seasons.at(-1)?.n;
   const S=s.film?null:s.seasons.find(x=>x.n===sais);
-  d.innerHTML=tete(s,[(s.film?'Film':'Série')+(s.year?' de '+s.year:''),s.genre,s.film?'':s.ended?'terminée':'en cours'],true,cur)+`<div class="db">${avis(cur,s)}${regarder(cur,s,s.attente||verif.has(cur),rate.has(cur))}
+  d.innerHTML=tete(s,[(s.film?'Film':'Série')+(s.year?' de '+s.year:''),s.genre,s.film?'':s.ended?'terminée':'en cours'],true,cur)+`<div class="db">
   ${s.film?`<button class="btn large ${v.length?'alt':''}" data-a="ep" data-n="1" data-e="1">${v.length?'':CK}${v.length?'Marquer comme pas vu':"J'ai vu ce film"}</button>`:nx?`<button class="btn large" data-a="ep" data-n="${nx[0]}" data-e="${nx[1]}">${CK}J'ai vu ${multi?code(...nx):"l'épisode "+nx[1]}</button>`:s.attente?'':`<div class="etat">${v.length||s.ended?CK+(s.ended?'Série terminée':'Tu es à jour'):pasSorti(s)}</div>`}
   ${compteur(s)}
+  ${avis(cur,s)}${regarder(cur,s,s.attente||verif.has(cur),rate.has(cur))}
   ${avertit(s)||guette(s)?`<button class="btn large alt" data-a="cloche" aria-pressed="${!!s.notif}"${s.notif?' style="color:var(--ac)"':''}>${ic(CL,22)}${s.film?s.notif?'Tu seras prévenu de son arrivée':'Me prévenir quand il est sur mes plateformes':s.notif?'Tu seras prévenu':'Me prévenir des nouveaux épisodes'}</button>`:''}
   ${!s.film&&!v.length&&nx?`<label for="pos">Où en es-tu ?<select id="pos"><option value="">Pas commencée</option><option value="all">J'ai tout vu</option>${l.map(([n,e])=>`<option value="${n}x${e}">Vu jusqu'à ${code(n,e)}</option>`).join('')}</select></label>`:''}
   ${syn(s,cur)}${ficheAmis(cur)}
@@ -771,6 +774,19 @@ async function suggest(){
     LS.set('ms-reco',JSON.stringify(reco))}
   catch(e){recoErr=why(e)}
   recoSig=sig;recoRun=false;if(tab==='accueil'&&pret())render()}
+/* « Sur mes plateformes » : le choix est gardé sur l'appareil. Les plateformes des suggestions sont demandées par lots de 40, seulement quand le bouton est allumé, puis gardées avec elles.
+   Un titre resté sans réponse est redemandé à la visite suivante. */
+let recoMes=LS.get('ms-surmes')==='1',pfRun=false,pfErr='',pfFait=null;
+const pfDe=x=>{const l=reco?.pf?.[x.t+x.id];return Array.isArray(l)?l:null},surMesP=x=>(pfDe(x)||[]).filter(i=>plats.includes(i));
+async function chargePf(){
+  const R=reco;if(pfRun||pfErr||pfFait===R||!pret())return;const L=R.pour.filter(x=>!pfDe(x)).map(x=>x.t+x.id).filter(i=>ID.test(i)),lots=[],pf={...R.pf};if(!L.length)return;while(L.length)lots.push(L.splice(0,40));
+  pfRun=true;let lu=0,err;
+  await Promise.all(lots.map(async l=>{try{const r=await api('plateformes',{ids:l.join()});for(const i of l)if(Array.isArray(r?.[i])){pf[i]=r[i].filter(Number.isInteger);lu++}}catch(e){err=e}}));
+  pfRun=false;if(reco===R){if(lu){R.pf=pf;pfFait=R;LS.set('ms-reco',JSON.stringify(R))}else pfErr=why(err||Error('tmdb'))}
+  if(tab==='accueil'&&pret())render()}
+const logosP=(l,n)=>l.map(i=>cat?.find(c=>c.id===i)).filter(c=>c?.logo).slice(0,n),imgP=l=>l.map(c=>im(c.logo,'w92')).join('');
+const logosMes=x=>{const l=logosP(surMesP(x),2);return l.length?`<span class="lgp" role="img" aria-label="Sur ${esc(l.map(c=>c.n).join(' et '))}">${imgP(l)}</span>`:''};
+const boutonMes=on=>{const l=logosP(mesPlats().map(c=>c.id).filter(i=>plats.includes(i)),3),x=plats.length-l.length;return `<button class="chip surp ${on?'on':''}" data-a="surmes" aria-pressed="${on}">${on?ic('M5 12.500l5 5L19.500 7',18,3):''}Sur mes plateformes${l.length?`<span aria-hidden="true">${imgP(l)}${x>0?`<small>+${x}</small>`:''}</span>`:''}</button>`};
 const trouve=(t,id)=>[...(reco?.pour||[]),...(reco?.tend||[]),...topP.tv.l,...topP.movie.l,...Object.values(pop).flatMap(o=>o.l),...[...expl.values()].flatMap(o=>o.l)].find(x=>x.t===t&&x.id===+id);
 
 /* --- recherche --- */
@@ -795,7 +811,7 @@ async function search(){const t=$('s').value.trim(),n=++seq;$('msg').textContent
    Chaque écran ouvert ajoute une étape à l'historique : p = étape ajoutée par l'appli, d = une fenêtre (fiche ou recherche) est ouverte.
    d compte les fenêtres empilées (recherche, puis fiches ouvertes l'une depuis l'autre), f = titre affiché, y = position dans la fiche. */
 /* Après une panne, les suggestions sont redemandées. */
-const relance=()=>{if(recoErr){recoErr='';recoSig=''}for(const [c,o] of expl)if(o.err&&!o.l.length)expl.delete(c)};
+const relance=()=>{pfErr='';if(recoErr){recoErr='';recoSig=''}for(const [c,o] of expl)if(o.err&&!o.l.length)expl.delete(c)};
 function va(t,s=''){relance();const c=t!==tab||s!==sous;tab=t;sous=s;conf='';cmsg='';ordre={};if(c)history.pushState({tab,sous,p:1},'');render();scrollTo(0,0)}
 const ouverte=()=>document.querySelector('dialog[open]');
 let depart=null;
@@ -874,7 +890,7 @@ const A={
   del(){if(!confirmDel){confirmDel=true;return detail()}const id=cur,s=shows[id],dans=Object.entries(mesL).filter(([,o])=>id in o.m).map(([i,o])=>[i,o.m[id]]);delete shows[id];save(id);for(const [i] of dans){delete mesL[i].m[id];save(i)}const pile=history.state?.d>1;quitte();if(!pile)render();toast(s.title+' : supprimé','Annuler',()=>{shows[id]=s;save(id);for(const [i,t] of dans)if(mesL[i]){mesL[i].m[id]=t;save(i)}render()})},
   gen(b){gen=b.dataset.v;nReco=12;render()},plat(b){plat=+b.dataset.v;render()},suite(b){b.disabled=true;if(plat)populaires();else{nReco+=12;render()}},
   etype(b){filtre('t',b.dataset.v)},exfiltres(){exOuv=!exOuv;render()},eraz(){Object.assign(ex,ZERO);render()},exmasque(){exMasque=!exMasque;LS.set('ms-masque',exMasque?'1':'');render()},eplus(){const o=expl.get(JSON.stringify(demande()));if(o)o.but=montres(o).length+20;explore();render()},
-  topplus(b){topPlus(b.dataset.v)},reessayer(){relance();render()},choisir(){va('compte','plats')},sous(b){const v=b.dataset.v;if(!v&&history.state?.p)history.back();else va(tab==='series'?'series':'compte',v)},sais(b){sais=+b.dataset.n;noteEp='';detail()},
+  topplus(b){topPlus(b.dataset.v)},reessayer(){relance();render()},choisir(){va('compte','plats')},surmes(){const vide=!plats.length;recoMes=vide||!recoMes;LS.set('ms-surmes',recoMes?'1':'');nReco=12;pfErr='';if(!vide)return render();va('compte','plats');toast("Choisis d'abord tes plateformes")},sous(b){const v=b.dataset.v;if(!v&&history.state?.p)history.back();else va(tab==='series'?'series':'compte',v)},sais(b){sais=+b.dataset.n;noteEp='';detail()},
   palm(){palm=!palm;detail()},vaep(b){const e=b.dataset.e;sais=+b.dataset.n;noteEp='';detail();$('dlg').querySelector(`[data-ep="${e}"]`)?.scrollIntoView({block:'center'})},
   epn(b){const x=k(sais,b.dataset.e);noteEp=noteEp===x?'':x;if(noteEp)chargeResumes(vueId(),sais);detail()},
   reresume(){chargeResumes(vueId(),sais);detail()},veps(){chargeEpisodes(vueId())},
