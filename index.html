@@ -55,7 +55,7 @@ main section{margin-bottom:30px}
 .tt{display:flex;align-items:center;gap:18px;margin-bottom:12px}.tt h2{flex:1}
 .ong button{padding-left:18px;font-weight:700;color:var(--mu)}.ong .on{color:var(--ac)}.ong{display:flex;flex:none}.ong small{font-size:13px;font-weight:600}
 .lst{display:flex;align-items:center;gap:14px;width:100%;min-height:86px;border-bottom:1px solid var(--ln);padding:8px 0}.lst>span:last-of-type{flex:1}.lst b{display:block;font-size:17px;line-height:1.2;overflow-wrap:anywhere}.pile{display:flex;width:112px;flex:none}.pile .post{width:46px;flex:none;border-radius:7px;box-shadow:0 0 0 2px var(--bg)}.pile .post+.post{margin-left:-13px}.pile .ph{display:none}
-.aff>b{font-size:14px;line-height:1.25;overflow-wrap:anywhere}.choixl [aria-pressed=false] .marque{display:none}.choixl [aria-pressed=true] .post{outline:2px solid var(--ac);outline-offset:2px}.choix .chip{white-space:normal;overflow-wrap:anywhere;max-width:100%}.lform{display:grid;gap:12px;max-width:620px;margin-bottom:18px}.duoL{display:flex;flex-wrap:wrap;gap:10px;max-width:460px;margin-bottom:18px}.duoL .btn{flex:1 1 auto;padding:10px 12px}.titL{margin:26px 0 4px}.prise{display:flex;flex-direction:column;min-width:0}.prise>.aff{flex:1}.prise>.dim,.prise>.lien{display:flex;align-items:center;gap:5px;min-height:44px;font-size:14px}
+.aff>b{font-size:14px;line-height:1.25;overflow-wrap:anywhere}.choixl [aria-pressed=false] .marque{display:none}.choixl [aria-pressed=true] .post{outline:2px solid var(--ac);outline-offset:2px}.choix .chip{white-space:normal;overflow-wrap:anywhere;max-width:100%}.lform{display:grid;gap:12px;max-width:620px;margin-bottom:18px}.duoL{display:flex;flex-wrap:wrap;gap:10px;max-width:460px;margin-bottom:18px}.duoL .btn{flex:1 1 auto;padding:10px 12px}.titL{margin:26px 0 4px}.prise{display:flex;flex-direction:column;min-width:0}.prise>.aff{flex:1}.choixl [aria-pressed=true] .aj,.choixl [aria-pressed=false] .dl{display:none}.choixl .aj,.choixl .dl{display:flex;align-items:center;gap:5px;font-size:14px;padding-top:6px}.choixl .aj{color:var(--ac);font-weight:700}.choixl .dl{color:var(--mu)}.droitL{display:grid;gap:8px;border-top:1px solid var(--ln);padding-top:12px;margin-top:4px}.prise>.dim,.prise>.lien{display:flex;align-items:center;gap:5px;min-height:44px;font-size:14px}
 @media(max-width:389px){.ong4 button{line-height:1.2}.ong4 small{display:block}}
 
 .rail{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px}.rail::-webkit-scrollbar{display:none}.rail>*{flex:none}
@@ -462,36 +462,75 @@ stats(){
 sauv(){return `<div class="cpt"><p>${compte?'Ta liste est déjà gardée en ligne, sur ton compte. Tu peux aussi en télécharger une copie.':"Ta liste est enregistrée uniquement sur cet appareil. Garde une copie de temps en temps : effacer les données du navigateur l'efface aussi."}</p><div class="acts"><button class="btn" data-a="export">Télécharger une copie</button><button class="btn alt" data-a="file">Restaurer un fichier</button></div><label for="imp">Ou coller une copie<small>Les données copiées depuis l'ancienne version fonctionnent aussi.</small><textarea id="imp" rows="3"></textarea></label><div class="acts"><button class="btn alt" data-a="restore">Restaurer</button></div></div>`},
 cle(){return `<div class="cpt"><h2>Bienvenue</h2><p>Pour afficher les affiches, les résumés et les dates, l'appli a besoin d'une clé TMDB. Tu ne la saisis qu'une fois.</p>${cle()}<p class="dim">Ta clé se trouve sur <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org, dans Paramètres puis API</a>.</p></div>`}
 };
-/* --- listes perso : elles ne rangent que des titres de « Ma liste ». Privées, sauf si on en partage une (section plus bas) --- */
+/* --- listes perso : elles acceptent tout titre, même déjà vu ou absent de « Ma liste », et n'y changent rien. Privées, sauf si on en partage une (section plus bas) ---
+   Une liste a une clé : « liste12 » chez moi, « de-<lien>-liste12 » pour celle d'un ami. Son écran d'ajout a la même clé, suivie de « -choix ». */
 let qL='',nomF=null;
 const sansAcc=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const parNom=()=>Object.entries(mesL).sort((a,b)=>a[1].n.localeCompare(b[1].n,'fr'));
-const titresL=o=>Object.keys(o.m).filter(i=>shows[i]).sort((a,b)=>o.m[b]-o.m[a]).map(i=>({id:i,...shows[i]}));
+const cleV=()=>sous.replace(/-choix$/,''),titresL=o=>Object.keys(o.m).sort((a,b)=>o.m[b]-o.m[a]).map(i=>({id:i,title:''})),nomL=c=>mesL[c]?.n||nomRecu(c);
+const dansC=(c,i)=>mesL[c]?i in mesL[c].m:!!recuesL.get(c)?.l?.some(x=>x.id===i),jePeux=c=>!!mesL[c]||!!(recuesL.get(c)?.modif??recues().find(x=>x.cle===c)?.modif);
+const nomT=x=>vig(x).title||(vigKo.has(x.id)?'Titre introuvable':'Chargement…'),imgT=x=>({title:nomT(x),img:vig(x).img});
+/* Sous l'affiche : où j'en suis si je suis ce titre, sinon l'année. */
+const etatL=i=>{const s=shows[i];return !s?esc(vig({id:i}).y||''):s.film&&vus(s).length?'Déjà vu par toi':!s.film&&state(s)==='fin'?'Déjà vue par toi':avance(s)};
+const dureT=i=>shows[i]?dureeS({id:i,...shows[i]}):duree(i,{c:1});
+const moinsL=(a,i,t)=>`<button class="lien" data-a="${a}" data-id="${i}" aria-label="Retirer ${esc(t)} de la liste">${ic('M5 12h14',16,2.8)}Retirer</button>`;
+const affL=x=>`<div class="prise"><button class="aff" data-a="titreami" data-id="${x.id}"><span class="post">${art(imgT(x),undefined,1)}</span><b class="nom">${esc(nomT(x))}</b><span class="dim">${etatL(x.id)}</span>${dureT(x.id)}</button>${moinsL('lote',x.id,nomT(x))}</div>`;
 const nTitres=n=>n?n+(n>1?' titres':' titre'):'Vide pour le moment';
 const champL=(id,a,mot,v='')=>`<form class="lform"><label for="${id}">Nom de la liste<input id="${id}" maxlength="40" autocomplete="off" placeholder="À voir en famille" value="${esc(v)}"></label><div class="acts"><button class="btn" data-a="${a}">${mot}</button><button type="button" class="btn alt" data-a="lnon">Annuler</button></div></form>`;
 const ligneL=(v,n,d,T)=>`<button class="lst" data-a="lva" data-v="${v}"><span class="pile">${T.slice(0,3).map(s=>`<span class="post">${art(s,'w185')}</span>`).join('')||'<span class="post"></span>'}</span><span><b>${esc(n)}</b><span class="dim">${d}</span></span>${ic('M9 5l7 7-7 7',20)}</button>`;
 function pageListes(){
-  const L=parNom(),R=recues();chargeAmis();chargeVigs(R.flatMap(x=>x.debut));listesVues(R);
+  const L=parNom(),R=recues();chargeAmis();chargeVigs([...R.flatMap(x=>x.debut),...L.flatMap(([,o])=>titresL(o).slice(0,3))]);listesVues(R);
   return (conf==='nouvliste'?champL('nl','lcree','Créer'):`${L.length?'':'<p class="dim" style="margin-bottom:14px">Range tes séries et tes films comme tu veux, par exemple « À voir en famille ». Toi seul vois tes listes, sauf si tu en partages une avec un ami.</p>'}<button class="btn ${L.length?'alt':''}" data-a="lnouv">${ic('M12 5v14M5 12h14',22,2.6)}Nouvelle liste</button>`)
-    +(R.length?`<h2 class="titL">Partagées avec toi</h2>${R.map(x=>ligneL(x.cle,x.n,nTitres(x.nb)+', par '+esc(x.pseudo),x.debut.map(c=>({title:c.title,img:vig(c).img})))).join('')}${L.length?'<h2 class="titL" style="margin-top:30px">Mes listes</h2>':''}`:'')
-    +`<div${R.length?'':' style="margin-top:10px"'}>${L.map(([i,o])=>{const T=titresL(o);return ligneL(i,o.n,nTitres(T.length)+avecL(i),T)}).join('')}</div>`}
+    +(R.length?`<h2 class="titL">Partagées avec toi</h2>${R.map(x=>ligneL(x.cle,x.n,nTitres(x.nb)+', par '+esc(x.pseudo),x.debut.map(imgT))).join('')}${L.length?'<h2 class="titL" style="margin-top:30px">Mes listes</h2>':''}`:'')
+    +`<div${R.length?'':' style="margin-top:10px"'}>${L.map(([i,o])=>{const T=titresL(o);return ligneL(i,o.n,nTitres(T.length)+avecL(i),T.slice(0,3).map(imgT))}).join('')}</div>`}
 function maListe(){
-  if(SOUSR.test(sous))return listeRecue();
-  const [id,choix]=sous.split('-'),o=mesL[id];type='listes';if(!o)return vide("Cette liste n'existe plus",'Elle a été supprimée.',false);
-  if(choix)return all().length?`<div class="tt"><p style="flex:1">Touche un titre pour l'ajouter, retouche-le pour le retirer. Tes épisodes vus et tes notes ne changent pas.</p><button class="btn" data-a="sous" data-v="">Terminé</button></div><input id="ql" type="search" placeholder="Chercher dans ma liste" aria-label="Chercher dans ma liste" value="${esc(qL)}"><div class="grid choixl" id="gridl" style="margin-top:18px">${choixL()}</div>`:vide('Ta liste est vide','Ajoute d\'abord une série ou un film, tu pourras ensuite le ranger ici.');
-  const T=titresL(o);
-  return (conf==='nomliste'?champL('rl','lnom','Enregistrer',o.n):'')+`<p class="dim" style="margin-bottom:12px">${nTitres(T.length)}${avecL(id)}</p><div class="duoL"><button class="btn ${T.length?'alt':''}" data-a="lva" data-v="${id}-choix">${ic('M12 5v14M5 12h14',22,2.6)}${T.length?'Ajouter ou retirer':'Ajouter des titres'}</button><button class="btn ${T.length?'':'alt'}" data-a="lpartage" aria-expanded="${conf==='partage'}">${ic('M4 12l16-7-6 15-3-6z',20,2.2)}Partager</button></div>${conf==='partage'?partageL(id):''}
-    <div class="grid">${T.map(s=>`<button class="aff" ${versA(s)}><span class="post">${art(s,undefined,1)}</span><b>${esc(s.title)}</b><span class="dim">${avance(s)}</span>${dureeS(s)}</button>`).join('')}</div>
-    <div class="acts" style="margin-top:28px">${conf==='nomliste'?'':'<button class="btn alt" data-a="lrenom">Renommer</button>'}<button class="btn ${conf==='supprliste'?'':'alt'}" data-a="lsuppr">${conf==='supprliste'?'Confirmer la suppression':'Supprimer la liste'}</button></div>${conf==='supprliste'?`<p class="dim" style="margin-top:8px">Les titres restent dans Ma liste.${partsL(id).length?` ${nomsA(partsL(id))} ne ${partsL(id).length>1?'verront':'verra'} plus cette liste.`:''}</p>`:''}`}
+  const id=cleV(),choix=id!==sous,o=mesL[id];if(SOUSR.test(id))return listeRecue();
+  type='listes';if(!o)return vide("Cette liste n'existe plus",'Elle a été supprimée.',false);
+  if(choix)return ecranChoix(id);
+  /* Un ami peut l'avoir changée : on relit le compte, au plus toutes les 30 secondes. */
+  if(ses&&partsL(id).some(f=>droitL(id,f))&&Date.now()-relueL>3e4){relueL=Date.now();plusTard()}
+  const T=titresL(o),l=T.slice(0,Math.ceil(nR/colG)*colG);chargeVigs(l);
+  return (conf==='nomliste'?champL('rl','lnom','Enregistrer',o.n):'')+`<p class="dim" style="margin-bottom:12px">${nTitres(T.length)}${avecL(id)}</p><div class="duoL"><button class="btn ${T.length?'alt':''}" data-a="lva" data-v="${id}-choix">${ic('M12 5v14M5 12h14',22,2.6)}${T.length?'Ajouter':'Ajouter des titres'}</button><button class="btn ${T.length?'':'alt'}" data-a="lpartage" aria-expanded="${conf==='partage'}">${ic('M4 12l16-7-6 15-3-6z',20,2.2)}Partager</button></div>${conf==='partage'?partageL(id):''}
+    <div class="grid" id="recu">${l.map(affL).join('')}</div>${T.length>l.length?'<button class="btn alt large plus" data-a="plusrecu">Voir plus</button>':''}
+    <div class="acts" style="margin-top:28px">${conf==='nomliste'?'':'<button class="btn alt" data-a="lrenom">Renommer</button>'}<button class="btn ${conf==='supprliste'?'':'alt'}" data-a="lsuppr">${conf==='supprliste'?'Confirmer la suppression':'Supprimer la liste'}</button></div>${conf==='supprliste'?`<p class="dim" style="margin-top:8px">Tes épisodes vus et tes notes ne changent pas.${partsL(id).length?` ${nomsA(partsL(id))} ne ${partsL(id).length>1?'verront':'verra'} plus cette liste.`:''}</p>`:''}`}
+let relueL=0;
+/* Écran d'ajout : mes titres d'abord, puis ceux de TMDB dès qu'on écrit. Toucher une affiche ajoute, la retoucher retire. */
+const ecranChoix=c=>`<div class="tt"><p style="flex:1">Mets ce que tu veux ici, même un titre déjà vu. « Ma liste » ne change pas.</p><button class="btn" data-a="sous" data-v="">Terminé</button></div><input id="ql" type="search" maxlength="150" placeholder="Chercher un film ou une série" aria-label="Chercher un film ou une série" value="${esc(qL)}"><div class="choixl" id="gridl" style="margin-top:18px">${choixL()}</div>`;
+let trouvL={q:'',l:[],etat:''},attL; /* dernière recherche de cet écran. etat : run pendant la demande, sinon le message d'erreur */
 function choixL(){
-  const id=sous.split('-')[0],m=mesL[id]?.m||{},a=all().filter(s=>sansAcc(s.title).includes(sansAcc(qL))).sort((x,y)=>x.title.localeCompare(y.title,'fr'));
-  return a.map(s=>`<button class="aff" data-a="lrange" data-v="${id}" data-id="${esc(s.id)}" aria-pressed="${s.id in m}"><span class="post">${art(s,undefined,1)}<span class="marque">${ic('M5 12.500l5 5L19.500 7',18,3)}</span></span><b>${esc(s.title)}</b>${dureeS(s)}</button>`).join('')||'<p class="dim" style="grid-column:1/-1">Aucun titre trouvé.</p>'}
+  const c=cleV(),q=qL.trim(),a=all().filter(s=>sansAcc(s.title).includes(sansAcc(q))).sort((x,y)=>x.title.localeCompare(y.title,'fr')),T=trouvL.q===q?trouvL.l.filter(x=>!shows[x.id]):[],cherche=q.length>1&&(trouvL.q!==q||trouvL.etat==='run');
+  const g=l=>`<div class="grid">${l.map(x=>`<button class="aff" data-a="lrange" data-v="${c}" data-id="${x.id}" aria-pressed="${dansC(c,x.id)}"><span class="post">${art(imgT(x),undefined,1)}<span class="marque">${ic('M5 12.500l5 5L19.500 7',18,3)}</span></span><b>${esc(nomT(x))}</b><span class="dim">${etatL(x.id)}</span>${dureT(x.id)}<span class="aj">${ic('M12 5v14M5 12h14',16,2.8)}Ajouter</span><span class="dl">Dans la liste</span></button>`).join('')}</div>`;
+  return (a.length?(q?'<h2 class="titL" style="margin:0 0 12px">Dans Ma liste</h2>':'')+g(a):'')
+    +(T.length?`<h2 class="titL" style="margin:${a.length?'30px':0} 0 12px">${a.length?'Autres titres':'Résultats'}</h2>`+g(T):cherche?'<p class="dim" role="status" style="margin-top:18px">Recherche…</p>':q.length>1&&trouvL.etat?`<p class="dim" role="status" style="margin-top:18px">${esc(trouvL.etat)}</p>`:a.length?'':`<p class="dim" role="status">${q?'Aucun résultat. Essaie le titre original.':'Écris le nom d\'un film ou d\'une série.'}</p>`)}
+const dessineL=()=>{if($('gridl'))$('gridl').innerHTML=choixL()};
+async function chercheL(){const q=qL.trim();if(q.length<2||trouvL.q===q&&!trouvL.etat)return;const o=trouvL={q,l:[],etat:'run'};dessineL();
+  try{const bon=l=>l.filter(x=>ID.test(x.media_type+x.id));let l=bon((await api('search/multi',{query:q})).results||[]);if(trouvL!==o)return;
+    if(!l.length&&!all().some(s=>sansAcc(s.title).includes(sansAcc(q)))){l=bon(await proches(q));if(trouvL!==o)return}
+    o.l=l.map(x=>{const m=mini(x),i=m.t+m.id;vigs[i]??={...m,syn:m.syn.slice(0,900),le:0};return {id:i}});o.etat=''}
+  catch(e){if(trouvL!==o)return;o.etat=why(e)}
+  dessineL()}
+/* Ajoute ou retire un titre, dans ma liste ou dans celle d'un ami qui me laisse la modifier. L'écran change tout de suite ; si la base refuse, on revient en arrière. */
+let modV=0,fileL=Promise.resolve(); /* modV change à chaque modification faite ici : une liste demandée avant ne l'efface pas. fileL : une demande après l'autre. */
+async function bascule(c,i,oui,le){
+  if(!ID.test(i)||!jePeux(c)||dansC(c,i)===oui)return true;
+  if(oui){if(titresC(c).length>=MAXT){toast('Cette liste est pleine');return false}const x=vigs[i]||connus.get(i);if(!shows[i]&&x){const {t,id,title,y,syn,img,bd,v,n}=x;vigs[i]={t,id,title,y,syn:String(syn||'').slice(0,900),img,bd,v,n,le:Date.now()};gardeVigs()}}
+  if(mesL[c]){if(oui)mesL[c].m[i]=le||Date.now();else delete mesL[c].m[i];return save(c)}
+  const change=(o,oui)=>{const l=o.l.filter(x=>x.id!==i);o.l=oui?[{id:i,title:''},...l]:l;const a=(amis?.listes||[]).find(x=>'de-'+x.ami+'-'+x.liste===c);if(a){a.nb=o.l.length;a.debut=o.l.slice(0,3).map(x=>({id:x.id,t:x.title}))}},[,ami,liste]=SOUSR.exec(c),uid=ses?.uid;
+  change(recuesL.get(c),oui);modV++;
+  const p=fileL.then(()=>rpc('tv_liste_ranger',{p_ami:ami,p_liste:liste,p_titre:i,p_oui:oui}));fileL=p.catch(()=>{});
+  try{await p;modV++;return true}
+  catch(e){modV++;const o=recuesL.get(c);if(ses?.uid!==uid||!o?.l)return false;change(o,!oui);if(/lecture_seule|plus_partagee/.test(e.message)){o.modif=false;o.le=0;chargeAmis(true)}render();toast(dit(e));return false}}
+const titresC=c=>mesL[c]?Object.keys(mesL[c].m):recuesL.get(c)?.l||[];
+function retireL(c,i,fiche){const le=mesL[c]?.m[i],n=nomL(c);if(!dansC(c,i))return render();const p=bascule(c,i,false),pile=history.state?.d>1;if(fiche)quitte();if(!fiche||!pile)render();
+  p.then(ok=>{if(ok)toast('Retiré de « '+n+' ».'+(shows[i]?' Ton visionnage et tes stats ne changent pas.':''),'Annuler',()=>{bascule(c,i,true,le);render()})})}
 /* Dans la fiche : une pastille par liste. */
-const rangeF=id=>`<div><h3 style="font-size:17px;margin-bottom:10px">Mes listes</h3>${Object.keys(mesL).length||nomF===null?`<div class="choix" role="group" aria-label="Mes listes" style="margin-bottom:${nomF===null?0:14}px">${parNom().map(([i,o])=>{const d=id in o.m;return `<button class="chip ${d?'on':''}" data-a="lrange" data-v="${i}" data-id="${id}" aria-pressed="${d}">${esc(o.n)}</button>`}).join('')}${nomF===null?`<button class="chip" data-a="lnouvf">${ic('M12 5v14M5 12h14',18,2.6)}Nouvelle liste</button>`:''}</div>`:''}${nomF===null?'':champL('nlf','lcreef','Créer et ranger',nomF)}</div>`;
-/* En bas de la fiche. Ouverte depuis une liste, elle permet de l'en retirer sans rien effacer d'autre. */
-const enleveF=id=>{const o=mesL[sous],ici=o&&id in o.m,dans=Object.values(mesL).some(l=>id in l.m);
-  return `<div class="acts">${ici?`<button class="btn alt" data-a="lretire">Retirer de « ${esc(o.n)} »</button>`:''}<button class="btn alt" data-a="upd">Actualiser la fiche</button><button class="${confirmDel?'btn':'btn alt'}" data-a="del">${confirmDel?'Confirmer la suppression':dans?'Supprimer de partout':'Supprimer de ma liste'}</button></div>`
-    +(confirmDel?`<p class="dim">${dans?`Ce titre quittera Ma liste et toutes tes listes. Les épisodes cochés et tes notes seront effacés. ${ici?`Pour les garder, touche plutôt le bouton Retirer de « ${esc(o.n)} ».`:"Pour l'enlever d'une seule liste, touche son nom dans « Mes listes », plus haut."}`:'Les épisodes cochés et tes notes seront effacés aussi.'}</p>`:'')};
+const rangeF=id=>{const R=recues().filter(x=>x.modif),P=[...parNom().map(([i,o])=>[i,esc(o.n),true]),...R.map(x=>{const o=recuesL.get(x.cle);if(!o||!o.run&&!o.err&&Date.now()-o.le>6e4)chargeRecue(x.cle);return [x.cle,esc(x.n)+' ('+esc(x.pseudo)+')',!!o?.l]})];
+  return `<div><h3 style="font-size:17px;margin-bottom:10px">Mes listes</h3>${P.length||nomF===null?`<div class="choix" role="group" aria-label="Mes listes" style="margin-bottom:${nomF===null?0:14}px">${P.map(([c,n,pret])=>{const d=dansC(c,id);return `<button class="chip ${d?'on':''}" data-a="lrange" data-v="${c}" data-id="${id}" aria-pressed="${d}" ${pret?'':'disabled'}>${n}</button>`}).join('')}${nomF===null?`<button class="chip" data-a="lnouvf">${ic('M12 5v14M5 12h14',18,2.6)}Nouvelle liste</button>`:''}</div>`:''}${nomF===null?'':champL('nlf','lcreef','Créer et ranger',nomF)}</div>`};
+/* En bas de la fiche. Ouverte depuis une liste, elle permet de l'en retirer, et rien d'autre. Ouverte ailleurs, elle permet de supprimer le titre de Ma liste : il reste dans les listes. */
+const retirerF=id=>{const c=tab==='series'?cleV():'';return c&&jePeux(c)&&dansC(c,id)?`<button class="btn alt" data-a="lretire">Retirer de « ${esc(nomL(c))} »</button>`:''};
+const enleveF=id=>{const ici=retirerF(id);
+  return `<div class="acts">${ici}<button class="btn alt" data-a="upd">Actualiser la fiche</button>${ici?'':`<button class="${confirmDel?'btn':'btn alt'}" data-a="del">${confirmDel?'Confirmer la suppression':'Supprimer de ma liste'}</button>`}</div>`
+    +(confirmDel&&!ici?`<p class="dim">Les épisodes cochés et tes notes seront effacés aussi.${Object.values(mesL).some(l=>id in l.m)?' Ce titre restera dans tes listes perso.':''}</p>`:'')};
 function creeL(nom){
   const n=nomNet(nom);if(!n){toast('Donne un nom à ta liste');return ''}
   if(Object.keys(mesL).length>=MAXL){toast('Tu as déjà '+MAXL+' listes, le maximum');return ''}
@@ -526,7 +565,7 @@ const revise=(z,ds,C)=>{if(ds)[...z.querySelectorAll('[data-a]')].find(e=>C.ever
 function render(){
   const f=document.activeElement?.id,champs=['q','imp','key','mail','mdp','mdp2','pseudo','collelien','nl','rl','qb'],keep=champs.slice(1).map(i=>[i,$(i)?.value]),pos={};
   document.querySelectorAll('main [data-s]').forEach(r=>pos[r.dataset.s]=r.scrollLeft);
-  const ok=pret(),home=!recup&&ok&&tab==='accueil';$('ttl').textContent=ok&&!recup?tab==='series'&&sous?SOUSR.test(sous)?nomRecu():mesL[sous.split('-')[0]]?.n||'Ma liste':tab==='compte'&&SOUSA.test(sous)?nomA():TI[tab==='compte'&&sous||tab]:'Tv-Geek';$('ret').hidden=!(ok&&(tab==='compte'||tab==='series')&&sous);$('plus').hidden=!ok||!!recup||tab==='compte'||tab==='series'&&!!sous;$('gear').hidden=!ok;$('gear').className=tab==='compte'?'on':'';pastille();$('hd').className=home?'home':'';document.querySelector('nav').hidden=!ok;
+  const ok=pret(),home=!recup&&ok&&tab==='accueil';$('ttl').textContent=ok&&!recup?tab==='series'&&sous?SOUSR.test(cleV())?nomRecu():mesL[cleV()]?.n||'Ma liste':tab==='compte'&&SOUSA.test(sous)?nomA():TI[tab==='compte'&&sous||tab]:'Tv-Geek';$('ret').hidden=!(ok&&(tab==='compte'||tab==='series')&&sous);$('plus').hidden=!ok||!!recup||tab==='compte'||tab==='series'&&!!sous;$('gear').hidden=!ok;$('gear').className=tab==='compte'?'on':'';pastille();$('hd').className=home?'home':'';document.querySelector('nav').hidden=!ok;
   document.querySelectorAll('nav button').forEach(b=>{const o=b.dataset.tab===tab;b.className=o?'on':'';o?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
   const ds=vise($('main'));
   /* Explorer : les menus restent en place si rien n'y change, sinon un menu ouvert se refermerait sous le doigt. */
@@ -607,7 +646,6 @@ function detail(){
   if(qui)return personne();
   if(pv)return apercu();
   const s=shows[cur],d=$('dlg');if(!s){d.close();return}
-  const na=document.activeElement?.id==='nlf'?document.activeElement.selectionStart:-1;
   const y=d.scrollTop,rx=d.querySelector('.sais')?.scrollLeft||0,to=TO.parentNode===d,rails=glisse(d),v=vus(s),l=miss(s),nx=next(s),multi=!s.film&&s.seasons.length>1;
   if(!s.film&&!s.seasons.some(x=>x.n===sais))sais=nx?nx[0]:s.seasons.at(-1)?.n;
   const S=s.film?null:s.seasons.find(x=>x.n===sais);
@@ -624,9 +662,9 @@ function detail(){
   <div><h3 style="font-size:17px">Ma note</h3><div class="stars" role="group" aria-label="Ma note">${[1,2,3,4,5].map(i=>`<button data-a="rate" data-v="${i}" class="${i<=(s.rate||0)?'on':''}" aria-label="${i} sur 5">★</button>`).join('')}</div></div>
   ${sup(cur)}
   ${enleveF(cur)}</div>`;
-  if(to)d.append(TO);remet(d,cur,rails);if(na>=0&&$('nlf')){$('nlf').focus({preventScroll:true});$('nlf').setSelectionRange(na,na)}d.scrollTop=y;remetSais(d,rx,y)}
+  if(to)d.append(TO);remet(d,cur,rails);d.scrollTop=y;remetSais(d,rx,y)}
 function apercu(){const x=pv,d=$('dlg'),to=TO.parentNode===d,y=d.scrollTop,rx=d.querySelector('.sais')?.scrollLeft||0,rails=glisse(d);
-  d.innerHTML=tete(x,[(x.t==='tv'?'Série':'Film')+(x.y?' de '+x.y:'')],false,x.t+x.id)+`<div class="db">${avis(x.t+x.id,x)}${regarder(x.t+x.id,x,!x.on&&!x.echec,x.echec)}<button class="btn large" data-a="sugadd">Ajouter à ma liste</button><div class="acts">${annonce(x.t+x.id,x)}<button class="btn alt" data-a="sugvu">Déjà vu</button><button class="btn alt" data-a="sugnon">Pas intéressé</button>${conseille(x.t+x.id)}</div>${syn(x,x.t+x.id)}${ficheAmis(x.t+x.id)}${x.t==='tv'?episodesApercu(x.t+x.id):''}${x.par?.length?`<p class="dim">Suggéré parce que tu as vu ${esc(x.par.slice(0,3).join(', '))}.</p>`:''}${sup(x.t+x.id)}</div>`;
+  d.innerHTML=tete(x,[(x.t==='tv'?'Série':'Film')+(x.y?' de '+x.y:'')],false,x.t+x.id)+`<div class="db">${avis(x.t+x.id,x)}${regarder(x.t+x.id,x,!x.on&&!x.echec,x.echec)}<button class="btn large" data-a="sugadd">Ajouter à ma liste</button><div class="acts">${annonce(x.t+x.id,x)}<button class="btn alt" data-a="sugvu">Déjà vu</button><button class="btn alt" data-a="sugnon">Pas intéressé</button>${conseille(x.t+x.id)}${retirerF(x.t+x.id)}</div>${rangeF(x.t+x.id)}${syn(x,x.t+x.id)}${ficheAmis(x.t+x.id)}${x.t==='tv'?episodesApercu(x.t+x.id):''}${x.par?.length?`<p class="dim">Suggéré parce que tu as vu ${esc(x.par.slice(0,3).join(', '))}.</p>`:''}${sup(x.t+x.id)}</div>`;
   if(to)d.append(TO);remet(d,x.t+x.id,rails);d.scrollTop=y;remetSais(d,rx,y);
 }
 
@@ -660,8 +698,8 @@ function sup(id){const o=sups.get(id);
   const sim=o.sim.filter(x=>!non.has(x.t+x.id));
   return `<div class="sup">${o.cast.length||o.par.length?`<section><h3>Casting</h3>${o.par.length?`<div class="par"><span class="dim">${id.startsWith('tv')?'Créée':'Réalisé'} par</span>${o.par.map(x=>`<button class="lien" data-a="qui" data-id="${x.id}">${esc(x.n)}</button>`).join('')}</div>`:''}${o.cast.length?`<div class="rail" data-s="cast" role="group" aria-label="Casting">${o.cast.map(tuile).join('')}</div>`:''}</section>`:''}${sim.length?`<section><h3>Titres similaires</h3><div class="rail" data-s="sim">${sim.map(x=>`<div style="width:116px">${boite(x,`<span class="dim">${esc(x.title)}</span>`,'sim')}</div>`).join('')}</div></section>`:''}</div>`}
 /* Une fiche redessinée garde la position de ses rangées ; une autre fiche repart du début. */
-const glisse=d=>({c:document.activeElement?.id==='cmot'?document.activeElement.selectionStart:-1,id:d.dataset.vue,b:vise(d),p:[...d.querySelectorAll('.sup [data-s]')].map(r=>[r.dataset.s,r.scrollLeft])});
-const remet=(d,id,g)=>{d.dataset.vue=id;if(g.id===id)for(const [k,x] of g.p){const r=d.querySelector(`.sup [data-s=${k}]`);if(r&&x)r.scrollLeft=x}if(g.id===id)revise(d,g.b,['a','id','v','t','n','e']);if(g.c>=0&&$('cmot')){$('cmot').focus({preventScroll:true});$('cmot').setSelectionRange(g.c,g.c)}};
+const glisse=d=>({c:/^(cmot|nlf)$/.test(document.activeElement?.id)?document.activeElement.selectionStart:-1,f:document.activeElement?.id,id:d.dataset.vue,b:vise(d),p:[...d.querySelectorAll('.sup [data-s]')].map(r=>[r.dataset.s,r.scrollLeft])});
+const remet=(d,id,g)=>{d.dataset.vue=id;if(g.id===id)for(const [k,x] of g.p){const r=d.querySelector(`.sup [data-s=${k}]`);if(r&&x)r.scrollLeft=x}if(g.id===id)revise(d,g.b,['a','id','v','t','n','e']);if(g.c>=0&&$(g.f)){$(g.f).focus({preventScroll:true});$(g.f).setSelectionRange(g.c,g.c)}};
 
 /* --- personnes : page d'un acteur ou d'un réalisateur, suivi et prochaines sorties --- */
 const pers=new Map();
@@ -831,7 +869,7 @@ const repere=()=>{if($('dlg').open&&history.state?.f&&history.state.f===vueId())
 const sansFenetre=f=>{const d=history.state?.d;if(d){addEventListener('popstate',f,{once:true});history.go(-d)}else f()};
 const quitte=()=>{if($('dlg').open&&history.state?.d>1)history.back();else $('dlg').close()};
 function revoir(s){if(SID.test(s.f)&&estP(s.f))voirQui(s.f);else if(shows[s.f])open(s.f);else if(connus.has(s.f))voir(connus.get(s.f));else return $('dlg').close();$('dlg').scrollTop=s.y||0;if(!TO.hidden)$('dlg').append(TO)}
-function voir(x){repere();qui=null;consF=null;connus.set(x.t+x.id,x);pv=x;cur=null;sais=0;noteEp='';palm=false;chercheNote(x.t+x.id);chargeSup(x.t+x.id);complete(x);apercu();montre($('dlg'),x.t+x.id);$('dlg').scrollTop=0}
+function voir(x){repere();qui=null;consF=null;nomF=null;connus.set(x.t+x.id,x);pv=x;cur=null;sais=0;noteEp='';palm=false;chercheNote(x.t+x.id);chargeSup(x.t+x.id);complete(x);apercu();montre($('dlg'),x.t+x.id);$('dlg').scrollTop=0}
 addEventListener('popstate',e=>{const s=e.state;if(!s?.tab)return;if(s.d){if(!ouverte())history.back();else if($('dlg').open)s.f?revoir(s):$('dlg').close();else if(s.f)history.back();return}
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());const so=sousOk(s.tab,s.sous);if(s.tab===tab&&so===sous)return;tab=s.tab;sous=so;conf='';cmsg='';ordre={};render()});
 
@@ -894,7 +932,7 @@ const A={
   rate(b){const s=shows[cur],v=+b.dataset.v;s.rate=s.rate===v?0:v;save(cur);render()},
   fav(){shows[cur].fav=!shows[cur].fav;save(cur);render()},stop(){shows[cur].stop=!shows[cur].stop;save(cur);render()},
   async upd(b){b.disabled=true;try{await maj(cur);render();toast('Fiche actualisée')}catch(e){b.disabled=false;toast(why(e))}},
-  del(){if(!confirmDel){confirmDel=true;return detail()}const id=cur,s=shows[id],dans=Object.entries(mesL).filter(([,o])=>id in o.m).map(([i,o])=>[i,o.m[id]]);delete shows[id];save(id);for(const [i] of dans){delete mesL[i].m[id];save(i)}const pile=history.state?.d>1;quitte();if(!pile)render();toast(s.title+' : supprimé','Annuler',()=>{shows[id]=s;save(id);for(const [i,t] of dans)if(mesL[i]){mesL[i].m[id]=t;save(i)}render()})},
+  del(){if(!confirmDel){confirmDel=true;return detail()}const id=cur,s=shows[id];delete shows[id];save(id);const pile=history.state?.d>1;quitte();if(!pile)render();toast(s.title+' : supprimé','Annuler',()=>{shows[id]=s;save(id);render()})},
   gen(b){gen=b.dataset.v;nReco=12;render()},plat(b){plat=+b.dataset.v;render()},suite(b){b.disabled=true;if(plat)populaires();else{nReco+=12;render()}},
   etype(b){filtre('t',b.dataset.v)},exfiltres(){exOuv=!exOuv;render()},eraz(){Object.assign(ex,ZERO);render()},exmasque(){exMasque=!exMasque;LS.set('ms-masque',exMasque?'1':'');render()},eplus(){const o=expl.get(JSON.stringify(demande()));if(o)o.but=montres(o).length+20;explore();render()},
   topplus(b){topPlus(b.dataset.v)},reessayer(){relance();render()},choisir(){va('compte','plats')},surmes(){const vide=!plats.length;recoMes=vide||!recoMes;LS.set('ms-surmes',recoMes?'1':'');nReco=12;pfErr='';if(!vide)return render();va('compte','plats');toast("Choisis d'abord tes plateformes")},sous(b){const v=b.dataset.v;if(!v&&history.state?.p)history.back();else va(tab==='series'?'series':'compte',v)},sais(b){sais=+b.dataset.n;noteEp='';detail()},
@@ -906,12 +944,11 @@ const A={
   lva(b){const v=b.dataset.v;qL='';nR=30;if(recuesL.get(v)?.err)recuesL.delete(v);va('series',v)},lnouv(){conf='nouvliste';render();$('nl')?.focus()},lrenom(){conf='nomliste';render();scrollTo(0,0);$('rl')?.focus()},
   lnouvf(){nomF='';detail();$('nlf')?.focus()},lnon(){if($('dlg').open){nomF=null;detail()}else{conf='';render()}},
   lcree(){const i=creeL($('nl').value);if(i){save(i);va('series',i)}},
-  lcreef(){const t=cur,i=creeL($('nlf').value);if(i){mesL[i].m[t]=Date.now();nomF=null;save(i);render();toast('Rangé dans « '+mesL[i].n+' »')}},
+  lcreef(){const t=vueId(),i=creeL($('nlf').value);if(i){save(i);bascule(i,t,true);nomF=null;render();toast('Rangé dans « '+mesL[i].n+' »')}},
   lnom(){const i=sous,n=nomNet($('rl').value);if(!mesL[i])return render();if(!n)return toast('Donne un nom à ta liste');if(memeNom(n,i))return;mesL[i].n=n;save(i);conf='';render()},
-  lrange(b){const o=mesL[b.dataset.v],i=b.dataset.id;if(!o||!shows[i])return render();
-    if(i in o.m)delete o.m[i];else if(Object.keys(o.m).length>=MAXT)return toast('Cette liste est pleine');else o.m[i]=Date.now();
-    save(b.dataset.v);if(b.closest('#gridl'))b.setAttribute('aria-pressed',i in o.m);else render()},
-  lretire(){const l=sous,o=mesL[l],i=cur;if(!o||!(i in o.m))return render();const t=o.m[i];delete o.m[i];save(l);const pile=history.state?.d>1;quitte();if(!pile)render();toast('Retiré de « '+o.n+' ». Tes vus et tes notes sont gardés.','Annuler',()=>{if(mesL[l]){mesL[l].m[i]=t;save(l)}render()})},
+  lrange(b){const c=b.dataset.v,i=b.dataset.id;if(!jePeux(c))return render();bascule(c,i,!dansC(c,i));if(b.closest('#gridl'))b.setAttribute('aria-pressed',dansC(c,i));else render()},
+  lretire(){retireL(cleV(),vueId(),true)},
+  lote(b){const n=document.activeElement===b?[...document.querySelectorAll('#recu [data-a=lote]')].indexOf(b):-1;retireL(cleV(),b.dataset.id);if(n>=0){const L=document.querySelectorAll('#recu [data-a=lote]');(L[Math.min(n,L.length-1)]||document.querySelector('main [data-a=lva]'))?.focus({preventScroll:true})}},
   lsuppr(){if(conf!=='supprliste'){conf='supprliste';return render()}const i=sous,o=mesL[i];conf='';if(o){delete mesL[i];save(i)}if(history.state?.p)history.back();else va('series');if(o)toast(o.n+' : liste supprimée','Annuler',()=>{mesL[i]=o;save(i);render()})},
   type(b){conf='';type=b.dataset.v;filt='tous';q='';render()},
   filt(b){filt=b.dataset.v;render()},
@@ -933,7 +970,7 @@ document.addEventListener('pointerdown',ev=>{const b=ev.pointerType==='mouse'&&!
 document.addEventListener('pointercancel',()=>{appui=null},true);
 document.addEventListener('pointerup',ev=>{const a=appui,{clientX:x,clientY:y,timeStamp:t}=ev;appui=null;if(!a||a.b.isConnected)return;
   setTimeout(()=>{if(clicVu>=t)return;const n=cible(document.elementFromPoint(x,y));if(n&&!n.disabled&&empreinte(n)===a.e)n.click()})},true);
-document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='q'){q=t.value;$('grid').innerHTML=grid()}if(t.id==='ql'){qL=t.value;$('gridl').innerHTML=choixL()}if(t.id==='nlf')nomF=t.value;if(t.id==='cmot'&&consF)consF.mot=t.value;if(t.id==='s'){clearTimeout(st);st=setTimeout(search,350)}});
+document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='q'){q=t.value;$('grid').innerHTML=grid()}if(t.id==='ql'){qL=t.value;dessineL();clearTimeout(attL);attL=setTimeout(chercheL,350)}if(t.id==='nlf')nomF=t.value;if(t.id==='cmot'&&consF)consF.mot=t.value;if(t.id==='s'){clearTimeout(st);st=setTimeout(search,350)}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='key')document.querySelector('[data-a=key]').click()});
 document.addEventListener('change',ev=>{const fi=/^f-(genre|annee|note|duree|plat|tri)$/.exec(ev.target.id);if(fi)return filtre(fi[1],ev.target.value);if(ev.target.id==='f-ordre')return trie(ev.target.value);if(ev.target.id==='file'&&ev.target.files[0])ev.target.files[0].text().then(restore);
   if(ev.target.id==='pos'&&ev.target.value){const s=shows[cur],v=ev.target.value,id=cur,was={...s.w},l=s.last;for(const [n,e] of miss(s)){s.w[k(n,e)]=0;if(v===k(n,e))break}s.last=Date.now();save(id);const nx=next(s);sais=nx?nx[0]:sais;render();toast('Progression enregistrée','Annuler',()=>back(id,was,l),1)}});
@@ -1231,7 +1268,9 @@ async function chargeVigs(L){
   const l=[...new Set(L.map(c=>c.id))].filter(i=>!shows[i]&&!vigs[i]&&!vigRun.has(i)&&!vigKo.has(i));if(!l.length||!pret())return;l.forEach(i=>vigRun.add(i));let n=0;
   const w=async()=>{while(l.length){const i=l.shift(),[t,id]=split(i);try{const m=mini(await api(t+'/'+id),t);vigs[i]={...m,syn:m.syn.slice(0,900),le:Date.now()};n++}catch{vigKo.add(i)}vigRun.delete(i)}};
   await Promise.all([w(),w(),w(),w()]);if(!n)return;
-  LS.set('ms-vig',JSON.stringify(Object.fromEntries(Object.entries(vigs).sort((a,b)=>b[1].le-a[1].le).slice(0,120))));if(ecranA())render()}
+  gardeVigs();if(ecranA())render()}
+const gardeVigs=()=>LS.set('ms-vig',JSON.stringify(Object.fromEntries(Object.entries(vigs).sort((a,b)=>b[1].le-a[1].le).slice(0,120))));
+addEventListener('online',()=>vigKo.clear());
 const boiteA=(c,haut)=>`<button class="aff" data-a="titreami" data-id="${c.id}"><span class="post">${art({title:c.title,img:vig(c).img})}${shows[c.id]?dansL:''}</span>${haut?`<b style="overflow-wrap:anywhere">${haut}</b>`:''}<span class="dim">${ouA(c)}</span>${duree(c.id,{c:1})}</button>`;
 /* Ce que les amis ont regardé en dernier, sur la page Amis. Un titre vu par plusieurs amis n'est montré qu'une fois. */
 const recentsA=()=>{const M=new Map();for(const c of am()?.recents||[])M.has(c.id)?M.get(c.id).push(c):M.set(c.id,[c]);return [...M.values()].slice(0,12)};
@@ -1286,7 +1325,7 @@ const agit=async(b,f)=>{b.disabled=true;dire('');try{await f()}catch(e){b.disabl
 const litPseudo=async()=>{const v=$('pseudo').value.trim();if(v.length<2)throw Error('pseudo_invalide');const moi=await rpc('tv_ami_profil',{p_pseudo:v});if(am()){amis.moi={trophees:{},...amis.moi,...moi};publieT()}};
 const lienA=()=>(ANCIEN?NEUF:location.origin+location.pathname)+'#ami='+am().moi.code;
 Object.assign(A,{
-  titreami(b){const i=b.dataset.id;if(shows[i])return open(i);const c=[...(am()?.recents||[]),...(listesA.get(idA())?.l||[]),...(recuesL.get(sous)?.l||[])].find(c=>c.id===i),[t,id]=split(i);voir(connus.get(i)||{t,id:+id,y:'',syn:'',img:'',bd:'',v:0,n:0,title:c?.title||'Sans titre',...vigs[i]})},
+  titreami(b){const i=b.dataset.id;if(shows[i])return open(i);const c=[...(am()?.recents||[]),...(listesA.get(idA())?.l||[]),...(recuesL.get(cleV())?.l||[])].find(c=>c.id===i),[t,id]=split(i);voir(connus.get(i)||{t,id:+id,y:'',syn:'',img:'',bd:'',v:0,n:0,title:c?.title||'Sans titre',...vigs[i]})},
   ami(b){typeA='';nA=30;va('compte',b.dataset.v)},
   vacons(){sansFenetre(()=>va('compte','amis'))},
   /* La cloche en haut : les conseils d'abord, sinon la liste qu'on vient de partager avec moi. */
@@ -1316,40 +1355,44 @@ function apresEntree(){invit=null;if(LS.get('ms-ami'))va('compte','amis');else c
 addEventListener('hashchange',()=>{if(!prendLien())return;tab='compte';sous='amis';conf='';cmsg='';history.replaceState({tab,sous},'');document.querySelectorAll('dialog[open]').forEach(d=>d.close());render();scrollTo(0,0)});
 
 /* --- liste partagée : une de mes listes montrée à un ami, ou la sienne montrée à moi ---
-   Rien n'est recopié : la base lit la liste de son propriétaire au moment où on l'ouvre, et vérifie l'accord. Seul le propriétaire la modifie. */
-Object.assign(DIT,{liste_absente:"Cette liste n'est pas encore sur ton compte. Réessaie dans un instant.",plus_partagee:"Cette liste n'est plus partagée avec toi.",trop_partages:'Tu partages déjà 50 listes avec cet ami, le maximum.'});
+   Rien n'est recopié : la base lit la liste de son propriétaire au moment où on l'ouvre, et vérifie l'accord. Le propriétaire choisit, ami par ami : regarder seulement, ou ajouter et retirer aussi (modif). Les vus et les notes ne voyagent pas. */
+Object.assign(DIT,{liste_absente:"Cette liste n'est pas encore sur ton compte. Réessaie dans un instant.",plus_partagee:"Cette liste n'est plus partagée avec toi.",trop_partages:'Tu partages déjà 50 listes avec cet ami, le maximum.',lecture_seule:'Ton ami ne te laisse plus modifier cette liste.',liste_pleine:'Cette liste est pleine.'});
 const SOUSR=/^de-([0-9a-f-]{36})-(liste[1-9]\d{0,8})$/;
 let recuesL=new Map(),partV=0,partRun='',nR=30; /* recuesL : contenu des listes ouvertes. partV change à chaque partage fait ici : une réponse demandée avant ne l'efface pas. */
 const nomAmi=i=>String(am()?.amis.find(x=>x.id===i)?.pseudo||''),nomR=s=>nomNet(String(s??'').replace(/[\u202a-\u202e\u2066-\u2069]/g,''))||'Sans nom';
 const nomsA=l=>{const n=l.map(i=>esc(nomAmi(i)));return n.length<3?n.join(' et '):`${n[0]}, ${n[1]} et ${n.length-2} autre${n.length>3?'s':''}`};
-const partsL=id=>(Array.isArray(am()?.partages)?amis.partages:[]).filter(x=>x.liste===id&&nomAmi(x.ami)).map(x=>x.ami),avecL=id=>{const P=partsL(id);return P.length?', partagée avec '+nomsA(P):''};
-const recues=()=>(Array.isArray(am()?.listes)?amis.listes:[]).map(x=>({cle:'de-'+x?.ami+'-'+x?.liste,n:nomR(x?.n),nb:ent(x?.nb),pseudo:nomAmi(x?.ami),debut:cartesA(x?.debut),lu:x?.lu!==false})).filter(x=>SOUSR.test(x.cle)&&x.pseudo);
+const partsL=id=>(Array.isArray(am()?.partages)?amis.partages:[]).filter(x=>x.liste===id&&nomAmi(x.ami)).map(x=>x.ami),droitL=(id,f)=>!!am()?.partages?.some(x=>x.liste===id&&x.ami===f&&x.modif===true),avecL=id=>{const P=partsL(id);return P.length?', partagée avec '+nomsA(P):''};
+/* Le nom manque pour un titre que le propriétaire n'a pas dans Ma liste : il vient alors de TMDB. */
+const titresR=l=>(Array.isArray(l)?l:[]).filter(c=>ID.test(c?.id)).map(c=>({id:c.id,title:String(c.t||'').slice(0,200)}));
+const recues=()=>(Array.isArray(am()?.listes)?amis.listes:[]).map(x=>({cle:'de-'+x?.ami+'-'+x?.liste,n:nomR(x?.n),nb:ent(x?.nb),pseudo:nomAmi(x?.ami),debut:titresR(x?.debut),lu:x?.lu!==false,modif:x?.modif===true})).filter(x=>SOUSR.test(x.cle)&&x.pseudo);
 const listesNeuves=()=>recues().filter(x=>!x.lu);
 /* Une liste affichée est vue : la cloche s'éteint, sur tous mes appareils. */
 const luRun=new Set();
 function listesVues(L){L=L.filter(x=>!x.lu&&!luRun.has(x.cle));if(!L.length||document.hidden)return;const K=L.map(x=>x.cle),uid=ses.uid;K.forEach(c=>luRun.add(c));
   rpc('tv_listes_lues',{p_cles:K.map(c=>c.slice(3))}).then(()=>{K.forEach(c=>luRun.delete(c));if(am()?.uid!==uid)return;partV++;for(const x of amis.listes||[])if(K.includes('de-'+x.ami+'-'+x.liste))x.lu=true;pastille()},()=>setTimeout(()=>K.forEach(c=>luRun.delete(c)),5e3))}
-const nomRecu=()=>recuesL.get(sous)?.n||recues().find(x=>x.cle===sous)?.n||'Liste partagée';
+const nomRecu=(c=cleV())=>recuesL.get(c)?.n||recues().find(x=>x.cle===c)?.n||'Liste partagée';
 /* Chez moi : à qui montrer cette liste. */
 function partageL(id){const a=am(),P=partsL(id),carte=(t,h)=>`<div class="carte" style="margin-bottom:22px;max-width:620px"><h2 style="font-size:17px">${t}</h2>${h}</div>`;
   if(!ses)return carte('Partager cette liste','<p>Il faut un compte pour montrer une liste à un ami.</p><div class="acts"><button class="btn" data-a="vers">Mon compte</button></div>');
   chargeAmis();if(!a)return carte('Partager cette liste',`<p class="dim" role="status">${amisErr?esc(amisErr):'Chargement…'}</p>${amisErr?'<div class="acts"><button class="btn alt" style="background:var(--ln)" data-a="amisre">Réessayer</button></div>':''}`);
   if(!a.amis.length)return carte('Partager cette liste',`<p>Invite d'abord un ami, tu pourras ensuite lui montrer cette liste.</p><div class="acts"><button class="btn" data-a="vacons">Inviter un ami</button></div>`);
   return carte('Partager avec',`<div class="choix" role="group" aria-label="Partager avec">${a.amis.map(x=>{const o=P.includes(x.id);return `<button class="chip ${o?'on':''}" style="${o?'':'background:var(--ln)'}${partRun===x.id?';opacity:.6':''}" data-a="lpart" data-v="${esc(x.id)}" aria-pressed="${o}">${o?ic('M5 12.500l5 5L19.500 7',18,3):''}${esc(x.pseudo)}</button>`}).join('')}</div>
-    <p class="dim">${P.length?`${nomsA(P)} ${P.length>1?'voient':'voit'} cette liste et ce que tu y ajoutes. Toi seul peux la modifier.`:'La personne choisie sera prévenue. Elle verra cette liste et ce que tu y ajoutes, et toi seul pourras la modifier.'}</p>`)}
+    ${P.map(f=>{const n=esc(nomAmi(f)),d=droitL(id,f);return `<div class="droitL"><p><b>${n}</b> peut :</p><div class="choix" role="group" aria-label="Ce que ${n} peut faire">${[['Regarder',false],['Ajouter et retirer',true]].map(([t,v])=>`<button class="chip ${v===d?'on':''}" style="${v===d?'':'background:var(--ln)'}${partRun===f?';opacity:.6':''}" data-a="ldroit" data-v="${esc(f)}" data-n="${+v}" aria-pressed="${v===d}">${t}</button>`).join('')}</div></div>`}).join('')}
+    <p class="dim">${P.length?P.some(f=>droitL(id,f))?'Chacun garde ses propres vus et ses propres notes.':`${nomsA(P)} ${P.length>1?'voient':'voit'} cette liste et ce que tu y ajoutes. Toi seul peux la modifier.`:'La personne choisie sera prévenue et verra cette liste. Tu pourras aussi la laisser ajouter et retirer des titres.'}</p>`)}
 /* Chez l'ami : la liste reçue. */
-function listeRecue(){type='listes';if(!ses)return vide('Liste partagée','Connecte-toi à ton compte pour la revoir.',false);
-  chargeAmis();const o=recuesL.get(sous);if(!o||!o.run&&!o.err&&Date.now()-o.le>6e4)chargeRecue(sous);
+function listeRecue(){const c=cleV();type='listes';if(!ses)return vide('Liste partagée','Connecte-toi à ton compte pour la revoir.',false);
+  chargeAmis();const o=recuesL.get(c);if(!o||!o.run&&!o.err&&Date.now()-o.le>6e4)chargeRecue(c);
   if(!o?.l)return o?.mort?vide("Cette liste n'est plus partagée","Ton ami a arrêté le partage ou supprimé la liste.",false):`<div class="cpt"><p role="status">${o?.err?esc(o.err):'Chargement…'}</p>${o?.err?'<div class="acts"><button class="btn alt" data-a="recuere">Réessayer</button></div>':''}</div>`;
-  const L=o.l,l=L.slice(0,Math.ceil(nR/colG)*colG);chargeVigs(l);listesVues(recues().filter(x=>x.cle===sous));
-  return `<p class="dim" style="margin-bottom:16px">${nTitres(L.length)}, partagée par ${esc(o.pseudo)}</p><div class="grid" id="recu">${l.map(c=>{const x=vig(c),t=esc(x.title);return `<div class="prise"><button class="aff" data-a="titreami" data-id="${c.id}"><span class="post">${art(x,undefined,1)}${shows[c.id]?dansL:''}</span><b class="nom">${t}</b>${duree(c.id,{c:1})}</button>${shows[c.id]?'<span class="dim">Dans ta liste</span>':`<button class="lien" data-a="prends" data-id="${c.id}" aria-label="Ajouter ${t} à ma liste" ${adding.has(c.id)?'disabled':''}>${ic('M12 5v14M5 12h14',16,2.8)}Ajouter</button>`}</div>`}).join('')}</div>
+  if(c!==sous&&o.modif)return ecranChoix(c);
+  const L=o.l,l=L.slice(0,Math.ceil(nR/colG)*colG);chargeVigs(l);listesVues(recues().filter(x=>x.cle===c));
+  return `<p class="dim" style="margin-bottom:${o.modif?12:16}px">${nTitres(L.length)}, partagée par ${esc(o.pseudo)}</p>${o.modif?`<div class="duoL"><button class="btn" data-a="lva" data-v="${c}-choix">${ic('M12 5v14M5 12h14',22,2.6)}${L.length?'Ajouter':'Ajouter des titres'}</button></div>`:''}<div class="grid" id="recu">${l.map(c=>{if(o.modif)return affL(c);const t=esc(nomT(c));return `<div class="prise"><button class="aff" data-a="titreami" data-id="${c.id}"><span class="post">${art(imgT(c),undefined,1)}${shows[c.id]?dansL:''}</span><b class="nom">${t}</b>${duree(c.id,{c:1})}</button>${shows[c.id]?'<span class="dim">Dans ta liste</span>':`<button class="lien" data-a="prends" data-id="${c.id}" aria-label="Ajouter ${t} à ma liste" ${adding.has(c.id)?'disabled':''}>${ic('M12 5v14M5 12h14',16,2.8)}Ajouter</button>`}</div>`}).join('')}</div>
     ${L.length>l.length?'<button class="btn alt large plus" data-a="plusrecu">Voir plus</button>':''}<div style="margin-top:28px"><button class="btn ${conf==='lquitte'?'':'alt'}" data-a="lquitte">${conf==='lquitte'?'Confirmer : ne plus suivre':'Ne plus suivre cette liste'}</button>${conf==='lquitte'?`<p class="dim" style="margin-top:8px">Pour la revoir, il faudra que ${esc(o.pseudo)} la partage à nouveau avec toi.</p>`:''}</div>`}
-async function chargeRecue(c){const [,ami,liste]=SOUSR.exec(c),o={...recuesL.get(c),run:true,err:''},uid=ses?.uid;recuesL.set(c,o);
-  try{const r=await rpc('tv_liste_ami',{p_ami:ami,p_liste:liste});if(ses?.uid!==uid)return recuesL.delete(c);o.l=cartesA(r.titres);o.n=nomR(r.n);o.pseudo=String(r.pseudo||'');o.mort=false}
+async function chargeRecue(c){const [,ami,liste]=SOUSR.exec(c),o={...recuesL.get(c),run:true,err:''},uid=ses?.uid,v=modV;recuesL.set(c,o);
+  try{const r=await rpc('tv_liste_ami',{p_ami:ami,p_liste:liste});if(ses?.uid!==uid)return recuesL.delete(c);if(v===modV||!o.l)o.l=titresR(r.titres);o.modif=r.modif===true;o.n=nomR(r.n);o.pseudo=String(r.pseudo||'');o.mort=false}
   catch(e){o.err=dit(e);if(o.mort=e.message==='plus_partagee'){delete o.l;amisLe=0}}
-  o.le=Date.now();o.run=false;if(tab==='series'&&sous===c)render()}
+  o.le=v===modV?Date.now():Date.now()-55e3;o.run=false;if(tab==='series'&&cleV()===c)render();else if($('dlg').open&&!qui)detail()}
 Object.assign(A,{
-  lpartage(){conf=conf==='partage'?'':'partage';render()},plusrecu(){nR+=30;render()},recuere(){recuesL.delete(sous);render()},
+  lpartage(){conf=conf==='partage'?'':'partage';render()},plusrecu(){nR+=30;render()},recuere(){recuesL.delete(cleV());render()},
   async lpart(b){const id=sous,f=b.dataset.v,n=nomAmi(f),oui=!partsL(id).includes(f);if(partRun||!mesL[id]||!n)return;partRun=f;render();
     /* La base ne peut montrer qu'une liste qu'elle a déjà : une liste toute neuve est envoyée d'abord. */
     try{if(oui&&aEnvoyer().includes(id)){await synchro();if(aEnvoyer().includes(id))throw Error(erreur||'liste_absente')}
@@ -1358,6 +1401,10 @@ Object.assign(A,{
       /* Comme pour un conseil : la notification part vers les appareils de l'ami, s'il les a activées. Un échec ne change rien au partage. */
       if(oui)jeton().then(at=>appel('/functions/v1/notif',{liste:{ami:f,liste:id}},{jeton:at})).catch(()=>{})}
     catch(e){toast(dit(e));if(e.message==='plus_ami')chargeAmis(true)}
+    partRun='';render()},
+  async ldroit(b){const id=sous,f=b.dataset.v,n=nomAmi(f),oui=b.dataset.n==='1';if(partRun||!n||!partsL(id).includes(f)||droitL(id,f)===oui)return;partRun=f;render();
+    try{await rpc('tv_liste_droit',{p_ami:f,p_liste:id,p_oui:oui});partV++;const x=am()?.partages?.find(x=>x.ami===f&&x.liste===id);if(x)x.modif=oui;toast(oui?n+' peut maintenant ajouter et retirer des titres':n+' peut seulement regarder cette liste')}
+    catch(e){toast(e.message==='plus_partagee'?"Cette liste n'est plus partagée avec "+n+'.':dit(e));chargeAmis(true)}
     partRun='';render()},
   async prends(b){const i=b.dataset.id,clavier=document.activeElement===b;if(shows[i]||adding.has(i))return;adding.add(i);b.disabled=true;
     try{await add(...split(i));toast(shows[i].title+' : ajouté',shows[i].film?'Ouvrir':"Dire où j'en suis",()=>shows[i]&&open(i))}catch(e){toast(why(e))}
