@@ -218,7 +218,7 @@ async function api(path,p={},K=''){
   if(!K&&!sansRelais)try{return await tmdb(path,p,'')}catch(e){
     if(e.message==='absent'){sansRelais=true;adresse();if(!key){besoin=true;render()}}else if(!key||e.message==='tmdb'&&e.status===404)throw e}
   if(!K&&!key)throw Error('cle');return tmdb(path,p,K||key)}
-const cadence=[]; /* heures des dernières demandes, pour l'import */
+const cadence=[],debit=()=>{while(cadence[0]<Date.now()-3e5)cadence.shift();return cadence.length}; /* heures des demandes des 5 dernières minutes : le relais en accepte 600 */
 async function tmdb(path,p,K){
   const u=new URL((K?'https://api.themoviedb.org/3/':RELAIS)+path),h={};for(const [a,b] of Object.entries({language:'fr-FR',...p}))u.searchParams.set(a,b);
   if(K.length>60)h.Authorization='Bearer '+K;else if(K)u.searchParams.set('api_key',K);
@@ -658,31 +658,38 @@ const pers=new Map();
 const portrait=(n,img,w='w185')=>`<span class="post"><span class="ph">${esc(String(n).split(/\s+/).map(m=>m[0]).join('').slice(0,3))}</span>${img?im(img,w):''}</span>`;
 const tuile=x=>`<button class="act" data-a="qui" data-id="${x.id}">${portrait(x.n,x.img)}<b>${esc(x.n)}</b>${x.r?`<span class="dim">${esc(x.r)}</span>`:''}</button>`;
 const METIER={Acting:['Interprétation','Actrice','Acteur'],Directing:['Réalisation','Réalisatrice','Réalisateur'],Writing:['Scénario','Scénariste','Scénariste'],Production:['Production','Productrice','Producteur'],Creator:['Création','Créatrice','Créateur'],Sound:['Musique et son','Musique et son','Musique et son'],Camera:['Image','Image','Image'],Editing:['Montage','Monteuse','Monteur']};
+/* Techniciens : tout ce qu'ils ont fait dans leur propre métier. */
+const TECH={Sound:'Musique et son',Camera:'Image',Editing:'Montage',Art:'Décors','Costume & Make-Up':'Costumes et maquillage','Visual Effects':'Effets visuels',Lighting:'Lumière'};
 const POSTE={Director:'Réalisation','Co-Director':'Réalisation','Series Director':'Réalisation',Creator:'Création'},ECRIT={Writer:'Scénario',Screenplay:'Scénario',Teleplay:'Scénario'},OEUVRE={Novel:'Roman','Short Story':'Nouvelle',Book:'Livre','Comic Book':'Bande dessinée','Graphic Novel':'Bande dessinée',Story:'Histoire','Original Story':'Histoire',Characters:'Personnages'};
 /* Métiers qui ne comptent que pour une personne dont c'est le métier : un acteur qui a seulement produit un film n'est pas dans ce film. */
 const ART={Writing:ECRIT,Sound:{'Original Music Composer':'Musique',Music:'Musique','Main Title Theme Composer':'Générique'},Camera:{'Director of Photography':'Image'},Production:{Producer:'Production','Executive Producer':'Production'},Editing:{Editor:'Montage'},Art:{'Production Design':'Décors'},'Costume & Make-Up':{'Costume Design':'Costumes'},'Visual Effects':{'Visual Effects Supervisor':'Effets visuels'}};
 /* Passages en tant que soi-même : gardés dans une fiction, un spectacle à son nom ou un documentaire que la personne présente, pas dans une émission, une cérémonie ou un gala.
    Rôle joué dans un programme classé « émission » (sketchs quotidiens) : gardé à partir de 3 épisodes. */
 const SOI=/(^|[\/,(&])\s*((self|himself|herself|themselves)\b(?![\s-]+destruct)|(lui|elle|soi|eux|elles)-mêmes?)/i,FICTION=[18,80,9648,10759,10765];
-function joue(x,nom){const r=String(x.character||''),G=x.genre_ids||[],un=(...l)=>l.some(g=>G.includes(g)),n=x.episode_count||0;
+function joue(x,nom){const r=String(x.character||''),G=x.genre_ids||[],un=(...l)=>l.some(g=>G.includes(g)),n=x.episode_count||0,t=' '+plat1(x.title||x.name||'')+' ',sien=plat1(nom).split(' ').some(m=>m.length>3&&t.includes(' '+m+' '));
   if(/archiv/i.test(r)&&(SOI.test(r)||un(10767,10763)))return false;
-  if(/host|present/i.test(r)&&n>=10)return true; /* c'est son émission */
+  if(/host|present/i.test(r)&&n>=10||sien&&n>=5)return true; /* c'est son émission */
   if(un(10767,10763))return !!r&&!SOI.test(r)&&!un(99)&&n>=3;
   if(!SOI.test(r))return true;
-  if(un(99))return /narrat|present|host/i.test(r)||n>=5;
+  if(un(10764)&&n>=10&&!/guest|contestant/i.test(r))return true; /* chef, juré ou coach attitré */
+  if(un(99))return /narrat|present|host/i.test(r)||n>=5||sien&&(x.vote_count>=20||n>=2)||x.media_type==='movie'&&x.vote_count>=500&&!/uncredited/i.test(r); /* Friends : Les Retrouvailles */
   if(x.media_type==='tv')return un(...FICTION)&&!un(10762,10764);
-  const t=' '+plat1(x.title)+' ';return x.vote_count>=50||G.some(g=>![35,10402,10751,10770].includes(g))||plat1(nom).split(' ').some(m=>m.length>3&&t.includes(' '+m+' '))}
+  return x.vote_count>=50||G.some(g=>![35,10402,10751,10770].includes(g))||sien}
 function lisPers(d){
-  const C=d.combined_credits||{},M=new Map(),P=new Map(),t=today(),art=ART[d.known_for_department]||{};
+  const C=d.combined_credits||{},M=new Map(),P=new Map(),t=today(),K=d.known_for_department,art=ART[K]||{},merci=x=>/thanks|songs?$|playback/i.test(x.job);
+  const role=x=>SOI.exec(x.character)?.index===0?['Soi-même','Elle-même','Lui-même'][d.gender]||'Soi-même':String(x.character||'').replace(/ ?\((voice|uncredited)\)/g,'').slice(0,80);
   const mets=(x,r,a)=>{const m=mini(x),i=m.t+m.id;if(!ID.test(i))return;const o=M.get(i)||{...m,d:m.t==='movie'&&datesFR.get(m.id)||date(x.release_date||x.first_air_date),r:[],a};if(r&&!o.r.includes(r))o.r.push(r);M.set(i,o);const p=date(x.first_credit_air_date);if(p&&!(P.get(i)<=p))P.set(i,p)};
   for(const x of C.crew||[]){const r=POSTE[x.job]||art[x.job];if(r)mets(x,r,!POSTE[x.job]&&art!==ECRIT)}
-  for(const x of C.cast||[])if(joue(x,d.name))mets(x,SOI.exec(x.character)?.index===0?['Soi-même','Elle-même','Lui-même'][d.gender]||'Soi-même':String(x.character||'').replace(/ ?\((voice|uncredited)\)/g,'').slice(0,80),true);
+  for(const x of C.cast||[])if(joue(x,d.name))mets(x,role(x),true);
   /* Écrit sans jouer ni réaliser. Une œuvre adaptée en petit film d'amateur, presque sans vote, ne compte pas. */
   const deja=new Set(M.keys());for(const x of C.crew||[]){const r=ECRIT[x.job]||OEUVRE[x.job],q=date(x.release_date||x.first_air_date);if(r&&!deja.has(x.media_type+x.id)&&(ECRIT[x.job]||x.vote_count>=10||!q||q>=t))mets(x,r,false)}
+  if(TECH[K])for(const x of C.crew||[])if(x.department===K&&!merci(x)&&!M.has(x.media_type+x.id))mets(x,TECH[K],true);
+  /* Rien de tout ça (candidat d'un jeu, scripte…) : on montre ce que TMDB connaît, plutôt qu'une page vide. */
+  if(!M.size){for(const x of C.cast||[])mets(x,role(x),true);for(const x of C.crew||[])if(!merci(x))mets(x,'',true)}
   /* part : premier épisode avec cette personne, quand la série avait déjà commencé. */
   const l=[...M.values()].map(o=>{const p=P.get(o.t+o.id);return {...o,r:o.r.slice(0,2).join(', '),...(p>(o.d||'')?{part:p}:{})}}),titres=l.filter(x=>jourP(x)?jourP(x)<t:x.n).sort((a,b)=>b.n-a.n),tot=ilya(RECENT);
-  return {n:String(d.name||''),img:path(d.profile_path),bio:String(d.biography||''),metier:METIER[d.known_for_department]?.[d.gender===1||d.gender===2?d.gender:0]||'',ne:date(d.birthday),mort:date(d.deathday),
-    av:l.filter(x=>jourP(x)>=t).map(x=>({...x,d:jourP(x)})).sort((a,b)=>a.d<b.d?-1:1).slice(0,30),proj:l.filter(x=>!jourP(x)&&!x.n).sort((a,b)=>!!b.img-!!a.img).slice(0,20),titres,rec:titres.filter(x=>x.img&&jourP(x)>=tot).sort((a,b)=>jourP(a)<jourP(b)?1:-1).slice(0,12)}}
+  return {n:String(d.name||''),img:path(d.profile_path),bio:String(d.biography||''),metier:METIER[K]?.[d.gender===1||d.gender===2?d.gender:0]||TECH[K]||'',ne:date(d.birthday),mort:date(d.deathday),
+    av:l.filter(x=>jourP(x)>=t).map(x=>({...x,d:jourP(x)})).sort((a,b)=>a.d<b.d?-1:1).slice(0,30),proj:l.filter(x=>!jourP(x)&&!x.n).sort((a,b)=>!!b.img-!!a.img).slice(0,20),titres,rec:titres.filter(x=>jourP(x)>=tot).sort((a,b)=>jourP(a)<jourP(b)?1:-1).slice(0,12)}}
 /* Une série compte à la date du premier épisode avec cette personne, pas à celle du début de la série. À date égale, le plus connu d'abord ; sans date, à la fin. */
 let triF='date';const RECENT=90; /* jours pendant lesquels un titre déjà sorti reste dans « À venir » pour une personne suivie */
 const TRISF={date:'Plus récents',connus:'Plus connus'},jourP=x=>x.part||x.d||'',rangeP=l=>triF==='date'?[...l].sort((a,b)=>jourP(a)===jourP(b)?b.n-a.n:jourP(a)<jourP(b)?1:-1):l;
@@ -694,18 +701,20 @@ async function avecDates(d){
   await Promise.race([Promise.all(F.map(async x=>{try{datesFR.set(x.id,sortieFR(await api('movie/'+x.id,{append_to_response:'release_dates'})))}catch{}})),new Promise(f=>setTimeout(f,4e3))]);
   return lisPers(d)}
 async function chargeQui(id){
-  let o=pers.get(id);if(!pret()||o?.run||o?.titres&&Date.now()-o.le<36e5)return;
+  let o=pers.get(id);if(!pret()||o?.run)return;
+  const garni=()=>{const g=gens[id];if(!g)return false;g.title=o.n||g.title;g.img=o.img;g.av=o.av;g.rec=o.rec;g.upd=o.le;delete g.attente;ecrit(id);return true};
+  if(o?.titres&&Date.now()-o.le<36e5)return !!gens[id]?.attente&&garni();
   if(!o)pers.set(id,o={nb:12,gen:'tout'});o.run=true;o.echec=false;
-  try{Object.assign(o,await avecDates(await api('person/'+split(id)[1],{append_to_response:'combined_credits'})),{le:Date.now()});
-    const g=gens[id];if(g){g.title=o.n||g.title;g.img=o.img;g.av=o.av;g.rec=o.rec;g.upd=o.le;delete g.attente;ecrit(id)}}catch(e){o.echec=e.status===404?'absent':'panne'}
+  try{Object.assign(o,await avecDates(await api('person/'+split(id)[1],{append_to_response:'combined_credits'})),{le:Date.now()});garni()}catch(e){o.echec=e.status===404?'absent':'panne'}
   o.run=false;if(pers.size>60)for(const c of pers.keys())if(c!==id&&c!==qui&&!pers.get(c).run){pers.delete(c);break}
   if($('dlg').open&&qui===id)personne()}
 /* Une fois par jour, et tout de suite pour une personne reçue d'un autre appareil. */
-let gensRun=false;
+let gensRun=false,gensEncore=false;
 async function autoGens(){
-  if(gensRun||!pret())return;const L=Object.keys(gens).filter(i=>gens[i].attente||!gens[i].rec||Date.now()-(gens[i].upd||0)>864e5);if(!L.length)return;gensRun=true;let n=0;
-  const w=async()=>{while(L.length){const i=L.shift();await chargeQui(i);if(gens[i]&&!gens[i].attente&&Date.now()-gens[i].upd<6e4)n++;else if(pers.get(i)?.echec==='panne')L.length=0}};
-  await Promise.all([w(),w(),w()]);gensRun=false;if(n)render()}
+  if(!pret())return;if(gensRun){gensEncore=true;return}const L=Object.keys(gens).filter(i=>gens[i].attente||!gens[i].rec||Date.now()-(gens[i].upd||0)>864e5);if(!L.length)return;gensRun=true;let n=0;
+  const w=async()=>{while(L.length){while(debit()>=300){if(n){n=0;render()}await dodo(5e3)}
+    const i=L.shift();if(!i||!gens[i])continue;await chargeQui(i);if(gens[i]&&!gens[i].attente&&Date.now()-gens[i].upd<6e4)n++;else if(pers.get(i)?.echec==='panne')L.length=0}};
+  try{await Promise.all([w(),w(),w()])}finally{gensRun=false}if(n)render();if(gensEncore){gensEncore=false;autoGens()}}
 function voirQui(id,base){repere();pv=null;cur=null;qui=id;if(base&&!pers.has(id))pers.set(id,{nb:12,gen:'tout',n:base.n,img:base.img});chargeQui(id);personne();montre($('dlg'),id);$('dlg').scrollTop=0}
 const quand=x=>x.d?longd(x.d):'Pas encore daté',genreT=x=>x.t==='tv'?'Série':'Film';
 const ligne=(x,sous)=>`<div class="row"><button class="post" data-a="titre" data-id="${x.t+x.id}" aria-label="Fiche de ${esc(x.title)}">${art(x,'w185')}</button><div><b>${esc(x.title)}</b><span>${sous}</span><span class="dim">${esc(quand(x))}${duree(x.t+x.id,{av:', ',f:1})}</span></div>${jours(x.d)>0?`<span class="when">${jours(x.d)} j</span>`:''}</div>`;
@@ -723,8 +732,9 @@ function personne(){
 /* À venir : les titres déjà dans la liste y sont déjà, on ne les répète pas. */
 function sortiesGens(){
   if(!Object.keys(gens).length)return '';const t=today(),tot=ilya(RECENT);
-  const liste=(ok,sens)=>{const M=new Map();
-    for(const g of Object.values(gens))for(const x of [...(g.av||[]),...(g.rec||[])]){const i=x.t+x.id,j=date(jourP(x));if(!ID.test(i)||!j||!ok(j)||shows[i]||non.has(i))continue;const o=M.get(i)||{x:{...x,d:j},l:[]};o.l.push([g.title,x.a]);if(j>o.x.d)o.x.d=j;M.set(i,o)}
+  const futurs=new Set(),liste=(ok,sens)=>{const M=new Map();
+    for(const g of Object.values(gens))for(const x of [...(g.av||[]),...(g.rec||[])]){const i=x.t+x.id,j=date(jourP(x));if(!ID.test(i)||!j||!ok(j)||shows[i]||non.has(i)||futurs.has(i))continue;const o=M.get(i)||{x:{...x,d:j},l:[]};o.l.push([g.title,x.a]);if(j>o.x.d)o.x.d=j;M.set(i,o)}
+    if(sens>0)for(const [i,o] of M)if(o.x.t==='movie')futurs.add(i);
     const l=[...M.values()].sort((a,b)=>a.x.d<b.x.d?-sens:sens).slice(0,40);
     return l.length?`<div class="liste">${l.map(({x,l})=>{const f=a=>l.filter(y=>y[1]===a).map(y=>y[0]).join(', '),de=f(false),av=f(true);return ligne(x,genreT(x)+esc((de?' de '+de:'')+(av?' avec '+av:'')))}).join('')}</div>`:''};
   return sec('Avec les personnes que tu suis',liste(j=>j>=t,1)||'<p class="dim">Aucune sortie datée pour le moment.</p>')+sec('Sorties récentes avec ces personnes',liste(j=>j<t&&j>=tot,-1))}
@@ -1521,7 +1531,7 @@ const IDIT={zip:"Ce ZIP ne peut pas être ouvert. Décompresse-le, puis choisis 
 const surImport=()=>tab==='compte'&&sous==='import',avancee=()=>`${Imp.fait} sur ${Imp.n}`;
 function majImp(){if(Imp?.etape!=='cours')return;if($('impn')){$('impn').textContent=avancee();$('impb').style.width=Imp.fait/Imp.n*100+'%';$('impa').hidden=!Imp.attend}else note('Import : '+avancee())}
 /* Le relais TMDB accepte 600 demandes en 5 minutes : au-delà de 480, l'import attend, pour que le reste de l'appli continue à répondre. */
-async function souffle(I){for(;;){const t=Date.now();while(cadence[0]<t-3e5)cadence.shift();const a=cadence.length>=480;if(I.attend!==a){I.attend=a;majImp()}if(!a||I.etape!=='cours')return;await dodo(3e3)}}
+async function souffle(I){for(;;){const a=debit()>=480;if(I.attend!==a){I.attend=a;majImp()}if(!a||I.etape!=='cours')return;await dodo(3e3)}}
 /* Déconnexion ou changement de compte pendant l'import : rien ne doit aller dans la liste d'un autre. */
 const autreCompte=I=>!!I.uid&&lit('ms-compte')?.uid!==I.uid;
 async function importe(o){
