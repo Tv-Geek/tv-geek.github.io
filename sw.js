@@ -12,11 +12,11 @@ self.addEventListener('fetch',e=>{
   e.waitUntil(site.then(()=>range).catch(()=>{}));
   /* Réseau trop lent : au bout de 4 s sans réponse, la page gardée s'affiche. La réponse du site, quand elle arrive, remplace la copie gardée. */
   e.respondWith(page?Promise.race([reponse,new Promise(o=>setTimeout(o,4000))]).then(async r=>r||await garde()||reponse):reponse)});
-/* Notifications : la base envoie {t: titre, c: texte, id: série ou film, « voir » pour plusieurs films}. */
+/* Notifications : la base envoie {t: titre, c: texte, id: série ou film, liste partagée, « voir » pour plusieurs films}. */
 self.addEventListener('push',e=>{let d={};try{d=e.data.json()}catch{}
-  const id=/^((tv|movie)\d{1,9}|voir)$/.test(d.id)?d.id:'';
+  const id=/^((tv|movie)\d{1,9}|voir|de-[0-9a-f-]{36}-liste[1-9]\d{0,8})$/.test(d.id)?d.id:'';
   e.waitUntil(self.registration.showNotification(String(d.t||'Tv-Geek').slice(0,120),{body:String(d.c||'Un nouvel épisode est sorti.').slice(0,400),icon:'icon-4-192.png',badge:'badge-2.png',lang:'fr',data:{id}}))});
 self.addEventListener('notificationclick',e=>{e.notification.close();const id=e.notification.data?.id||'';
   e.waitUntil((async()=>{const l=await self.clients.matchAll({type:'window',includeUncontrolled:true}),c=l.find(c=>c.url.startsWith(self.registration.scope));
     if(c)try{await c.focus();return c.postMessage({ouvre:id})}catch{}
-    await self.clients.openWindow('./'+(id==='voir'?'#voir':id?'#fiche='+id:'#venir'))})())});
+    await self.clients.openWindow('./'+(id==='voir'?'#voir':id.startsWith('de-')?'#liste='+id:id?'#fiche='+id:'#venir'))})())});
