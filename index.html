@@ -168,7 +168,7 @@ html:has(dialog[open]){overflow:hidden}
 <dialog id="dlg" closedby="none" aria-label="Fiche"></dialog>
 <dialog id="addd" closedby="none" aria-label="Chercher une série, un film ou une personne"><div class="rech"><input id="s" type="search" maxlength="150" placeholder="Titre, acteur ou réalisateur" aria-label="Titre d'une série ou d'un film, ou nom d'une personne" autocomplete="off"><button class="lien" data-a="close">Fermer</button></div><p id="msg" role="status"></p><div id="res"></div></dialog>
 <div class="toast" id="toast" role="status" hidden><span></span><button></button></div>
-<input type="file" id="file" accept=".json,application/json" hidden><input type="file" id="fimp" multiple hidden>
+<input type="file" id="file" accept=".json,application/json" hidden>
 <script>
 {
 'use strict';
@@ -423,7 +423,7 @@ accueil(){suggest();catalogue();
   const m=mesPlats(),l=aVoir('a').slice(0,12);
   return (m.length?`<div class="rail chips" data-s="plat" role="group" aria-label="Plateformes"><button class="chip ${plat?'':'on'}" data-a="plat" data-v="0" aria-pressed="${!plat}">Toutes</button>${m.map(p=>`<button class="chip ${p.id===plat?'on':''}" data-a="plat" data-v="${p.id}" aria-pressed="${p.id===plat}">${p.logo?im(p.logo,'w92'):''}${esc(p.n)}</button>`).join('')}<button class="chip" data-a="choisir">Choisir</button></div>`:'')
     +(plat?'':invitation()+(IOS&&!ICONE?`<section class="carte"><h2>Installer sur iPhone</h2><p>Appuie sur Partager, puis « Sur l'écran d'accueil ». Connecte-toi ensuite à ton compte depuis l'icône pour retrouver ta liste.</p></section>`:'')
-      +accueilT()+(l.length?sec(l.some(s=>vus(s).length)?'Continuer':'À commencer',`<div class="rail" data-s="cont">${l.map(grande).join('')}</div>`):all().length?'':`<section class="carte"><h2>Ta liste est vide</h2><p>Ajoute une série ou un film, puis indique où tu en es.</p><button class="btn" data-a="add">Ajouter un titre</button><button class="lien" data-a="impva" style="text-align:center">Importer ta liste d'une autre appli</button></section>`)+accueilAmis()+tops())
+      +accueilT()+(l.length?sec(l.some(s=>vus(s).length)?'Continuer':'À commencer',`<div class="rail" data-s="cont">${l.map(grande).join('')}</div>`):all().length?'':`<section class="carte"><h2>Ta liste est vide</h2><p>Ajoute une série ou un film, puis indique où tu en es.</p><button class="btn" data-a="add">Ajouter un titre</button></section>`)+accueilAmis()+tops())
     +decouvrir()},
 voir(){
   const a=aVoir('v'),lim=Date.now()-30*864e5,st=a.filter(s=>vus(s).length),nw=a.filter(s=>!vus(s).length),L=l=>l.length?`<div class="liste">${l.map(row).join('')}</div>`:'';
@@ -810,7 +810,7 @@ const quitte=()=>{if($('dlg').open&&history.state?.d>1)history.back();else $('dl
 function revoir(s){if(SID.test(s.f)&&estP(s.f))voirQui(s.f);else if(shows[s.f])open(s.f);else if(connus.has(s.f))voir(connus.get(s.f));else return $('dlg').close();$('dlg').scrollTop=s.y||0;if(!TO.hidden)$('dlg').append(TO)}
 function voir(x){repere();qui=null;consF=null;connus.set(x.t+x.id,x);pv=x;cur=null;sais=0;noteEp='';palm=false;chercheNote(x.t+x.id);chargeSup(x.t+x.id);complete(x);apercu();montre($('dlg'),x.t+x.id);$('dlg').scrollTop=0}
 addEventListener('popstate',e=>{const s=e.state;if(!s?.tab)return;if(s.d){if(!ouverte())history.back();else if($('dlg').open)s.f?revoir(s):$('dlg').close();else if(s.f)history.back();return}
-  document.querySelectorAll('dialog[open]').forEach(d=>d.close());if(s.tab===tab&&s.sous===sous)return;tab=s.tab;sous=s.sous;conf='';cmsg='';ordre={};render()});
+  document.querySelectorAll('dialog[open]').forEach(d=>d.close());const so=sousOk(s.tab,s.sous);if(s.tab===tab&&so===sous)return;tab=s.tab;sous=so;conf='';cmsg='';ordre={};render()});
 
 /* --- actions --- */
 /* Plus rien de coché : le compte des fois repart de zéro. */
@@ -825,6 +825,7 @@ function tick(id,n,e){
   if(m.length)toast(code(n,e)+' vu.',m.length>1?'Cocher les '+m.length+' précédents':'Cocher le précédent',()=>{const s=shows[id];if(!s)return;for(const y of m)s.w[k(...y)]??=0;save(id);render();const g=gagne();if(g)toast(g)},1);
   else toast(s.title+(s.film?'':' '+code(n,e))+' : vu','Annuler',undo,1)}
 function open(id){repere();qui=null;pv=null;if(cur!==id)palm=false;noteEp='';nomF=null;consF=null;cur=id;chargeSup(id);confirmDel=false;const s=shows[id],nx=next(s);sais=s.film?0:nx?nx[0]:s.seasons.at(-1)?.n||0;chercheNote(id);if(TO.parentNode!==document.body)document.body.append(TO);detail();montre($('dlg'),id);$('dlg').scrollTop=0;if(!ou(s).length||Date.now()-(s.upd||0)>216e5||sansNotes(s)||s.film&&!s.onp)verifie(id)}
+function donne(b,nom){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nom;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9999)}
 async function restore(txt){
   let d;try{d=JSON.parse(txt)}catch{}const S=d?.shows;if(!S||typeof S!=='object')return toast('Cette copie ne peut pas être lue');
   let n=0,ko=[],np=0;const L=Object.values(S).filter(o=>o&&typeof o.title==='string');
@@ -896,7 +897,7 @@ const A={
     const url=(ANCIEN?NEUF:location.origin+location.pathname)+(sansRelais&&key?'#cle='+key:'');
     if(navigator.share)try{return await navigator.share({title:'Tv-Geek',text:'Une appli pour suivre tes séries et tes films',url})}catch(e){if(e.name==='AbortError')return}
     try{await navigator.clipboard.writeText(url);toast('Lien copié')}catch{toast("La copie n'a pas été autorisée")}},
-  export(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:2,shows,gens,listes:mesL})],{type:'application/json'}));a.download='tv-geek-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9999)},
+  export(){donne(new Blob([JSON.stringify({v:2,shows,gens,listes:mesL})],{type:'application/json'}),'tv-geek-'+today()+'.json')},
   file(){$('file').value='';$('file').click()},restore(){restore($('imp').value)}
 };
 document.addEventListener('click',ev=>{if(ev.isTrusted&&cible(ev.target))clicVu=ev.timeStamp;const t=ev.target.closest('[data-tab]');if(t)return va(t.dataset.tab);const b=ev.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b)});
@@ -1014,10 +1015,12 @@ function etat(){const n=aEnvoyer().length,s=n?` ${n} changement${n>1?'s':''} à 
   if(course)return 'Synchronisation…';if(erreur)return (erreur==='reseau'?'Pas de connexion.':erreur==='plein'?"Il n'y a plus de place sur cet appareil.":DIT[erreur]||'La synchronisation a échoué.')+s;
   return n?s.trim():compte?.ok?'À jour, synchronisé à '+new Date(compte.ok).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'Pas encore synchronisé.'}
 function majEtat(){if($('etat'))$('etat').textContent=etat()}
+/* Un écran retiré depuis (l'import, par exemple) peut rester dans l'historique : on revient alors à Mon compte. */
+const sousOk=(t,x)=>t!=='compte'||SOUSA.test(x)||V[x]?x||'':'';
 const rang=(a,v,t,d)=>`<button class="rang" data-a="${a}" data-v="${v}"><span><b>${t}</b><span class="dim">${d}</span></span>${ic('M9 5l7 7-7 7',20)}</button>`;
 function monCompte(){
   const m=`<p id="cmsg" role="status">${esc(cmsg)}</p>`,perdus=conf==='deco'?`<p>Des changements ne sont pas envoyés. Si tu te déconnectes maintenant, ils seront perdus.</p>`:'',deco=`<button class="btn alt" data-a="deco">${conf==='deco'?'Se déconnecter quand même':'Se déconnecter'}</button>`;
-  const autres=`<div>${rang('sous','amis','Amis',sousAmis())}${rang('sous','notifs','Notifications',!notifOn()?'Nouveaux épisodes, films en streaming':nCloches()?nCloches()+(nCloches()>1?' titres te préviennent':' titre te prévient'):'Aucun titre choisi')}${rang('sous','plats','Mes plateformes','Choisis celles que tu as')}${rang('sous','trophees','Trophées',sousTro())}${rang('sous','stats','Mes stats','Temps passé, épisodes par mois')}${rang('sous','bilan',"Bilan de l'année",'Une image de ton année à partager')}${rang('sous','import','Importer ta liste d\'une autre appli','Avec le fichier de tes données')}${rang('sous','sauv','Sauvegarde','Télécharger ou restaurer une copie')}</div>`;
+  const autres=`<div>${rang('sous','amis','Amis',sousAmis())}${rang('sous','notifs','Notifications',!notifOn()?'Nouveaux épisodes, films en streaming':nCloches()?nCloches()+(nCloches()>1?' titres te préviennent':' titre te prévient'):'Aucun titre choisi')}${rang('sous','plats','Mes plateformes','Choisis celles que tu as')}${rang('sous','trophees','Trophées',sousTro())}${rang('sous','stats','Mes stats','Temps passé, épisodes par mois')}${rang('sous','bilan',"Bilan de l'année",'Une image de ton année à partager')}${rang('sous','sauv','Sauvegarde','Télécharger ou restaurer une copie')}${rang('sous','autre','Exporter ma liste','Pour aller sur une autre appli')}</div>`;
   const bas=`${sansRelais?`<div class="carte"><h2>Changer de clé</h2>${cle()}</div>`:''}<div class="cred"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB"><p class="dim">This product uses the TMDB API but is not endorsed or certified by TMDB. Disponibilité en streaming : JustWatch.</p></div>`;
   if(ses)return `<div class="cpt" id="compte"><div class="carte"><b style="overflow-wrap:anywhere">${esc(ses.email)}</b><p id="etat" role="status">${esc(etat())}</p>${m}<div class="acts"><button class="btn" data-a="sync">Synchroniser</button></div></div>${autres}
     ${perdus}<div class="acts">${deco}</div><p class="dim">Se déconnecter retire ta liste de cet appareil. Elle reste sur ton compte.</p>
@@ -1407,199 +1410,31 @@ A.bilt=b=>{const s=shows[b.dataset.id],an=anVu();if(!s)return render();const id=
 V.bilanchoix=()=>`<div class="tt"><p style="flex:1">Touche un titre pour le compter en ${anVu()} ou l'enlever.</p><button class="btn" data-a="sous" data-v="">Terminé</button></div><input id="qb" type="search" placeholder="Chercher dans ma liste" aria-label="Chercher dans ma liste" value="${esc(qB)}"><div class="grid choixl" id="gridb" style="margin-top:18px">${grilleB()}</div><p class="dim" style="margin-top:18px">Ce choix ne change que le bilan, sur cet appareil.</p>`;
 document.addEventListener('input',e=>{if(e.target.id==='qb'){qB=e.target.value;$('gridb').innerHTML=grilleB()}});
 
-/* --- import depuis une autre appli ---
-   Les fichiers sont lus ici, sur l'appareil : seuls les titres et leurs numéros partent vers TMDB, pour retrouver les fiches.
-   Chaque titre lu devient {film,t,an,tmdb,tvdb,imdb, w:épisodes vus, tout:tout est vu, jus:vu jusqu'à [saison,épisode], nb:nombre d'épisodes vus, stop,fav,note,ne,aj,der,plan}. */
-const faute=(m,x)=>Object.assign(Error(m),x),dodo=t=>new Promise(o=>setTimeout(o,t)),plur=(n,a,b=a+'s')=>n.toLocaleString('fr-FR')+' '+(n>1?b:a);
-const nb0=x=>/^\d{1,9}$/.test(String(x??'').trim())?+x:0,oui=x=>/^(true|1|yes)$/i.test(String(x??'')),ttid=x=>/^tt\d{5,12}$/.test(x||'')?x:'';
-/* Dates sans fuseau : heure universelle. Avant 2000 ou dans le futur : une valeur bouche-trou, donc pas de date. */
-const dateLue=x=>{const m=/^(\d{4}-\d\d-\d\d)(?:[T ](\d\d:\d\d(?::\d\d)?)(?:\.\d+)?\s*(Z|[+-]\d\d:?\d\d)?)?/.exec(String(x??'').trim());if(!m)return 0;
-  const t=Date.parse(m[1]+'T'+(m[2]||'12:00:00')+(m[3]||'Z'));return t>9466848e5&&t<Date.now()+864e5?Math.min(t,Date.now()):0};
-const ptEp=x=>{const m=/^\s*(?:s(\d{1,4})\s*)?(?:e|x)(\d{1,5})/i.exec(x||'');return m&&+m[2]?[m[1]===undefined?1:+m[1],+m[2]]:null};
-function csv(t){
-  t=t.replace(/^\uFEFF/,'');const tete=t.split(/\r?\n/,1)[0],sep=tete.split(';').length>tete.split(',').length?';':',',L=[];let l=[],c='',g=false;
-  for(let i=0;i<t.length;i++){const x=t[i];
-    if(g){if(x!=='"')c+=x;else if(t[i+1]==='"'){c+='"';i++}else g=false}
-    else if(x==='"'&&!c)g=true;else if(x===sep){l.push(c);c=''}else if(x==='\n'){l.push(c.replace(/\r$/,''));c='';L.push(l);l=[];if(L.length>4e5)throw faute('gros')}else c+=x}
-  if(c||l.length){l.push(c);L.push(l)}
-  const h=(L.shift()||[]).map(x=>x.trim().toLowerCase());return {h,l:L.filter(l=>l.some(x=>x)).map(l=>Object.fromEntries(h.map((n,i)=>[n,(l[i]??'').trim()])))}}
-/* Lecture d'un ZIP sans bibliothèque. Taille limitée une fois ouvert, pour qu'un fichier piégé ne bloque pas l'appareil. */
-const TROP=15e7;
-async function dezip(buf,veut){
-  const v=new DataView(buf),o=new Uint8Array(buf),L=[];let f=buf.byteLength-22,reste=TROP;while(f>=0&&v.getUint32(f,true)!==0x06054b50)f--;if(f<0)throw faute('zip');
-  for(let n=v.getUint16(f+10,true),p=v.getUint32(f+16,true);n--;){
-    if(v.getUint32(p,true)!==0x02014b50)throw faute('zip');
-    const code=v.getUint16(p+8,true)&1,m=v.getUint16(p+10,true),t=v.getUint32(p+20,true),a=v.getUint16(p+28,true),d=v.getUint32(p+42,true),nom=new TextDecoder().decode(o.subarray(p+46,p+46+a));
-    p+=46+a+v.getUint16(p+30,true)+v.getUint16(p+32,true);if(!veut(nom))continue;if(code)throw faute('protege');
-    const i=d+30+v.getUint16(d+26,true)+v.getUint16(d+28,true),x=o.subarray(i,i+t);if(m!==0&&m!==8)throw faute('zip');
-    if(!m){reste-=x.length;if(reste<0)throw faute('gros');L.push({nom,x});continue}
-    if(!window.DecompressionStream)throw faute('vieux');
-    const r=new Blob([x]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(),M=[];
-    for(;;){const {done,value}=await r.read();if(done)break;reste-=value.length;if(reste<0){r.cancel().catch(()=>{});throw faute('gros')}M.push(value)}
-    L.push({nom,x:new Uint8Array(await new Blob(M).arrayBuffer())})}
-  return L}
-const enTexte=x=>{try{return new TextDecoder('utf-8',{fatal:true}).decode(x)}catch{return new TextDecoder('windows-1252').decode(x)}};
-const lisible=n=>/\.(csv|json)$/i.test(n)&&!/(^|\/)(__macosx|deleted|orphaned|lists)\//i.test(n);
-
-/* Range les titres lus. La même clé, dans plusieurs fichiers d'une même appli, désigne le même titre. */
-function classeur(){const M=new Map();
-  const titre=(film,cle,d={})=>{const c=(film?'f':'s')+cle;let o=M.get(c);if(!o)M.set(c,o={film,t:'',an:0,tmdb:0,tvdb:0,imdb:'',w:{},ne:{},tout:false,jus:null,nb:0,stop:false,fav:false,note:0,aj:0,der:0,plan:false});
-    for(const x of ['tmdb','tvdb','imdb','an'])o[x]||=d[x]||(x==='imdb'?'':0);o.t||=String(d.t??'').trim().slice(0,200);return o};
-  /* sur : false quand la date est celle d'un marquage en bloc, qui ne doit pas compter dans les stats. */
-  const vu=(o,n,e,t=0,sur=true)=>{if(!(e>0)||!(n>0)||n>9999||e>99999)return;const a=k(n,e),d=sur?t:0;o.w[a]=o.w[a]&&d?Math.min(o.w[a],d):o.w[a]||d;o.der=Math.max(o.der,t)};
-  return {titre,vu,film:(o,t=0)=>vu(o,1,1,t),fin:()=>[...M.values()].filter(o=>(o.t||o.tmdb||o.tvdb||o.imdb)&&(o.plan||o.tout||o.jus||o.nb||o.stop||o.fav||Object.keys(o.w).length))}}
-const sur5=(x,max)=>{const v=parseFloat(String(x).replace(',','.'));return v>0&&v<=max?Math.max(1,Math.min(5,Math.round(v*5/max))):0};
-const obj=x=>x&&typeof x==='object'?x:{},tab0=x=>Array.isArray(x)?x.filter(y=>y&&typeof y==='object'):[];
-const desIds=(m,i=obj(m.ids))=>({t:m.title,an:nb0(m.year),tmdb:nb0(i.tmdb),tvdb:nb0(i.tvdb),imdb:ttid(i.imdb)});
-
-/* TV Time : fichiers de la demande de données (tracking-prod-records…), ou fichiers de l'extension TV Time Out. */
-const VOTE={1:1,27:2,28:3,29:4,3:5};
-function lisTvTime(F,K){
-  const v2=F.v2||[],serie=(id,t,imdb)=>{const n=nb0(id);return n||t?K.titre(false,n||t.toLowerCase(),{tvdb:n,t,imdb:ttid(imdb)}):null};
-  const film=r=>r.uuid||r.movie_name||r.title?K.titre(true,r.uuid||(r.movie_name||r.title).toLowerCase(),{t:r.movie_name||r.title,an:+(r.year||r.release_date||'').slice(0,4)>1800?+(r.year||r.release_date).slice(0,4):0,imdb:ttid(r.imdb_id)}):null;
-  for(const r of v2){const o=/^((re)?watch-episode|user-series)-/.test(r.key)&&serie(r.s_id,r.series_name);if(!o)continue;
-    if(r.key[0]==='u'){if(oui(r.is_followed)||oui(r.is_for_later))o.plan=true;if(oui(r.is_archived))o.stop=true;o.aj=dateLue(r.created_at);continue}
-    const c=nb0(r.ep_no)>0;K.vu(o,nb0(c?r.s_no:r.season_number||r.s_no),nb0(c?r.ep_no:r.episode_number),dateLue(r.created_at),!r.bulk_type)}
-  for(const r of F.v1||[]){
-    if(r.entity_type==='movie'){if(!/^(re)?watch$|^towatch$/.test(r.type))continue;const o=film(r);if(!o)continue;if(r.type==='towatch')o.plan=true;else K.film(o,dateLue(r.watch_date)||dateLue(r.created_at))}
-    else if(!v2.length&&r.type==='watch'){const o=serie(r.s_id||r.series_id,r.series_name);if(o)K.vu(o,nb0(r.season_number),nb0(r.episode_number),dateLue(r.watch_date)||dateLue(r.created_at),!r.bulk_type)}}
-  for(const r of F.suivies||[]){const o=serie(r.tv_show_id,r.tv_show_name);if(o){o.plan=true;if(oui(r.archived))o.stop=true;o.aj||=dateLue(r.created_at)}}
-  for(const r of F.notes||[]){const o=serie(r.tv_show_id,r.tv_show_name);if(o)o.note=sur5(r.rating,5)}
-  for(const r of F.votes||[]){if(nb0(r.episode_id))continue;const n=VOTE[(r.vote_key||'').split('-').at(-1)],o=n&&film(r);if(o)o.note=n}
-  for(const r of F.xs||[]){const o=serie(r.tvdb_id,r.title,r.imdb_id);if(o){o.plan=true;if(/^(stopped|archived)$/.test(r.status))o.stop=true}}
-  for(const r of F.xe||[])if(oui(r.is_watched)){const o=serie(r.series_tvdb_id,r.title,r.series_imdb_id);if(o)K.vu(o,nb0(r.season),nb0(r.episode),dateLue(r.watched_at))}
-  for(const r of F.xf||[]){const o=film(r);if(!o)continue;if(oui(r.is_watched))K.film(o,dateLue(r.watched_at));else o.plan=true}
-  if(!F.xe&&!F.js)for(const r of F.xv||[]){const o=serie(0,r.tvshow_title);if(o)K.vu(o,nb0(r.season),nb0(r.episode),dateLue(r.watched_date))}
-  if(!F.xf&&!F.jf)for(const r of F.xw||[]){const o=film({title:r.film_title});if(o)K.film(o,dateLue(r.watched_date))}
-  for(const s of F.js||[]){const i=obj(s.id),o=serie(i.tvdb??s.tvdb_id,String(s.title||''),i.imdb);if(!o)continue;o.plan=true;if(/^(stopped|archived)$/.test(s.status))o.stop=true;if(s.is_favorite===true)o.fav=true;o.aj||=dateLue(s.created_at);
-    for(const z of tab0(s.seasons))for(const e of tab0(z.episodes))if(e.is_watched===true&&!e.special)K.vu(o,nb0(z.number),nb0(e.number),dateLue(e.watched_at))}
-  for(const m of F.jf||[]){const o=film({uuid:String(m.uuid||''),title:String(m.title||''),year:String(m.year||''),imdb_id:obj(m.id).imdb});if(!o)continue;if(m.is_favorite===true)o.fav=true;if(m.is_watched===true)K.film(o,dateLue(m.watched_at));else o.plan=true}}
-
-/* Trakt : historique, titres vus, notes et liste d'envies. Les autres listes sont ignorées. */
-function lisTrakt(nom,L,K){
-  for(const r of L){const m=r.movie||r.show;if(!m||typeof m!=='object')continue;const film=!!r.movie,i=obj(m.ids),cle=i.trakt||i.slug||m.title;if(!cle)continue;
-    const vu=dateLue(r.watched_at)||dateLue(r.last_watched_at);let o;const T=()=>o??=K.titre(film,cle,desIds(m)),ep=obj(r.episode);
-    if(r.rating){if(r.episode){const n=nb0(ep.season),e=nb0(ep.number);if(n&&e)T().ne[k(n,e)]=sur5(r.rating,10)}else if(!r.season)T().note=sur5(r.rating,10)}
-    else if(r.watched_at||r.last_watched_at||r.plays){if(film)K.film(T(),vu);else if(r.episode)K.vu(T(),nb0(ep.season),nb0(ep.number),vu);else for(const s of tab0(r.seasons))for(const e of tab0(s.episodes))K.vu(T(),nb0(s.number),nb0(e.number),dateLue(e.last_watched_at))}
-    else if(/(^|\/)(lists-)?watchlist/i.test(nom)){T().plan=true;o.aj=dateLue(r.listed_at)}else if(/(^|\/)(lists-)?favorite/i.test(nom))T().fav=true}}
-
-/* Simkl : copie JSON ou CSV. Un anime y est coupé en saisons numérotées à part : on compte alors ses épisodes vus au lieu de lire leurs numéros. */
-function etatSimkl(o,s,K,t){if(/^(dropped|hold|on.?hold|notinteresting)$/i.test(s))o.stop=true;else if(/^plan/i.test(s))o.plan=true;else if(o.film)K.film(o,t);else o.plan=true}
-function lisSimkl(d,K){
-  for(const [g,L] of [['shows',d.shows],['anime',d.anime],['movies',d.movies]])for(const r of tab0(L)){
-    const m=r.movie||r.show;if(!m||typeof m!=='object')continue;const film=!!r.movie||g==='movies'||r.anime_type==='movie',anime=g==='anime'&&!film,I=desIds(m),i=obj(m.ids),t=dateLue(r.last_watched_at);
-    const o=K.titre(film,anime&&(I.tmdb||I.tvdb||I.imdb)||(i.simkl||i.simkl_id||m.title),I),s=String(r.status||'');
-    etatSimkl(o,s,K,t);o.note||=sur5(r.user_rating,10);o.aj||=dateLue(r.added_to_watchlist_at);if(film)continue;
-    let n=0;for(const z of tab0(r.seasons))for(const e of tab0(z.episodes)){const b=e.tmdb||e.tvdb;if(b)K.vu(o,nb0(b.season),nb0(b.episode),dateLue(e.watched_at));else if(anime)n++;else K.vu(o,nb0(z.number),nb0(e.number),dateLue(e.watched_at))}
-    if(anime){if(!Object.keys(o.w).length)o.nb+=Math.max(n,nb0(r.watched_episodes_count))}
-    else if(s==='completed')o.tout=true;else if(!Object.keys(o.w).length)o.jus=ptEp(r.last_watched);
-    o.der=Math.max(o.der,t)}}
-function lisSimklCsv(L,K){for(const r of L){const film=/movie|film/i.test(r.type),t=dateLue(r.watcheddate),o=K.titre(film,r.simkl_id||r.title,{t:r.title,an:nb0(r.year),tmdb:nb0(r.tmdb),tvdb:nb0(r.tvdb),imdb:ttid(r.imdb)}),s=r.watchlist||'';
-  etatSimkl(o,s.replace(/\s/g,''),K,t);o.note=sur5(r.rating,10);if(!film){if(/^completed$/i.test(s)&&!/anime/i.test(r.type))o.tout=true;else o.jus=ptEp(r.lastepwatched);o.der=t}}}
-
-/* BetaSeries : dernier épisode vu pour les séries ; pour les films, 0 = à voir, 1 = vu, 2 = ne veut pas voir. */
-function lisBeta(L,K){for(const r of L){const o=K.titre(false,r.id||r.title,{t:r.title});o.plan=true;if(oui(r.archive))o.stop=true;const p=ptEp(r.episode);if(p&&p[0])o.jus=p;if(parseFloat(r.status)>=100)o.tout=true}}
-function lisBetaFilms(L,K){for(let r of L){if(/^\d+$/.test(r.title)&&/^[012]$/.test(r.date))r={id:r.title,title:r.status,status:r.date}; /* certaines lignes ont une colonne de plus */
-  if(!/^[01]$/.test(r.status))continue;const o=K.titre(true,r.id||r.title,{t:r.title});if(r.status==='1')K.film(o,dateLue(r.date));else o.plan=true}}
-
-function lisBoxd(nom,L,K){const n=nom.toLowerCase(),b=n.split('/').at(-1);
-  for(const r of L){const o=K.titre(true,(r.name+'|'+r.year).toLowerCase(),{t:r.name,an:nb0(r.year)});
-    if(/^watchlist/.test(b))o.plan=true;else if(/^films/.test(b))o.fav=true;else{K.film(o,dateLue(r['watched date'])||dateLue(r.date));if(r.rating)o.note=sur5(r.rating,5)}}}
-
-/* Reconnaît chaque fichier à ses colonnes, pas à son nom. Rend {de:applis, l:titres} ou {copie} pour une copie de Tv-Geek. */
-async function lisFichiers(fichiers){
-  const K=classeur(),de=new Set(),F={},T=[];let lus=0;
-  for(const f of fichiers){if(f.size>TROP)throw faute('gros');const b=await f.arrayBuffer(),o=new Uint8Array(b);
-    if(o[0]===80&&o[1]===75)for(const x of await dezip(b,lisible).catch(e=>{throw e.message==='protege'||e.message==='gros'||e.message==='vieux'?e:faute('zip')}))T.push([x.nom,enTexte(x.x)]);else T.push([f.name,enTexte(o)])}
-  const range=(c,L)=>{(F[c]??=[]).push(...L);de.add('TV Time');lus++};
-  for(const [nom,t] of T){
-    if(/^\s*[[{]/.test(t.slice(0,99).replace(/^\uFEFF/,''))){
-      let d;try{d=JSON.parse(t.replace(/^\uFEFF/,''))}catch{continue}
-      if(d.shows&&typeof d.shows==='object'&&!Array.isArray(d.shows))return {copie:t};
-      if(!Array.isArray(d)){if([d.shows,d.anime,d.movies].some(L=>tab0(L).some(r=>r.show||r.movie))){lisSimkl(d,K);de.add('Simkl');lus++}
-        else{if(tab0(d.shows).length)range('js',tab0(d.shows));if(tab0(d.movies).length)range('jf',tab0(d.movies))}continue}
-      const L=tab0(d),p=L[0];if(!p)continue;
-      if(p.show||p.movie){lisTrakt(nom,L,K);de.add('Trakt');lus++}else if(p.title&&Array.isArray(p.seasons))range('js',L);else if(p.title&&'is_watched' in p)range('jf',L);continue}
-    const {h,l}=csv(t),a=(...c)=>c.every(x=>h.includes(x));
-    const c=a('key','s_id')?'v2':a('type','entity_type')?'v1':a('tv_show_id','rating')?'notes':a('tv_show_id','archived')?'suivies':a('vote_key')?'votes':a('series_tvdb_id','is_watched')?'xe':a('uuid','is_watched','title')?'xf':a('tvdb_id','status','title')?'xs':a('tvshow_title','season','episode')?'xv':a('film_title','watched_date')?'xw':'';
-    if(c)range(c,l);
-    else if(a('title','type','watchlist')){lisSimklCsv(l,K);de.add('Simkl');lus++}
-    else if(a('title','archive','episode','status')){lisBeta(l,K);de.add('BetaSeries');lus++}
-    else if(a('id','title','status','date')){lisBetaFilms(l,K);de.add('BetaSeries');lus++}
-    else if(a('name','letterboxd uri')&&/(^|\/)(watched|diary|ratings|watchlist|films)[^/]*$/i.test(nom)){lisBoxd(nom,l,K);de.add('Letterboxd');lus++}}
-  if(Object.keys(F).length)lisTvTime(F,K);
-  if(!lus)throw faute('inconnu');return {de:[...de],l:K.fin()}}
-
-/* Retrouve le titre chez TMDB : par son numéro si le fichier en donne un, sinon par son nom et son année. */
-async function chercheTitre(o,sansTmdb){
-  const T=o.film?'movie':'tv',ok=x=>x>0?[T,x]:null;if(o.tmdb&&!sansTmdb)return ok(o.tmdb);
-  for(const [v,external_source] of [[!o.film&&o.tvdb,'tvdb_id'],[o.imdb,'imdb_id']])if(v)try{const r=ok((await api('find/'+v,{external_source}))[T+'_results']?.[0]?.id);if(r)return r}catch(e){if(e.status!==404)throw e}
-  const an=o.an||+(/\((\d{4})\)\s*$/.exec(o.t)||[])[1]||0,query=o.t.replace(/\s*\((\d{4}|[A-Z]{2})\)\s*$/,'').replace(/[\u0000-\u001f<>]/g,' ').trim().slice(0,150),x=plat1(query);if(!x)return null;
-  for(const p of [...(an?[{[o.film?'primary_release_year':'first_air_date_year']:an}]:[]),{},{language:'en-US'}]){
-    let m=null,mx=0;for(const r of (await api('search/'+T,{query,...p})).results||[]){
-      const y=+(r.release_date||r.first_air_date||'').slice(0,4),n=Math.max(ressemble(x,plat1(r.title||r.name)),ressemble(x,plat1(r.original_title||r.original_name)))-(an&&y&&Math.abs(an-y)>1?.3:0);if(n>mx){mx=n;m=r}}
-    if(mx>=.8)return ok(m.id)}
-  return null}
-
-let Imp=null; /* {etape:'lecture'|'apercu'|'cours'|'pause'|'fini', de, l:reste à faire, n:total, fait, plus, maj, eps, ko, hors, avant} */
-const IDIT={zip:"Ce ZIP ne peut pas être ouvert. Décompresse-le, puis choisis les fichiers qu'il contient.",protege:"Ce ZIP a un mot de passe. Ouvre-le avec le mot de passe reçu par mail, puis choisis ici les fichiers qu'il contient.",gros:'Ce fichier est trop gros.',vieux:"Ce navigateur ne sait pas ouvrir les ZIP. Décompresse-le, puis choisis les fichiers qu'il contient.",inconnu:"Je ne reconnais pas ce fichier. Choisis celui donné par l'appli, sans le modifier.",vide:'Ce fichier ne contient aucun titre à importer.',plein:"Il n'y a plus de place sur cet appareil. Ce qui est déjà importé est gardé."};
-const surImport=()=>tab==='compte'&&sous==='import',avancee=()=>`${Imp.fait} sur ${Imp.n}`;
-function majImp(){if(Imp?.etape!=='cours')return;if($('impn')){$('impn').textContent=avancee();$('impb').style.width=Imp.fait/Imp.n*100+'%';$('impa').hidden=!Imp.attend}else note('Import : '+avancee())}
-/* Le relais TMDB accepte 600 demandes en 5 minutes : au-delà de 480, l'import attend, pour que le reste de l'appli continue à répondre. */
-async function souffle(I){for(;;){const a=debit()>=480;if(I.attend!==a){I.attend=a;majImp()}if(!a||I.etape!=='cours')return;await dodo(3e3)}}
-/* Déconnexion ou changement de compte pendant l'import : rien ne doit aller dans la liste d'un autre. */
-const autreCompte=I=>!!I.uid&&lit('ms-compte')?.uid!==I.uid;
-async function importe(o){
-  let c=await chercheTitre(o);if(!c)return false;
-  let i=c.join(''),f=null;if(!shows[i]||shows[i].attente)try{f=await fiche(...c)}catch(e){if(e.status!==404||!o.tmdb)throw e;c=await chercheTitre(o,true);if(!c)return false;i=c.join('');f=await fiche(...c)}
-  if(Imp?.etape!=='cours')throw faute('arret');if(autreCompte(Imp))throw faute('compte');
-  const s=shows[i],x=s?{...s,...f,w:{...s.w},ne:{...s.ne}}:{w:{},ne:{},added:o.aj||Date.now(),last:0,...f};delete x.attente;
-  const L=eps(x).filter(y=>aired(x,...y)),la=new Set(eps(x).map(y=>k(...y)));let n=0;const met=(a,t)=>{if(!(a in x.w)){x.w[a]=t;if(la.has(a))n++}};
-  for(const a in o.w)met(a,o.w[a]);if(o.tout)for(const y of L)met(k(...y),0);
-  if(o.jus)for(const y of L)if(y[0]<o.jus[0]||y[0]===o.jus[0]&&y[1]<=o.jus[1])met(k(...y),0);
-  for(const y of L.slice(0,o.nb))met(k(...y),0);
-  const h=Object.keys(o.w).filter(a=>!la.has(a)).length;
-  if(n)x.last=Math.max(x.last||0,o.der);x.fav=!!x.fav||o.fav;x.rate||=o.note;for(const a in o.ne)x.ne[a]||=o.ne[a];
-  if(!s&&o.stop&&(!vus(x).length||next(x)))x.stop=true;
-  const change=!s||!meme(perso(s),perso(x));if(change){const av=s?JSON.stringify(s):null;shows[i]=x;if(!save(i)){if(s)shows[i]=s;else delete shows[i];LS.del('ms-d:'+i);ecrit(i);throw faute('plein')}
-    if(!Imp.avant.has(i)){Imp.avant.set(i,av);s?Imp.maj++:Imp.plus++}}
-  if(o.film)Imp.films+=n;else Imp.eps+=n;if(h)Imp.hors.push([x.title,h]);return true}
-async function lance(){
-  const I=Imp;if(I.lancee)return;I.lancee=true;await I.run;I.lancee=false;if(Imp!==I)return;I.etape='cours';I.err='';I.uid=lit('ms-compte')?.uid;render();majImp();let verrou=null;try{verrou=await navigator.wakeLock?.request('screen')}catch{}
-  const w=async()=>{for(let essais=0;I.etape==='cours'&&I.l.length;){
-    const o=I.l.shift();try{await souffle(I);if(I.etape!=='cours')throw faute('arret');if(autreCompte(I))throw faute('compte');
-      if(!await importe(o))I.ko.push(o);I.fait++;essais=0;majImp()}
-    catch(e){
-      if(e.message==='tmdb'&&e.status!==429&&++essais>2){I.ko.push(o);I.fait++;essais=0;majImp();continue}
-      /* Une demande peut être refusée à cause du titre lui-même : si TMDB répond pour le reste, on passe au suivant. */
-      if(e.message==='reseau'&&await api('trending/all/week').then(()=>true,()=>false)){if(++essais>1){I.ko.push(o);I.fait++;essais=0;majImp()}else I.l.unshift(o);continue}
-      I.l.unshift(o);if(e.message==='tmdb'){await dodo(e.status===429?2e4:1500);continue}
-      if(I.etape==='cours'){I.etape='pause';I.err=IDIT[e.message]||(e.message==='compte'?'':why(e))}
-      if(e.message==='compte'&&Imp===I)Imp=null}}};
-  I.run=Promise.all([w(),w(),w()]);await I.run;verrou?.release().catch(()=>{});if(Imp&&(Imp!==I||I.lancee))return;note('');if(Imp&&I.etape==='cours')I.etape='fini';
-  render();if(Imp)toast(I.etape==='fini'?'Import terminé':'Import en pause',surImport()?'':'Voir',()=>sansFenetre(()=>va('compte','import')),1)}
-A.impfic=()=>{$('fimp').value='';$('fimp').click()};
-A.impva=()=>va('compte','import');A.implance=()=>{lance()};A.impnon=()=>{Imp=null;note('');render()};
-A.imppause=()=>{Imp.etape='pause';note('');render()};
-A.impundo=()=>{const I=Imp;if(conf!=='impundo'){conf='impundo';return render()}conf='';Imp=null;if(autreCompte(I)){render();return toast("Le compte a changé, l'import ne peut plus être annulé")}
-  for(const [i,v] of I.avant){if(v)shows[i]=JSON.parse(v);else delete shows[i];save(i)}render();toast('Import annulé')};
-$('fimp').addEventListener('change',async e=>{const f=[...e.target.files];if(!f.length||Imp?.etape==='cours')return;Imp={etape:'lecture'};render();
-  try{const r=await lisFichiers(f);if(r.copie){Imp=null;va('compte','sauv');return restore(r.copie)}if(!r.l.length)throw faute('vide');
-    const V=o=>Object.keys(o.w).length,S=r.l.filter(o=>!o.film),M=r.l.filter(o=>o.film);
-    Imp={etape:'apercu',de:r.de,l:r.l,n:r.l.length,fait:0,plus:0,maj:0,eps:0,films:0,ko:[],hors:[],avant:new Map(),s:S.length,e:S.reduce((t,o)=>t+V(o),0),bloc:S.some(o=>o.tout||o.jus||o.nb),fv:M.filter(V).length,fa:M.filter(o=>!V(o)).length}}
-  catch(x){Imp={etape:'lecture',err:IDIT[x.message]||IDIT.inconnu}}render()});
-V.import=()=>{const I=Imp,c=x=>`<div class="cpt">${x}</div>`,liste=(t,l)=>l.length?`<details class="carte"><summary><b>${t}</b></summary><p class="dim">${l.map(esc).join('<br>')}</p></details>`:'';
-  if(!I||I.etape==='lecture'&&I.err)return c(`${I?.err?`<p role="alert"><b>${esc(I.err)}</b></p>`:''}<p>Choisis le fichier donné par ton autre appli, tel quel. Tes séries, tes films et tes épisodes vus s'ajoutent à ta liste, sans rien effacer.</p><button class="btn" data-a="impfic">Choisir le fichier</button><div><b>Où trouver ce fichier ?</b><p class="dim">Dans les réglages de ton autre appli, ou sur son site, cherche « Exporter mes données » (« Export » en anglais). Tu reçois un fichier ZIP, CSV ou JSON.</p></div><p class="dim">Le fichier reste sur ton appareil. Seuls les titres servent à retrouver les fiches sur TMDB.</p>`);
-  if(I.etape==='lecture')return c('<p role="status">Lecture du fichier…</p>');
-  if(I.etape==='apercu')return c(`<div class="carte"><h2>Dans ton fichier</h2><p>${[I.s&&plur(I.s,'série'),I.e&&plur(I.e,'épisode vu','épisodes vus'),I.fv&&plur(I.fv,'film vu','films vus'),I.fa&&plur(I.fa,'film à voir','films à voir')].filter(Boolean).join('<br>')}</p>${I.bloc?`<p class="dim">Pour certaines séries, le fichier dit seulement où tu en es : tout ce qui précède sera coché.</p>`:''}</div><div class="acts"><button class="btn" data-a="implance">Importer</button><button class="btn alt" data-a="impnon">Annuler</button></div>${I.n>150?'<p class="dim">Avec autant de titres, il faut plusieurs minutes. Garde Tv-Geek ouvert pendant ce temps.</p>':''}`);
-  if(I.etape==='cours')return c(`<div class="carte"><h2>Import en cours</h2><p id="impn">${avancee()}</p><span class="bar"><i id="impb" style="width:${I.fait/I.n*100}%"></i></span><p class="dim" id="impa" ${I.attend?'':'hidden'}>Petite attente, TMDB limite le nombre de demandes. L'import reprend tout seul.</p></div><p class="dim">Tu peux te servir du reste de l'appli, mais ne la ferme pas.</p><div class="acts"><button class="btn alt" data-a="imppause">Mettre en pause</button></div>`);
-  const bilan=[I.plus&&plur(I.plus,'titre ajouté','titres ajoutés'),I.maj&&plur(I.maj,'titre complété','titres complétés'),I.eps&&plur(I.eps,'épisode coché','épisodes cochés'),I.films&&plur(I.films,'film marqué vu','films marqués vus')].filter(Boolean).join('<br>')||(I.etape!=='fini'?'Rien pour le moment.':I.ko.length?'Rien de nouveau à ajouter.':'Tout était déjà dans ta liste.');
-  const annule=I.avant.size?`${conf==='impundo'?'<p>Les titres ajoutés seront retirés, et les autres reviendront comme avant l\'import.</p>':''}<button class="btn alt" data-a="impundo">${conf==='impundo'?"Oui, annuler l'import":"Annuler l'import"}</button>`:'';
-  return c(`${I.err?`<p role="alert"><b>${esc(I.err)}</b></p>`:''}<div class="carte"><h2>${I.etape==='fini'?'Import terminé':'Import en pause'}</h2>${I.etape==='pause'?`<p>${avancee()}</p>`:''}<p>${bilan}</p></div>`
-    +liste(plur(I.ko.length,'titre pas retrouvé','titres pas retrouvés'),I.ko.map(o=>o.t||o.imdb||'Titre sans nom').sort((a,b)=>a.localeCompare(b,'fr')))
-    +liste(plur(I.hors.reduce((t,x)=>t+x[1],0),'épisode numéroté autrement sur TMDB','épisodes numérotés autrement sur TMDB'),I.hors.map(([t,n])=>`${t} (${n})`))
-    +`<div class="acts">${I.etape==='pause'?'<button class="btn" data-a="implance">Reprendre</button>':'<button class="btn" data-tab="series">Voir ma liste</button><button class="btn alt" data-a="impnon">Importer un autre fichier</button>'}</div><div class="acts">${annule}</div>`)};
-TI.import='Importer';
+/* --- export vers une autre appli ---
+   Un zip avec un seul fichier JSON, dans la forme { shows, movies } que plusieurs applis de suivi savent relire :
+   état, note sur 10, et date de chaque épisode vu. Les titres sont reconnus par leur numéro TMDB. */
+const dodo=t=>new Promise(o=>setTimeout(o,t)),plur=(n,a,b=a+'s')=>n.toLocaleString('fr-FR')+' '+(n>1?b:a);
+/* Vu, mais sans date connue : la date bouche-trou habituelle de ce format, lue comme « inconnue ». */
+const dateX=t=>{const d=new Date(t);return t&&+d?d.toISOString().slice(0,19)+'Z':'1970-01-01T00:00:01Z'};
+function pourAutre(){const o={shows:[],movies:[]};
+  for(const s of all()){const v=vus(s),e=state(s),der=Math.max(0,...v.map(([n,x])=>+s.w[k(n,x)]||0)),sa=new Map();
+    const b={added_to_watchlist_at:s.added?dateX(s.added):null,last_watched_at:v.length?dateX(der):null,user_rated_at:null,user_rating:s.rate?Math.round(s.rate*2):null,
+      status:s.film?v.length?'completed':s.stop?'dropped':'plantowatch':{stop:'dropped',new:'plantowatch',cours:'watching',jour:'watching',fin:'completed'}[e]};
+    const m={title:s.title,year:+s.year||null,ids:{tmdb:String(s.tid).replace(/\D/g,'')}};
+    if(s.film){o.movies.push({...b,movie:m});continue}
+    for(const [n,x] of v){if(!sa.has(n))sa.set(n,[]);sa.get(n).push({number:x,watched_at:dateX(s.w[k(n,x)])})}
+    o.shows.push({...b,watched_episodes_count:v.length,total_episodes_count:eps(s).length,show:m,seasons:[...sa].map(([number,episodes])=>({number,episodes}))})}
+  return o}
+/* Un zip sans compression, écrit à la main : pas de bibliothèque à charger. */
+function zipUn(nom,texte){const te=new TextEncoder(),f=te.encode(nom),d=te.encode(texte);let c=-1;
+  for(const x of d){c^=x;for(let i=0;i<8;i++)c=c>>>1^(c&1?0xEDB88320:0)}c=~c>>>0;
+  const t=new Date(),h=t.getHours()<<11|t.getMinutes()<<5|t.getSeconds()>>1,j=t.getFullYear()-1980<<9|t.getMonth()+1<<5|t.getDate();
+  const bloc=(...l)=>{const v=new DataView(new ArrayBuffer(l.reduce((a,[n])=>a+n,0)));let p=0;for(const [n,x] of l){n===4?v.setUint32(p,x,true):v.setUint16(p,x,true);p+=n}return v.buffer};
+  const com=[[2,20],[2,2048],[2,0],[2,h],[2,j],[4,c],[4,d.length],[4,d.length],[2,f.length],[2,0]],tete=bloc([4,0x04034b50],...com),fin=bloc([4,0x02014b50],[2,20],...com,[2,0],[2,0],[2,0],[4,0],[4,0]);
+  return new Blob([tete,f,d,fin,f,bloc([4,0x06054b50],[2,0],[2,0],[2,1],[2,1],[4,fin.byteLength+f.length],[4,tete.byteLength+f.length+d.length],[2,0])],{type:'application/zip'})}
+A.autre=()=>donne(zipUn('watchlists.json',JSON.stringify(pourAutre())),'tv-geek-autre-appli-'+today()+'.zip');
+V.autre=()=>`<div class="cpt"><p>${all().length?"Télécharge ta liste dans un fichier, puis donne ce fichier à l'autre appli, dans sa page d'import.":"Ta liste est vide : il n'y a rien à exporter pour le moment."}</p>${all().length?`<div class="acts"><button class="btn" data-a="autre">Exporter ma liste</button></div><div class="carte"><h2>Ce qui part dans le fichier</h2><p>Tes séries et tes films, les épisodes vus avec leur date, ce que tu veux voir, ce que tu as arrêté et tes notes.</p></div><div class="carte"><h2>Ce qui reste ici</h2><p>Tes notes par épisode, les revus, tes favoris, tes listes perso et les personnes que tu suis.</p></div><p class="dim">Toutes les applis ne lisent pas ce fichier. Ta liste reste aussi sur Tv'Geek : rien n'est effacé.</p>`:''}</div>`;
+TI.autre='Exporter ma liste';
 
 /* --- démarrage --- */
 if(demenage())location.replace(NEUF);
@@ -1610,18 +1445,18 @@ if(inv){if(!key){key=inv[1];LS.set('ms-cle',key)}history.replaceState(null,'',lo
 const adresse=()=>{if(IOS&&!ICONE&&key&&sansRelais&&/^http/.test(location.protocol))history.replaceState(history.state,'',location.pathname+'#cle='+key)};adresse();
 if(prendLien()){tab='compte';sous='amis'}
 /* Après un rechargement, on reste sur le même écran. */
-const avant=history.state;if(tab==='accueil'&&avant?.tab){tab=avant.tab;sous=avant.sous;if(avant.d)history.go(-avant.d)}else history.replaceState({tab,sous},'');
+const avant=history.state;if(tab==='accueil'&&avant?.tab){tab=avant.tab;sous=sousOk(avant.tab,avant.sous);if(avant.d)history.go(-avant.d)}else history.replaceState({tab,sous},'');
 load();caleT();render();if(depuis)aller(depuis[1]||depuis[2]);auto();synchro();suisNotif();chargeAmis();navigator.storage?.persist?.().catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if($('main').contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;render();auto();chargeAmis()}});
 /* Mise à jour automatique : le code de la page affichée est comparé à celui du site. S'il a changé, la page se recharge
-   au retour dans l'appli ou quand elle passe en arrière-plan, jamais au milieu d'une saisie, d'un import ou d'une fiche. Sinon, un message le propose. */
+   au retour dans l'appli ou quand elle passe en arrière-plan, jamais au milieu d'une saisie ou d'une fiche. Sinon, un message le propose. */
 const majCode=[document.currentScript.textContent,document.querySelector('style').textContent];let majLe='',majVu=0,majDit='',arrive=Date.now(),touche=false;
 const saisie=()=>[...$('main').querySelectorAll('input:not([type=file]),textarea')].some(x=>x.value||x===document.activeElement);
-const majCalme=()=>!ouverte()&&!Imp&&tab!=='compte'&&TO.hidden&&!saisie();
+const majCalme=()=>!ouverte()&&tab!=='compte'&&TO.hidden&&!saisie();
 function recharge(){try{sessionStorage.setItem('ms-maj',majLe+' '+Date.now())}catch{return}location.reload()}
 function majFaire(){if(!majLe||!navigator.onLine)return;
   if(majCalme()&&(document.hidden||!touche&&Date.now()-arrive<8e3))return recharge();
-  if(!document.hidden&&majDit!==majLe&&!Imp&&TO.hidden&&tab!=='compte'){majDit=majLe;toast('Une nouvelle version est prête.','Mettre à jour',()=>sansFenetre(recharge))}}
+  if(!document.hidden&&majDit!==majLe&&TO.hidden&&tab!=='compte'){majDit=majLe;toast('Une nouvelle version est prête.','Mettre à jour',()=>sansFenetre(recharge))}}
 async function majVoir(){if(document.hidden||!navigator.onLine||Date.now()-majVu<3e4)return;majVu=Date.now();
   try{const r=await fetch('./',{cache:'no-cache'}),h=r.ok?await r.text():'';if(!h.includes('</html>')||majCode.every(c=>h.includes(c))){majLe='';return}
     /* Déjà rechargée pour cette version sans succès : on attend dix minutes, pour ne jamais tourner en boucle. */
