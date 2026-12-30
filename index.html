@@ -149,7 +149,7 @@ html:has(dialog[open]){overflow:hidden}
 .miniA>.dim{margin-bottom:8px}.miniA button{width:50px;min-height:0;text-align:center}.miniA .post{border-radius:6px}.miniA .ph{font-size:17px;left:0;right:0;bottom:26px;text-align:center}.miniA .rail .dim{display:block;font-size:12px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ligA{display:flex;align-items:center;gap:4px 14px;min-height:48px;border-bottom:1px solid var(--ln)}.ligA b{flex:1;overflow-wrap:anywhere}
 .exh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.exh .chip{flex:none}@media(max-width:359px){.exh{gap:6px}.exh .chip{padding:0 10px;gap:6px}.exh .ong button{padding-left:14px}.exh .ong{margin-left:-14px!important}}.filtres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;margin:0 0 16px}.filtres label{font-size:14px;gap:5px;color:var(--mu)}
-.filtres select{color:var(--tx);font-weight:700;text-overflow:ellipsis}.filtres .on{border-color:var(--ac);color:var(--ac)}.filtres option{color:var(--tx);background:var(--sf)}
+.filtres select{color:var(--tx);font-weight:700;text-overflow:ellipsis}.filtres .on{border-color:var(--ac);color:var(--ac)}.filtres option{color:var(--tx);background:var(--sf)}.filtres .masq{grid-column:1/-1;justify-content:center}.filtres .masq.on{color:var(--dk)}@media(min-width:620px){.filtres .masq{justify-self:start}}
 @media(min-width:620px){.filtres{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(min-width:1100px){.filtres{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .m0 .niv{color:var(--mu)}</style>
 </head>
@@ -296,6 +296,9 @@ const GENRES={act:['Action et aventure','10759','28|12','action'],action:['Actio
 const DUREES={tv:[['1-29','Moins de 30 min'],['30-60','30 min à 1 h'],['61-400',"Plus d'1 h"]],movie:[['1-89','Moins de 1 h 30'],['90-120','1 h 30 à 2 h'],['121-900','Plus de 2 h']],tout:[['1-29','Moins de 30 min'],['30-60','30 min à 1 h'],['61-89','1 h à 1 h 30'],['90-120','1 h 30 à 2 h'],['121-900','Plus de 2 h']]};
 const TRIS={pop:'Populaires',note:'Mieux notés',date:'Plus récents'},ZERO={genre:'',annee:'',note:'',duree:'',plat:'',tri:'pop'};
 let ex={t:'tout',...ZERO},exOuv=false,expl=new Map(),fh='';
+/* « Masquer ma liste » : gardé sur l'appareil, et laissé en place par « Effacer les filtres ». but : nombre de titres à montrer avant de s'arrêter de charger. */
+let exMasque=LS.get('ms-masque')==='1';
+const montres=o=>(o?.l||[]).filter(x=>!non.has(x.t+x.id)&&!(exMasque&&shows[x.t+x.id])),manque=o=>exMasque&&!o.fin&&montres(o).length<o.but;
 const genreOk=(g,t)=>!g||(t==='tout'?!['action','aventure','sf','fant'].includes(g):!!GENRES[g][t==='tv'?1:2]&&!(t==='movie'&&(g==='act'||g==='sff')));
 const annees=()=>{const a=new Date().getFullYear(),l=[a,a-1,a-2].map(y=>[y+'-'+y,String(y)]);for(let d=Math.floor(a/10)*10;d>=1980;d-=10)l.push([d+'-'+(d+9),'Années '+d]);return [...l,['1900-1979','Avant 1980']]};
 const mesIds=()=>plats.filter(i=>i>0&&i<1e5).slice(0,60);
@@ -325,11 +328,11 @@ async function classes(t,p,e){ /* e : avancement du type, {i: palier, p: pages l
   return {results:l.slice(0,20),total_results:e.n,total_pages:e.n&&(e.i<P.length||l.length>20)?1e3:0}}
 const demande=()=>(ex.t==='tout'?['tv','movie']:[ex.t]).map(t=>[t,criteres(t)]).filter(x=>x[1]);
 async function explore(){
-  const T=demande(),c=JSON.stringify(T);let o=expl.get(c);if(!o){o={l:[],p:0,n:0};expl.set(c,o);if(expl.size>30)expl.delete(expl.keys().next().value)}
+  const T=demande(),c=JSON.stringify(T);let o=expl.get(c);if(!o){o={l:[],p:0,n:0,but:20};expl.set(c,o);if(expl.size>30)expl.delete(expl.keys().next().value)}
   if(o.run||o.fin)return;o.run=true;o.err='';
-  try{const R=await Promise.all(T.map(([t,p])=>p.sort_by==='vote_average.desc'?classes(t,p,(o.e??={})[t]??={i:0,p:0,l:[],vus:new Set()}):api('discover/'+t,{...p,page:o.p+1}))),L=R.map((r,i)=>(r.results||[]).map(x=>mini(x,T[i][0]))),v=new Set(o.l.map(x=>x.t+x.id));
+  try{do{const R=await Promise.all(T.map(([t,p])=>p.sort_by==='vote_average.desc'?classes(t,p,(o.e??={})[t]??={i:0,p:0,l:[],vus:new Set()}):api('discover/'+t,{...p,page:o.p+1}))),L=R.map((r,i)=>(r.results||[]).map(x=>mini(x,T[i][0]))),v=new Set(o.l.map(x=>x.t+x.id));
     for(let i=0;i<40;i++)for(const l of L){const x=l[i];if(x&&x.id>0&&!v.has(x.t+x.id)){v.add(x.t+x.id);o.l.push(x)}}
-    for(const e of Object.values(o.e||{}))e.l.splice(0,20);o.p++;o.n=R.reduce((n,r)=>n+(+r.total_results||0),0);o.fin=o.p>=Math.min(49,Math.max(...R.map(r=>+r.total_pages||1)))}
+    for(const e of Object.values(o.e||{}))e.l.splice(0,20);o.p++;o.n=R.reduce((n,r)=>n+(+r.total_results||0),0);o.fin=o.p>=Math.min(49,Math.max(...R.map(r=>+r.total_pages||1)))}while(manque(o))}
   catch(e){o.err=why(e)}o.run=false;if(tab==='explorer'&&pret())render()}
 function filtres(){
   const mes=mesIds().length,s=(c,n,L,tout)=>`<label for="f-${c}">${n}<select id="f-${c}" class="${ex[c]!==ZERO[c]?'on':''}">${tout?`<option value="">${tout}</option>`:''}${L.map(([v,l])=>`<option value="${esc(v)}" ${String(v)===ex[c]?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`;
@@ -337,10 +340,10 @@ function filtres(){
   return `<div class="exh"><div class="ong" role="group" aria-label="Type" style="margin-left:-18px">${[['tout','Tout'],['tv','Séries'],['movie','Films']].map(([v,l])=>`<button data-a="etype" data-v="${v}" class="${v===ex.t?'on':''}" aria-pressed="${v===ex.t}">${l}</button>`).join('')}</div><button class="chip ${nb?'on':''}" data-a="exfiltres" aria-expanded="${exOuv}" aria-controls="exf">${ic('M4 7h16M7 12h10M10 17h4',20,2.4)}Filtres${nb?` (${nb})`:''}</button></div><div class="filtres" id="exf" ${exOuv?'':'hidden'}>${
     s('genre','Genre',Object.entries(GENRES).filter(([g])=>genreOk(g,ex.t)).map(([g,x])=>[g,x[0]]).sort((a,b)=>a[1].localeCompare(b[1],'fr')),'Tous')
     +s('annee','Année',annees(),'Toutes')+s('note','Note TMDB',[6,7,8].map(n=>[n,n+' et plus']),'Toutes')+s('duree',ex.t==='tv'?"Durée d'un épisode":'Durée',DUREES[ex.t],'Toutes')
-    +s('plat','Plateforme',[...(mes?[['mes','Mes plateformes']]:[]),...(cat||[]).map(c=>[c.id,c.n])],'Toutes')+s('tri','Trier par',Object.entries(TRIS))}</div>`}
+    +s('plat','Plateforme',[...(mes?[['mes','Mes plateformes']]:[]),...(cat||[]).map(c=>[c.id,c.n])],'Toutes')+s('tri','Trier par',Object.entries(TRIS))}<button class="chip masq ${exMasque?'on':''}" data-a="exmasque" aria-pressed="${exMasque}">${ic('M3 3l18 18M10.600 6.100A9.500 9.500 0 0 1 12 6c5 0 8.500 4 9.500 6a14 14 0 0 1-2.700 3.400M6.500 7.600A14 14 0 0 0 2.500 12c1 2 4.500 6 9.500 6a9 9 0 0 0 4.300-1.100M9.900 9.900a3 3 0 0 0 4.200 4.200',20,2.2)}Masquer ma liste</button></div>`}
 function resultats(){
-  const o=expl.get(JSON.stringify(demande()));if(!o)explore();const l=(o?.l||[]).filter(x=>!non.has(x.t+x.id)),mod=Object.keys(ZERO).some(c=>ex[c]!==ZERO[c]);
-  return `<div class="tt"><p class="dim" role="status" style="flex:1">${!o||o.run&&!l.length?'Recherche…':o.p?(o.n>2e4?'Plus de 20 000':o.n.toLocaleString('fr-FR'))+(o.n>1?' titres':' titre'):''}</p>${mod?'<button class="lien" data-a="eraz">Effacer les filtres</button>':''}</div>${l.length?`<div class="grid" id="dec">${pleines(l,o.fin).map(carte).join('')}</div>`:o?.err?`<p class="dim">${esc(o.err)}</p>`:o?.fin?'<p>Aucun titre ne correspond. Enlève un filtre pour élargir.</p>':''}${o?.err||o?.p&&!o.fin?`<button class="btn alt large plus" data-a="eplus" ${o.run?'disabled':''}>${o.run?'Chargement…':o.err?'Réessayer':'Voir plus'}</button>`:''}`}
+  const o=expl.get(JSON.stringify(demande()));if(!o||!o.run&&!o.err&&manque(o))explore();const l=montres(o),mod=Object.keys(ZERO).some(c=>ex[c]!==ZERO[c]);
+  return `<div class="tt"><p class="dim" role="status" style="flex:1">${!o||o.run&&!l.length?'Recherche…':o.p?(o.n>2e4?'Plus de 20 000':o.n.toLocaleString('fr-FR'))+(o.n>1?' titres':' titre')+(exMasque?', ta liste masquée':''):''}</p>${mod?'<button class="lien" data-a="eraz">Effacer les filtres</button>':''}</div>${l.length?`<div class="grid" id="dec">${pleines(l,o.fin).map(carte).join('')}</div>`:o?.err?`<p class="dim">${esc(o.err)}</p>`:o?.fin?`<p>${exMasque&&o.l.some(x=>shows[x.t+x.id])?'Tout ce qui correspond est déjà dans ta liste.':'Aucun titre ne correspond. Enlève un filtre pour élargir.'}</p>`:''}${o?.err||o?.p&&!o.fin?`<button class="btn alt large plus" data-a="eplus" ${o.run?'disabled':''}>${o.run?'Chargement…':o.err?'Réessayer':'Voir plus'}</button>`:''}`}
 function filtre(c,v){if(c==='t'){ex.t=v;if(!genreOk(ex.genre,v)){const g=GENRES[ex.genre][3]||'';ex.genre=g&&genreOk(g,v)?g:''}if(!DUREES[v].some(d=>d[0]===ex.duree))ex.duree=''}else ex[c]=v;render()}
 
 /* --- durées : un titre de ma liste connaît la sienne. Pour les autres, une demande par lot de 40, gardée 60 jours sur l'appareil (1 jour si TMDB ne la connaît pas).
@@ -815,7 +818,7 @@ const A={
   async upd(b){b.disabled=true;try{await maj(cur);render();toast('Fiche actualisée')}catch(e){b.disabled=false;toast(why(e))}},
   del(){if(!confirmDel){confirmDel=true;return detail()}const id=cur,s=shows[id],dans=Object.entries(mesL).filter(([,o])=>id in o.m).map(([i,o])=>[i,o.m[id]]);delete shows[id];save(id);for(const [i] of dans){delete mesL[i].m[id];save(i)}const pile=history.state?.d>1;quitte();if(!pile)render();toast(s.title+' : supprimé','Annuler',()=>{shows[id]=s;save(id);for(const [i,t] of dans)if(mesL[i]){mesL[i].m[id]=t;save(i)}render()})},
   gen(b){gen=b.dataset.v;nReco=12;render()},plat(b){plat=+b.dataset.v;render()},suite(b){b.disabled=true;if(plat)populaires();else{nReco+=12;render()}},
-  etype(b){filtre('t',b.dataset.v)},exfiltres(){exOuv=!exOuv;render()},eraz(){Object.assign(ex,ZERO);render()},eplus(){explore();render()},
+  etype(b){filtre('t',b.dataset.v)},exfiltres(){exOuv=!exOuv;render()},eraz(){Object.assign(ex,ZERO);render()},exmasque(){exMasque=!exMasque;LS.set('ms-masque',exMasque?'1':'');render()},eplus(){const o=expl.get(JSON.stringify(demande()));if(o)o.but=montres(o).length+20;explore();render()},
   topplus(b){topPlus(b.dataset.v)},reessayer(){relance();render()},choisir(){va('compte','plats')},sous(b){const v=b.dataset.v;if(!v&&history.state?.p)history.back();else va(tab==='series'?'series':'compte',v)},sais(b){sais=+b.dataset.n;noteEp='';detail()},
   palm(){palm=!palm;detail()},vaep(b){const e=b.dataset.e;sais=+b.dataset.n;noteEp='';detail();$('dlg').querySelector(`[data-ep="${e}"]`)?.scrollIntoView({block:'center'})},
   epn(b){const x=k(sais,b.dataset.e);noteEp=noteEp===x?'':x;if(noteEp)chargeResumes(vueId(),sais);detail()},
