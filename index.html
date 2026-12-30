@@ -478,9 +478,9 @@ function pageListes(){
 function maListe(){
   if(SOUSR.test(sous))return listeRecue();
   const [id,choix]=sous.split('-'),o=mesL[id];type='listes';if(!o)return vide("Cette liste n'existe plus",'Elle a été supprimée.',false);
-  if(choix)return all().length?`<div class="tt"><p style="flex:1">Touche un titre pour le ranger ici ou l'enlever.</p><button class="btn" data-a="sous" data-v="">Terminé</button></div><input id="ql" type="search" placeholder="Chercher dans ma liste" aria-label="Chercher dans ma liste" value="${esc(qL)}"><div class="grid choixl" id="gridl" style="margin-top:18px">${choixL()}</div>`:vide('Ta liste est vide','Ajoute d\'abord une série ou un film, tu pourras ensuite le ranger ici.');
+  if(choix)return all().length?`<div class="tt"><p style="flex:1">Touche un titre pour l'ajouter, retouche-le pour le retirer. Tes épisodes vus et tes notes ne changent pas.</p><button class="btn" data-a="sous" data-v="">Terminé</button></div><input id="ql" type="search" placeholder="Chercher dans ma liste" aria-label="Chercher dans ma liste" value="${esc(qL)}"><div class="grid choixl" id="gridl" style="margin-top:18px">${choixL()}</div>`:vide('Ta liste est vide','Ajoute d\'abord une série ou un film, tu pourras ensuite le ranger ici.');
   const T=titresL(o);
-  return (conf==='nomliste'?champL('rl','lnom','Enregistrer',o.n):'')+`<p class="dim" style="margin-bottom:12px">${nTitres(T.length)}${avecL(id)}</p><div class="duoL"><button class="btn ${T.length?'alt':''}" data-a="lva" data-v="${id}-choix">${ic('M12 5v14M5 12h14',22,2.6)}Ranger des titres</button><button class="btn ${T.length?'':'alt'}" data-a="lpartage" aria-expanded="${conf==='partage'}">${ic('M4 12l16-7-6 15-3-6z',20,2.2)}Partager</button></div>${conf==='partage'?partageL(id):''}
+  return (conf==='nomliste'?champL('rl','lnom','Enregistrer',o.n):'')+`<p class="dim" style="margin-bottom:12px">${nTitres(T.length)}${avecL(id)}</p><div class="duoL"><button class="btn ${T.length?'alt':''}" data-a="lva" data-v="${id}-choix">${ic('M12 5v14M5 12h14',22,2.6)}${T.length?'Ajouter ou retirer':'Ajouter des titres'}</button><button class="btn ${T.length?'':'alt'}" data-a="lpartage" aria-expanded="${conf==='partage'}">${ic('M4 12l16-7-6 15-3-6z',20,2.2)}Partager</button></div>${conf==='partage'?partageL(id):''}
     <div class="grid">${T.map(s=>`<button class="aff" ${versA(s)}><span class="post">${art(s,undefined,1)}</span><b>${esc(s.title)}</b><span class="dim">${avance(s)}</span>${dureeS(s)}</button>`).join('')}</div>
     <div class="acts" style="margin-top:28px">${conf==='nomliste'?'':'<button class="btn alt" data-a="lrenom">Renommer</button>'}<button class="btn ${conf==='supprliste'?'':'alt'}" data-a="lsuppr">${conf==='supprliste'?'Confirmer la suppression':'Supprimer la liste'}</button></div>${conf==='supprliste'?`<p class="dim" style="margin-top:8px">Les titres restent dans Ma liste.${partsL(id).length?` ${nomsA(partsL(id))} ne ${partsL(id).length>1?'verront':'verra'} plus cette liste.`:''}</p>`:''}`}
 function choixL(){
@@ -488,6 +488,10 @@ function choixL(){
   return a.map(s=>`<button class="aff" data-a="lrange" data-v="${id}" data-id="${esc(s.id)}" aria-pressed="${s.id in m}"><span class="post">${art(s,undefined,1)}<span class="marque">${ic('M5 12.500l5 5L19.500 7',18,3)}</span></span><b>${esc(s.title)}</b>${dureeS(s)}</button>`).join('')||'<p class="dim" style="grid-column:1/-1">Aucun titre trouvé.</p>'}
 /* Dans la fiche : une pastille par liste. */
 const rangeF=id=>`<div><h3 style="font-size:17px;margin-bottom:10px">Mes listes</h3>${Object.keys(mesL).length||nomF===null?`<div class="choix" role="group" aria-label="Mes listes" style="margin-bottom:${nomF===null?0:14}px">${parNom().map(([i,o])=>{const d=id in o.m;return `<button class="chip ${d?'on':''}" data-a="lrange" data-v="${i}" data-id="${id}" aria-pressed="${d}">${esc(o.n)}</button>`}).join('')}${nomF===null?`<button class="chip" data-a="lnouvf">${ic('M12 5v14M5 12h14',18,2.6)}Nouvelle liste</button>`:''}</div>`:''}${nomF===null?'':champL('nlf','lcreef','Créer et ranger',nomF)}</div>`;
+/* En bas de la fiche. Ouverte depuis une liste, elle permet de l'en retirer sans rien effacer d'autre. */
+const enleveF=id=>{const o=mesL[sous],ici=o&&id in o.m,dans=Object.values(mesL).some(l=>id in l.m);
+  return `<div class="acts">${ici?`<button class="btn alt" data-a="lretire">Retirer de « ${esc(o.n)} »</button>`:''}<button class="btn alt" data-a="upd">Actualiser la fiche</button><button class="${confirmDel?'btn':'btn alt'}" data-a="del">${confirmDel?'Confirmer la suppression':dans?'Supprimer de partout':'Supprimer de ma liste'}</button></div>`
+    +(confirmDel?`<p class="dim">${dans?`Ce titre quittera Ma liste et toutes tes listes. Les épisodes cochés et tes notes seront effacés. ${ici?`Pour les garder, touche plutôt le bouton Retirer de « ${esc(o.n)} ».`:"Pour l'enlever d'une seule liste, touche son nom dans « Mes listes », plus haut."}`:'Les épisodes cochés et tes notes seront effacés aussi.'}</p>`:'')};
 function creeL(nom){
   const n=nomNet(nom);if(!n){toast('Donne un nom à ta liste');return ''}
   if(Object.keys(mesL).length>=MAXL){toast('Tu as déjà '+MAXL+' listes, le maximum');return ''}
@@ -619,7 +623,7 @@ function detail(){
   ${S?episodes(cur,s):''}
   <div><h3 style="font-size:17px">Ma note</h3><div class="stars" role="group" aria-label="Ma note">${[1,2,3,4,5].map(i=>`<button data-a="rate" data-v="${i}" class="${i<=(s.rate||0)?'on':''}" aria-label="${i} sur 5">★</button>`).join('')}</div></div>
   ${sup(cur)}
-  <div class="acts"><button class="btn alt" data-a="upd">Actualiser la fiche</button><button class="${confirmDel?'btn':'btn alt'}" data-a="del">${confirmDel?'Confirmer la suppression':'Supprimer de ma liste'}</button></div>${confirmDel?'<p class="dim">Les épisodes cochés et tes notes seront effacés aussi.</p>':''}</div>`;
+  ${enleveF(cur)}</div>`;
   if(to)d.append(TO);remet(d,cur,rails);if(na>=0&&$('nlf')){$('nlf').focus({preventScroll:true});$('nlf').setSelectionRange(na,na)}d.scrollTop=y;remetSais(d,rx,y)}
 function apercu(){const x=pv,d=$('dlg'),to=TO.parentNode===d,y=d.scrollTop,rx=d.querySelector('.sais')?.scrollLeft||0,rails=glisse(d);
   d.innerHTML=tete(x,[(x.t==='tv'?'Série':'Film')+(x.y?' de '+x.y:'')],false,x.t+x.id)+`<div class="db">${avis(x.t+x.id,x)}${regarder(x.t+x.id,x,!x.on&&!x.echec,x.echec)}<button class="btn large" data-a="sugadd">Ajouter à ma liste</button><div class="acts">${annonce(x.t+x.id,x)}<button class="btn alt" data-a="sugvu">Déjà vu</button><button class="btn alt" data-a="sugnon">Pas intéressé</button>${conseille(x.t+x.id)}</div>${syn(x,x.t+x.id)}${ficheAmis(x.t+x.id)}${x.t==='tv'?episodesApercu(x.t+x.id):''}${x.par?.length?`<p class="dim">Suggéré parce que tu as vu ${esc(x.par.slice(0,3).join(', '))}.</p>`:''}${sup(x.t+x.id)}</div>`;
@@ -907,6 +911,7 @@ const A={
   lrange(b){const o=mesL[b.dataset.v],i=b.dataset.id;if(!o||!shows[i])return render();
     if(i in o.m)delete o.m[i];else if(Object.keys(o.m).length>=MAXT)return toast('Cette liste est pleine');else o.m[i]=Date.now();
     save(b.dataset.v);if(b.closest('#gridl'))b.setAttribute('aria-pressed',i in o.m);else render()},
+  lretire(){const l=sous,o=mesL[l],i=cur;if(!o||!(i in o.m))return render();const t=o.m[i];delete o.m[i];save(l);const pile=history.state?.d>1;quitte();if(!pile)render();toast('Retiré de « '+o.n+' ». Tes vus et tes notes sont gardés.','Annuler',()=>{if(mesL[l]){mesL[l].m[i]=t;save(l)}render()})},
   lsuppr(){if(conf!=='supprliste'){conf='supprliste';return render()}const i=sous,o=mesL[i];conf='';if(o){delete mesL[i];save(i)}if(history.state?.p)history.back();else va('series');if(o)toast(o.n+' : liste supprimée','Annuler',()=>{mesL[i]=o;save(i);render()})},
   type(b){conf='';type=b.dataset.v;filt='tous';q='';render()},
   filt(b){filt=b.dataset.v;render()},
