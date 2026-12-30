@@ -443,7 +443,7 @@ series(){
   if(type==='listes')return haut+pageListes();
   if(type==='gens')return haut+(nG?`<div class="grid" id="grid">${grilleGens()}</div>`:`<p class="dim">Tu ne suis encore personne. Ouvre une fiche, touche un acteur ou un réalisateur dans le casting, puis appuie sur Suivre. Tu peux aussi chercher son nom.</p>`);
   if(triL==='note')chargeNotes();
-  return haut+`<div class="cher"><input id="q" type="search" placeholder="Chercher dans ma liste" aria-label="Chercher dans ma liste" value="${esc(q)}">${menuTri()}</div><div class="rail chips" data-s="filt" style="margin-top:14px">${F.map(([v,l])=>`<button data-a="filt" data-v="${v}" class="chip ${v===filt?'on':''}" aria-pressed="${v===filt}">${l}</button>`).join('')}</div>${triL==='note'&&notesL&&all().some(s=>!!s.film===(type==='film')&&s.v===undefined&&!s.attente)?'<p class="dim" id="notesl" role="status" style="margin-bottom:14px">Recherche des notes…</p>':''}<div class="grid" id="grid">${grid()}</div>`},
+  return haut+`<div class="cher"><input id="q" type="search" placeholder="Chercher dans ma liste" aria-label="Chercher dans ma liste" value="${esc(q)}">${menuTri()}</div><div class="rail chips" data-s="filt" style="margin-top:14px">${F.map(([v,l])=>`<button data-a="filt" data-v="${v}" class="chip ${v===filt?'on':''}" aria-pressed="${v===filt}">${l}</button>`).join('')}</div>${triL==='note'&&notesL&&all().some(s=>!!s.film===(type==='film')&&!notesI[s.id])?'<p class="dim" id="notesl" role="status" style="margin-bottom:14px">Recherche des notes…</p>':''}<div class="grid" id="grid">${grid()}</div>`},
 compte(){return SOUSA.test(sous)?V.ami():sous?V[sous]():monCompte()},
 plats(){catalogue();return `<div class="cpt"><p>Choisis les plateformes que tu as. Elles s'affichent en haut de l'accueil et servent à te prévenir quand un film y arrive.${ses?' Ton choix est le même sur tous tes appareils.':''}</p>${cat?.length?`<div class="choix">${cat.map(c=>{const o=plats.includes(c.id);return `<button class="chip ${o?'on':''}" data-a="monplat" data-v="${c.id}" aria-pressed="${o}">${c.logo?im(c.logo,'w92'):''}${esc(c.n)}</button>`}).join('')}</div>`:'<p class="dim">Chargement…</p>'}</div>`},
 stats(){
@@ -489,23 +489,24 @@ const memeNom=(n,sauf)=>{const d=Object.entries(mesL).some(([i,o])=>i!==sauf&&sa
 const avance=s=>{const v=vus(s).length,e=state(s);return s.film?(e==='stop'?'De côté':v?fois(s)>1?vuFois(s):'Vu':s.date&&s.date>today()?'Sort le '+court(s.date):'À voir'):{stop:'De côté',new:'À commencer',cours:v+(v>1?' vus sur ':' vu sur ')+sortis(s),jour:'À jour'+(fois(s)>1?', '+vuFois(s).toLowerCase():''),fin:fois(s)>1?vuFois(s):'Terminée'}[e]};
 /* Dans la fiche, une fois le titre vu en entier. */
 const compteur=s=>{const n=fois(s),d=refois(s).at(-1);return !n||next(s)&&n<2?'':`<div class="revu"><div role="status"><b>${vuFois(s)}</b>${d?`<span class="dim">${s.film?'Revu':'Revue'} le ${court(day(new Date(+d)))}</span>`:''}</div>${n>1?`<button class="moins" data-a="revumoins" aria-label="Enlever une fois">${ic('M5 12h14',20,2.6)}</button>`:''}<button class="btn" data-a="revu">${ic('M12 5v14M5 12h14',18,2.6)}${s.film?'Je l\'ai revu':'Je l\'ai revue'}</button></div>`};
-/* --- tri de Ma liste. La note est celle de TMDB, gardée avec chaque titre : IMDb ne donne que 1 000 réponses par jour pour toute l'appli.
-   Sous 10 votes, elle ne veut rien dire : le titre passe à la fin, sans note affichée. --- */
-const TRIL={nom:'De A à Z',ajout:'Ajoutés récemment',note:'Mieux notés (TMDB)'},parT=(x,y)=>x.title.localeCompare(y.title,'fr'),noteL=s=>(s.nv||0)<10?0:s.v||0;
-const RANGE={nom:parT,ajout:(x,y)=>(y.added||0)-(x.added||0)||parT(x,y),note:(x,y)=>noteL(y)-noteL(x)||parT(x,y)};
+/* --- tri de Ma liste. La note est celle d'IMDb, déjà gardée dans notre base et lue d'un coup pour toute la liste, ou celle de la fiche si elle est plus fraîche.
+   Un titre sans note IMDb passe après les autres, rangé par note TMDB (à partir de 10 votes), sans note affichée. --- */
+let notesI=lit('ms-notes');if(!notesI||typeof notesI!=='object'||Array.isArray(notesI))notesI={}; /* {id: [note ou 0, heure de lecture]} */
+const sur10=n=>typeof n==='number'&&n>0&&n<=10?n:0,noteL=s=>{const a=notes[s.id],b=notesI[s.id];return a?.n&&!(a.le<b?.[1])?sur10(a.n):sur10(b?.[0])},noteT=s=>(s.nv||0)<10?0:s.v||0;
+const TRIL={nom:'De A à Z',ajout:'Ajoutés récemment',note:'Mieux notés (IMDb)'},parT=(x,y)=>x.title.localeCompare(y.title,'fr');
+const RANGE={nom:parT,ajout:(x,y)=>(y.added||0)-(x.added||0)||parT(x,y),note:(x,y)=>noteL(y)-noteL(x)||noteT(y)-noteT(x)||parT(x,y)};
 let triL=Object.keys(TRIL).find(t=>t===LS.get('ms-tri'))||'nom',notesL=false,notesPas=0; /* notesPas : après une panne, pas de nouvel essai avant cette heure */
 const menuTri=()=>`<label class="tri ${triL==='nom'?'':'on'}" title="Trier">${ic('M7 5v14M3 15l4 4 4-4M13 6h8M13 12h6M13 18h4',22,2.2)}<select id="f-ordre" aria-label="Trier Ma liste">${Object.entries(TRIL).map(([v,l])=>`<option value="${v}" ${v===triL?'selected':''}>${l}</option>`).join('')}</select></label>`;
-/* Les fiches des titres terminés ne sont pas relues chaque jour : leur note l'est ici, seulement pour ce tri. Tous les jours si elle a peu de votes, sinon tous les mois. */
-const aNoter=()=>all().filter(s=>!s.attente&&Date.now()-Math.max(s.upd||0,s.vl||0)>((s.nv||0)<200?864e5:2592e6)).map(s=>s.id);
+/* Relues chaque jour, et chaque heure tant qu'il n'y a pas de note. 120 titres au plus par demande. */
+const aNoter=()=>Object.keys(shows).filter(i=>ID.test(i)&&!(Date.now()-notesI[i]?.[1]<(notesI[i]?.[0]?864e5:36e5)));
 async function chargeNotes(){
   if(notesL||Date.now()<notesPas||!pret())return;const L=aNoter();if(!L.length)return;notesL=true;
-  const w=async()=>{while(L.length){const i=L.shift();let d=null;try{d=await api(split(i).join('/'))}catch(e){if(e.status!==404){L.length=0;notesPas=Date.now()+3e5;return}}
-    const s=shows[i];if(s){if(d){s.v=+d.vote_average||0;s.nv=+d.vote_count||0}s.vl=Date.now();ecrit(i)}}};
-  await Promise.all([w(),w(),w(),w()]);notesL=false;$('notesl')?.remove();if(triL==='note'&&tab==='series'&&!sous&&(type==='tv'||type==='film')&&$('grid'))$('grid').innerHTML=grid()}
+  try{while(L.length){const l=L.splice(0,120),r=await fetch(IMDB+'lot?t='+l.join(','),{signal:AbortSignal.timeout?.(15e3)}),n=r.ok&&(await r.json()).notes;if(!n||typeof n!=='object')throw 0;for(const i of l)notesI[i]=[sur10(n[i]),Date.now()]}}catch{notesPas=Date.now()+3e5}
+  notesI=Object.fromEntries(Object.entries(notesI).filter(([i])=>shows[i]));LS.set('ms-notes',JSON.stringify(notesI));notesL=false;$('notesl')?.remove();if(triL==='note'&&tab==='series'&&!sous&&(type==='tv'||type==='film')&&$('grid'))$('grid').innerHTML=grid()}
 function trie(v){if(!TRIL[v])return;triL=v;LS.set('ms-tri',v);render()}
 function grid(){const nf=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const a=all().filter(s=>!!s.film===(type==='film')&&(filt==='tous'||(filt==='fav'?s.fav:state(s)===filt))&&nf(s.title).includes(nf(q))).sort(RANGE[triL]);
-  return a.map(s=>`<button class="aff" ${versA(s)}><span class="post">${art(s)}${triL==='note'&&noteL(s)?`<span class="nb" role="img" aria-label="Note ${noteL(s).toFixed(1).replace('.',',')} sur 10">${noteL(s).toFixed(1).replace('.',',')}</span>`:''}</span><span class="bar"><i style="width:${pc(s)}%"></i></span><span class="dim">${avance(s)}</span>${dureeS(s)}</button>`).join('')||'<p class="dim" style="grid-column:1/-1">Rien à afficher ici pour le moment.</p>'}
+  return a.map(s=>`<button class="aff" ${versA(s)}><span class="post">${art(s)}${triL==='note'&&noteL(s)?`<span class="nb" role="img" aria-label="Note IMDb ${noteL(s).toFixed(1).replace('.',',')} sur 10">${noteL(s).toFixed(1).replace('.',',')}</span>`:''}</span><span class="bar"><i style="width:${pc(s)}%"></i></span><span class="dim">${avance(s)}</span>${dureeS(s)}</button>`).join('')||'<p class="dim" style="grid-column:1/-1">Rien à afficher ici pour le moment.</p>'}
 const TI={notifs:'Notifications',accueil:'Tv-Geek',explorer:'Explorer',voir:'À voir',venir:'À venir',series:'Ma liste',compte:'Mon compte',plats:'Mes plateformes',stats:'Mes stats',sauv:'Sauvegarde'};
 /* Au clavier : on reste sur le même bouton quand la page ou la fiche est redessinée. */
 const vise=z=>{const a=document.activeElement;return z.contains(a)&&a.dataset.a?{...a.dataset}:null};
@@ -914,7 +915,7 @@ async function avec(f){const g=async force=>{try{return await f(await jeton(forc
 const cles=p=>{const l=[];try{for(let i=0;i<localStorage.length;i++){const c=localStorage.key(i);if(c.startsWith(p))l.push(c)}}catch{}return l};
 const aEnvoyer=()=>cles('ms-d:').map(c=>c.slice(5));
 const delie=()=>{LS.del('ms-plats-s');muet();videAmis();cles('ms-d:').forEach(LS.del);LS.del('ms-compte');fin();compte=null};
-function oublie(){LS.del('ms-bilan');if(lit('ms-plats-s')){LS.del('ms-plats');plats=[];plat=0}delie();cles('ms:').forEach(LS.del);cles('ms-p:').forEach(LS.del);cles('ms-l:').forEach(LS.del);LS.del('ms-reco');LS.del('ms-non');LS.del('ms-imdb');notes={};LS.del('ms-dur');durs={};videAmis();sups.clear();connus.clear();pers.clear();shows={};gens={};mesL={};nivT={};reco=null;recoSig='';non.clear();if($('dlg').open)$('dlg').close()}
+function oublie(){LS.del('ms-bilan');if(lit('ms-plats-s')){LS.del('ms-plats');plats=[];plat=0}delie();cles('ms:').forEach(LS.del);cles('ms-p:').forEach(LS.del);cles('ms-l:').forEach(LS.del);LS.del('ms-reco');LS.del('ms-non');LS.del('ms-imdb');notes={};LS.del('ms-notes');notesI={};LS.del('ms-dur');durs={};videAmis();sups.clear();connus.clear();pers.clear();shows={};gens={};mesL={};nivT={};reco=null;recoSig='';non.clear();if($('dlg').open)$('dlg').close()}
 const frais=id=>{if(estL(id)){const o=normeL(lit(cleL(id)));if(o)mesL[id]=o;else delete mesL[id];return o}if(estP(id)){const g=lit(cleL(id));if(g&&g.title)gens[id]=g;else delete gens[id];return norme(id,gens[id])}const s=lit('ms:'+id);if(s&&s.title&&s.w)shows[id]=s;else delete shows[id];return perso(shows[id])};
 function pose(id,p){if(!p)delete liste(id)[id];else if(estL(id))mesL[id]=p;else if(estP(id))gens[id]={...(gens[id]||{title:p.t,img:'',av:[],upd:0,attente:true}),added:p.added};else{const {t,...x}=p;shows[id]={...(shows[id]||{title:t,film:id.startsWith('movie'),seasons:[],ep:{},img:'',bd:'',syn:'',genre:'',net:'',on:[],run:0,upd:0,attente:true}),...x}}
   if(!ecrit(id))throw Error('plein')}
