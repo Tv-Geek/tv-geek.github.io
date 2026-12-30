@@ -184,7 +184,7 @@ const eps=s=>s.film?[[1,1]]:s.seasons.flatMap(x=>x.e.map(e=>[x.n,e]));
 const info=(s,n,e)=>s.film?['',s.date,s.run]:s.ep[k(n,e)]||['',null,0];
 const aired=(s,n,e)=>{const d=info(s,n,e)[1];return d?d<=today():!!s.ended};
 const seen=(s,n,e)=>k(n,e) in s.w;
-const mins=(s,n,e)=>info(s,n,e)[2]||s.run;
+const mins=(s,n,e)=>+info(s,n,e)[2]||+s.run||0;
 const next=s=>eps(s).find(([n,e])=>!seen(s,n,e)&&aired(s,n,e));
 const miss=s=>eps(s).filter(([n,e])=>!seen(s,n,e)&&aired(s,n,e));
 const vus=s=>eps(s).filter(x=>seen(s,...x));
