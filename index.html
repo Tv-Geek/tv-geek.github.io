@@ -55,7 +55,7 @@ main section{margin-bottom:30px}
 .tt{display:flex;align-items:center;gap:18px;margin-bottom:12px}.tt h2{flex:1}
 .ong button{padding-left:18px;font-weight:700;color:var(--mu)}.ong .on{color:var(--ac)}.ong{display:flex;flex:none}.ong small{font-size:13px;font-weight:600}
 .lst{display:flex;align-items:center;gap:14px;width:100%;min-height:86px;border-bottom:1px solid var(--ln);padding:8px 0}.lst>span:last-of-type{flex:1}.lst b{display:block;font-size:17px;line-height:1.2;overflow-wrap:anywhere}.pile{display:flex;width:112px;flex:none}.pile .post{width:46px;flex:none;border-radius:7px;box-shadow:0 0 0 2px var(--bg)}.pile .post+.post{margin-left:-13px}.pile .ph{display:none}
-.aff>b{font-size:14px;line-height:1.25;overflow-wrap:anywhere}.choixl [aria-pressed=false] .marque{display:none}.choixl [aria-pressed=true] .post{outline:2px solid var(--ac);outline-offset:2px}.choix .chip{white-space:normal;overflow-wrap:anywhere;max-width:100%}.lform{display:grid;gap:12px;max-width:620px;margin-bottom:18px}
+.aff>b{font-size:14px;line-height:1.25;overflow-wrap:anywhere}.choixl [aria-pressed=false] .marque{display:none}.choixl [aria-pressed=true] .post{outline:2px solid var(--ac);outline-offset:2px}.choix .chip{white-space:normal;overflow-wrap:anywhere;max-width:100%}.lform{display:grid;gap:12px;max-width:620px;margin-bottom:18px}.duoL{display:flex;flex-wrap:wrap;gap:10px;max-width:460px;margin-bottom:18px}.duoL .btn{flex:1 1 auto;padding:10px 12px}.titL{margin:26px 0 4px}.prise{display:flex;flex-direction:column;min-width:0}.prise>.aff{flex:1}.prise>.dim,.prise>.lien{display:flex;align-items:center;gap:5px;min-height:44px;font-size:14px}
 @media(max-width:389px){.ong4 button{line-height:1.2}.ong4 small{display:block}}
 
 .rail{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px}.rail::-webkit-scrollbar{display:none}.rail>*{flex:none}
@@ -408,7 +408,7 @@ const parType=x=>gen==='tout'||x.t===gen;
 /* « Pour toi », Explorer et les plateformes s'arrêtent sur une rangée complète tant qu'il reste des titres. Le nombre de colonnes est lu sur la grille affichée : 3 sur téléphone, plus sur grand écran. */
 let colG=3;
 const pleines=(l,fin)=>fin?l:l.slice(0,Math.floor(l.length/colG)*colG||l.length);
-const recale=()=>{const g=$('dec'),n=g?getComputedStyle(g).gridTemplateColumns.match(/[\d.]+px/g)?.length:0;if(!n||n===colG)return false;colG=n;return true};
+const recale=()=>{const g=$('dec')||$('recu'),n=g?getComputedStyle(g).gridTemplateColumns.match(/[\d.]+px/g)?.length:0;if(!n||n===colG)return false;colG=n;return true};
 addEventListener('resize',()=>{if(recale())render()});
 function decouvrir(){
   const ong=`<div class="ong" role="group" aria-label="Type">${[['tout','Tout'],['tv','Séries'],['movie','Films']].map(([v,l])=>`<button data-a="gen" data-v="${v}" class="${v===gen?'on':''}" aria-pressed="${v===gen}">${l}</button>`).join('')}</div>`;
@@ -442,7 +442,7 @@ venir(){
     +G+sec('Sans date connue',no.length?`<div class="liste">${no.map(s=>`<div class="row"><button class="post" ${vers(s)}>${art(s,'w185')}</button><div><b>${esc(s.title)}</b><span class="dim">${dureeV(s,[])}</span></div>${cloche(s)}</div>`).join('')}</div>`:'')+'<p class="dim">Dates fournies par TMDB : celles de France pour les films quand elles sont connues, celles du pays d\'origine pour les séries. Mise à jour automatique une fois par jour.</p>'},
 series(){
   if(sous)return maListe();
-  const nG=Object.keys(gens).length,nL=Object.keys(mesL).length;if(!all().length&&!nG&&!nL)return vide('Ta liste est vide','Commence par ce que tu regardes en ce moment.');
+  const nG=Object.keys(gens).length,nL=Object.keys(mesL).length+recues().length;if(!all().length&&!nG&&!nL)return vide('Ta liste est vide','Commence par ce que tu regardes en ce moment.');
   const N=f=>all().filter(s=>!!s.film===f).length,F=type==='tv'?[['tous','Tout'],['cours','En cours'],['new','À commencer'],['jour','À jour'],['fin','Terminées'],['stop','De côté'],['fav','Favorites']]:[['tous','Tout'],['new','À voir'],['fin','Vus'],['stop','De côté'],['fav','Favoris']];
   const haut=`<div class="tt"><div class="ong ong4" role="group" aria-label="Type" style="margin-left:-18px">${[['tv','Séries',N(false)],['film','Films',N(true)],['gens','Personnes',nG],['listes','Listes',nL]].map(([v,l,n])=>`<button data-a="type" data-v="${v}" class="${v===type?'on':''}" aria-pressed="${v===type}">${l} <small>${n}</small></button>`).join('')}</div></div>`;
   if(type==='listes')return haut+pageListes();
@@ -462,24 +462,27 @@ stats(){
 sauv(){return `<div class="cpt"><p>${compte?'Ta liste est déjà gardée en ligne, sur ton compte. Tu peux aussi en télécharger une copie.':"Ta liste est enregistrée uniquement sur cet appareil. Garde une copie de temps en temps : effacer les données du navigateur l'efface aussi."}</p><div class="acts"><button class="btn" data-a="export">Télécharger une copie</button><button class="btn alt" data-a="file">Restaurer un fichier</button></div><label for="imp">Ou coller une copie<small>Les données copiées depuis l'ancienne version fonctionnent aussi.</small><textarea id="imp" rows="3"></textarea></label><div class="acts"><button class="btn alt" data-a="restore">Restaurer</button></div></div>`},
 cle(){return `<div class="cpt"><h2>Bienvenue</h2><p>Pour afficher les affiches, les résumés et les dates, l'appli a besoin d'une clé TMDB. Tu ne la saisis qu'une fois.</p>${cle()}<p class="dim">Ta clé se trouve sur <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org, dans Paramètres puis API</a>.</p></div>`}
 };
-/* --- listes perso : privées, elles ne rangent que des titres de « Ma liste » --- */
+/* --- listes perso : elles ne rangent que des titres de « Ma liste ». Privées, sauf si on en partage une (section plus bas) --- */
 let qL='',nomF=null;
 const sansAcc=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const parNom=()=>Object.entries(mesL).sort((a,b)=>a[1].n.localeCompare(b[1].n,'fr'));
 const titresL=o=>Object.keys(o.m).filter(i=>shows[i]).sort((a,b)=>o.m[b]-o.m[a]).map(i=>({id:i,...shows[i]}));
 const nTitres=n=>n?n+(n>1?' titres':' titre'):'Vide pour le moment';
 const champL=(id,a,mot,v='')=>`<form class="lform"><label for="${id}">Nom de la liste<input id="${id}" maxlength="40" autocomplete="off" placeholder="À voir en famille" value="${esc(v)}"></label><div class="acts"><button class="btn" data-a="${a}">${mot}</button><button type="button" class="btn alt" data-a="lnon">Annuler</button></div></form>`;
+const ligneL=(v,n,d,T)=>`<button class="lst" data-a="lva" data-v="${v}"><span class="pile">${T.slice(0,3).map(s=>`<span class="post">${art(s,'w185')}</span>`).join('')||'<span class="post"></span>'}</span><span><b>${esc(n)}</b><span class="dim">${d}</span></span>${ic('M9 5l7 7-7 7',20)}</button>`;
 function pageListes(){
-  const L=parNom();
-  return (conf==='nouvliste'?champL('nl','lcree','Créer'):`${L.length?'':'<p class="dim" style="margin-bottom:14px">Range tes séries et tes films comme tu veux, par exemple « À voir en famille ». Toi seul vois tes listes.</p>'}<button class="btn ${L.length?'alt':''}" data-a="lnouv">${ic('M12 5v14M5 12h14',22,2.6)}Nouvelle liste</button>`)
-    +`<div style="margin-top:10px">${L.map(([i,o])=>{const T=titresL(o);return `<button class="lst" data-a="lva" data-v="${i}"><span class="pile">${T.slice(0,3).map(s=>`<span class="post">${art(s,'w185')}</span>`).join('')||'<span class="post"></span>'}</span><span><b>${esc(o.n)}</b><span class="dim">${nTitres(T.length)}</span></span>${ic('M9 5l7 7-7 7',20)}</button>`}).join('')}</div>`}
+  const L=parNom(),R=recues();chargeAmis();chargeVigs(R.flatMap(x=>x.debut));
+  return (conf==='nouvliste'?champL('nl','lcree','Créer'):`${L.length?'':'<p class="dim" style="margin-bottom:14px">Range tes séries et tes films comme tu veux, par exemple « À voir en famille ». Toi seul vois tes listes, sauf si tu en partages une avec un ami.</p>'}<button class="btn ${L.length?'alt':''}" data-a="lnouv">${ic('M12 5v14M5 12h14',22,2.6)}Nouvelle liste</button>`)
+    +(R.length?`<h2 class="titL">Partagées avec toi</h2>${R.map(x=>ligneL(x.cle,x.n,nTitres(x.nb)+', par '+esc(x.pseudo),x.debut.map(c=>({title:c.title,img:vig(c).img})))).join('')}${L.length?'<h2 class="titL" style="margin-top:30px">Mes listes</h2>':''}`:'')
+    +`<div${R.length?'':' style="margin-top:10px"'}>${L.map(([i,o])=>{const T=titresL(o);return ligneL(i,o.n,nTitres(T.length)+avecL(i),T)}).join('')}</div>`}
 function maListe(){
+  if(SOUSR.test(sous))return listeRecue();
   const [id,choix]=sous.split('-'),o=mesL[id];type='listes';if(!o)return vide("Cette liste n'existe plus",'Elle a été supprimée.',false);
   if(choix)return all().length?`<div class="tt"><p style="flex:1">Touche un titre pour le ranger ici ou l'enlever.</p><button class="btn" data-a="sous" data-v="">Terminé</button></div><input id="ql" type="search" placeholder="Chercher dans ma liste" aria-label="Chercher dans ma liste" value="${esc(qL)}"><div class="grid choixl" id="gridl" style="margin-top:18px">${choixL()}</div>`:vide('Ta liste est vide','Ajoute d\'abord une série ou un film, tu pourras ensuite le ranger ici.');
   const T=titresL(o);
-  return (conf==='nomliste'?champL('rl','lnom','Enregistrer',o.n):'')+`<div class="tt"><span class="dim" style="flex:1">${nTitres(T.length)}</span><button class="btn ${T.length?'alt':''}" data-a="lva" data-v="${id}-choix">${ic('M12 5v14M5 12h14',22,2.6)}Ranger des titres</button></div>
+  return (conf==='nomliste'?champL('rl','lnom','Enregistrer',o.n):'')+`<p class="dim" style="margin-bottom:12px">${nTitres(T.length)}${avecL(id)}</p><div class="duoL"><button class="btn ${T.length?'alt':''}" data-a="lva" data-v="${id}-choix">${ic('M12 5v14M5 12h14',22,2.6)}Ranger des titres</button><button class="btn ${T.length?'':'alt'}" data-a="lpartage" aria-expanded="${conf==='partage'}">${ic('M4 12l16-7-6 15-3-6z',20,2.2)}Partager</button></div>${conf==='partage'?partageL(id):''}
     <div class="grid">${T.map(s=>`<button class="aff" ${versA(s)}><span class="post">${art(s,undefined,1)}</span><b>${esc(s.title)}</b><span class="dim">${avance(s)}</span>${dureeS(s)}</button>`).join('')}</div>
-    <div class="acts" style="margin-top:28px">${conf==='nomliste'?'':'<button class="btn alt" data-a="lrenom">Renommer</button>'}<button class="btn ${conf==='supprliste'?'':'alt'}" data-a="lsuppr">${conf==='supprliste'?'Confirmer la suppression':'Supprimer la liste'}</button></div>${conf==='supprliste'?'<p class="dim" style="margin-top:8px">Les titres restent dans Ma liste.</p>':''}`}
+    <div class="acts" style="margin-top:28px">${conf==='nomliste'?'':'<button class="btn alt" data-a="lrenom">Renommer</button>'}<button class="btn ${conf==='supprliste'?'':'alt'}" data-a="lsuppr">${conf==='supprliste'?'Confirmer la suppression':'Supprimer la liste'}</button></div>${conf==='supprliste'?`<p class="dim" style="margin-top:8px">Les titres restent dans Ma liste.${partsL(id).length?` ${nomsA(partsL(id))} ne ${partsL(id).length>1?'verront':'verra'} plus cette liste.`:''}</p>`:''}`}
 function choixL(){
   const id=sous.split('-')[0],m=mesL[id]?.m||{},a=all().filter(s=>sansAcc(s.title).includes(sansAcc(qL))).sort((x,y)=>x.title.localeCompare(y.title,'fr'));
   return a.map(s=>`<button class="aff" data-a="lrange" data-v="${id}" data-id="${esc(s.id)}" aria-pressed="${s.id in m}"><span class="post">${art(s,undefined,1)}<span class="marque">${ic('M5 12.500l5 5L19.500 7',18,3)}</span></span><b>${esc(s.title)}</b>${dureeS(s)}</button>`).join('')||'<p class="dim" style="grid-column:1/-1">Aucun titre trouvé.</p>'}
@@ -519,7 +522,7 @@ const revise=(z,ds,C)=>{if(ds)[...z.querySelectorAll('[data-a]')].find(e=>C.ever
 function render(){
   const f=document.activeElement?.id,champs=['q','imp','key','mail','mdp','mdp2','pseudo','collelien','nl','rl','qb'],keep=champs.slice(1).map(i=>[i,$(i)?.value]),pos={};
   document.querySelectorAll('main [data-s]').forEach(r=>pos[r.dataset.s]=r.scrollLeft);
-  const ok=pret(),home=!recup&&ok&&tab==='accueil';$('ttl').textContent=ok&&!recup?tab==='series'&&sous?mesL[sous.split('-')[0]]?.n||'Ma liste':tab==='compte'&&SOUSA.test(sous)?nomA():TI[tab==='compte'&&sous||tab]:'Tv-Geek';$('ret').hidden=!(ok&&(tab==='compte'||tab==='series')&&sous);$('plus').hidden=!ok||!!recup||tab==='compte'||tab==='series'&&!!sous;$('gear').hidden=!ok;$('gear').className=tab==='compte'?'on':'';pastille();$('hd').className=home?'home':'';document.querySelector('nav').hidden=!ok;
+  const ok=pret(),home=!recup&&ok&&tab==='accueil';$('ttl').textContent=ok&&!recup?tab==='series'&&sous?SOUSR.test(sous)?nomRecu():mesL[sous.split('-')[0]]?.n||'Ma liste':tab==='compte'&&SOUSA.test(sous)?nomA():TI[tab==='compte'&&sous||tab]:'Tv-Geek';$('ret').hidden=!(ok&&(tab==='compte'||tab==='series')&&sous);$('plus').hidden=!ok||!!recup||tab==='compte'||tab==='series'&&!!sous;$('gear').hidden=!ok;$('gear').className=tab==='compte'?'on':'';pastille();$('hd').className=home?'home':'';document.querySelector('nav').hidden=!ok;
   document.querySelectorAll('nav button').forEach(b=>{const o=b.dataset.tab===tab;b.className=o?'on':'';o?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
   const ds=vise($('main'));
   /* Explorer : les menus restent en place si rien n'y change, sinon un menu ouvert se refermerait sous le doigt. */
@@ -896,7 +899,7 @@ const A={
   reresume(){chargeResumes(vueId(),sais);detail()},veps(){chargeEpisodes(vueId())},
   epr(b){const s=shows[cur],x=k(sais,b.dataset.e),v=+b.dataset.v,m={...s.ne};if(!v||m[x]===v)delete m[x];else m[x]=v;s.ne=m;noteEp='';save(cur);render()},
   monplat(b){const v=+b.dataset.v;plats=plats.includes(v)?plats.filter(x=>x!==v):[...plats,v];LS.set('ms-plats',JSON.stringify(plats));platsChanges();plat=0;render()},
-  lva(b){qL='';va('series',b.dataset.v)},lnouv(){conf='nouvliste';render();$('nl')?.focus()},lrenom(){conf='nomliste';render();scrollTo(0,0);$('rl')?.focus()},
+  lva(b){const v=b.dataset.v;qL='';nR=30;if(recuesL.get(v)?.err)recuesL.delete(v);va('series',v)},lnouv(){conf='nouvliste';render();$('nl')?.focus()},lrenom(){conf='nomliste';render();scrollTo(0,0);$('rl')?.focus()},
   lnouvf(){nomF='';detail();$('nlf')?.focus()},lnon(){if($('dlg').open){nomF=null;detail()}else{conf='';render()}},
   lcree(){const i=creeL($('nl').value);if(i){save(i);va('series',i)}},
   lcreef(){const t=cur,i=creeL($('nlf').value);if(i){mesL[i].m[t]=Date.now();nomF=null;save(i);render();toast('Rangé dans « '+mesL[i].n+' »')}},
@@ -1187,15 +1190,17 @@ Object.assign(DIT,{lien_invalide:"Ce lien d'invitation ne marche plus. Demande �
 const LIENA=/#ami=([0-9a-f]{32})$/,SOUSA=/^ami-[0-9a-f-]{36}$/,rpc=(f,c={})=>avec(at=>appel('/rest/v1/rpc/'+f,c,{jeton:at}));
 let amis=null,amisLe=0,amisRun=false,amisErr='',invit=null,listesA=new Map(),titresA=new Map(),vigs=lit('ms-vig')||{};const vigRun=new Set(),vigKo=new Set();
 const am=()=>ses&&amis?.uid===ses.uid?amis:null,nDem=()=>am()?.recues.length||0,nCons=()=>conseils().filter(c=>!c.lu).length;
-function videAmis(){amis=null;consF=null;amisErr='';invit=null;listesA.clear();titresA.clear();vigs={};LS.del('ms-vig')}
+function videAmis(){amis=null;consF=null;amisErr='';invit=null;listesA.clear();recuesL.clear();titresA.clear();vigs={};LS.del('ms-vig')}
 const carteA=c=>({id:c.id,title:String(c.t||'').slice(0,200)||'Sans titre',vus:ent(c.vus),ep:/^\d{1,4}x\d{1,5}$/.test(c.ep)?c.ep:'',note:Math.min(5,ent(c.note)),ami:String(c.ami||''),pseudo:String(c.pseudo||'')}),cartesA=l=>(Array.isArray(l)?l:[]).filter(c=>ID.test(c?.id)).map(carteA);
 const ouA=c=>[c.id.startsWith('movie')?c.vus?'Vu':'':c.ep?code(...c.ep.split('x')):'',c.note?`★ ${c.note}/5`:''].filter(Boolean).join(', ');
+/* Écrans où les amis apparaissent : à redessiner quand leurs données arrivent. */
+const ecranA=()=>tab==='accueil'||tab==='compte'||tab==='series'&&type==='listes';
 async function chargeAmis(force){
   while(force&&amisRun)await amisRun;
-  if(!ses||amisRun||!force&&(am()||amisErr)&&Date.now()-amisLe<(amisErr?6e4:3e5))return;let libre;amisRun=new Promise(o=>libre=o);amisErr='';const uid=ses.uid;
-  try{const r=await rpc('tv_amis'),noms=Object.fromEntries(r.amis.map(x=>[x.id,x.pseudo]));amis={...r,uid,recents:cartesA(r.recents).map(c=>({...c,pseudo:String(noms[c.ami]||'')}))};if(force)titresA.clear()}
+  if(!ses||amisRun||!force&&(am()||amisErr)&&Date.now()-amisLe<(amisErr?6e4:3e5))return;let libre;amisRun=new Promise(o=>libre=o);amisErr='';const uid=ses.uid,v=partV,nb=recues().length;
+  try{const r=await rpc('tv_amis'),noms=Object.fromEntries(r.amis.map(x=>[x.id,x.pseudo]));amis={...r,...(v!==partV&&am()?{listes:amis.listes,partages:amis.partages}:{}),uid,recents:cartesA(r.recents).map(c=>({...c,pseudo:String(noms[c.ami]||'')}))};if(force)titresA.clear()}
   catch(e){amisErr=dit(e)}
-  amisLe=Date.now();amisRun=false;libre();publieT();if(tab==='accueil'||tab==='compte')render();else{pastille();if($('dlg').open)detail()}}
+  amisLe=Date.now();amisRun=false;libre();publieT();if(ecranA()||tab==='series'&&recues().length!==nb)render();else{pastille();if($('dlg').open)detail()}}
 /* Point sur le bouton Mon compte quand une demande attend une réponse. */
 function pastille(){const n=nDem(),c=nCons(),L=c?conseils().filter(x=>!x.lu):[];$('gear').classList.toggle('dem',!!n);$('gear').setAttribute('aria-label','Mon compte'+(n?`, ${n} demande${n>1?'s':''} d'ami`:''));
   /* Cloche en haut : elle n'apparaît que quand un ami vient de conseiller un titre. */
@@ -1214,13 +1219,13 @@ function conseilsRecus(){const L=conseils(),l=consT?L:L.slice(0,5);if(!L.length)
 let consRun=false;
 function consLus(){if(consRun||document.hidden)return;const l=amis.conseils.filter(c=>!c.lu);if(!l.length)return;consRun=true;
   rpc('tv_conseils_lus',{p_ids:l.map(c=>c.id)}).then(()=>{l.forEach(c=>c.lu=true);pastille()},()=>{}).finally(()=>setTimeout(()=>consRun=false,5e3))}
-/* Affiches des titres qui ne sont pas dans ma liste : gardées sur l'appareil, 120 au plus. */
+/* Affiches des titres qui ne sont pas dans ma liste : toutes en mémoire, et les 120 dernières gardées sur l'appareil. Ne pas couper la mémoire : un écran de plus de 120 titres les redemanderait sans fin. */
 const vig=c=>shows[c.id]||vigs[c.id]||c;
 async function chargeVigs(L){
   const l=[...new Set(L.map(c=>c.id))].filter(i=>!shows[i]&&!vigs[i]&&!vigRun.has(i)&&!vigKo.has(i));if(!l.length||!pret())return;l.forEach(i=>vigRun.add(i));let n=0;
   const w=async()=>{while(l.length){const i=l.shift(),[t,id]=split(i);try{const m=mini(await api(t+'/'+id),t);vigs[i]={...m,syn:m.syn.slice(0,900),le:Date.now()};n++}catch{vigKo.add(i)}vigRun.delete(i)}};
   await Promise.all([w(),w(),w(),w()]);if(!n)return;
-  vigs=Object.fromEntries(Object.entries(vigs).sort((a,b)=>b[1].le-a[1].le).slice(0,120));LS.set('ms-vig',JSON.stringify(vigs));if(tab==='accueil'||tab==='compte')render()}
+  LS.set('ms-vig',JSON.stringify(Object.fromEntries(Object.entries(vigs).sort((a,b)=>b[1].le-a[1].le).slice(0,120))));if(ecranA())render()}
 const boiteA=(c,haut)=>`<button class="aff" data-a="titreami" data-id="${c.id}"><span class="post">${art({title:c.title,img:vig(c).img})}${shows[c.id]?dansL:''}</span>${haut?`<b style="overflow-wrap:anywhere">${haut}</b>`:''}<span class="dim">${ouA(c)}</span>${duree(c.id,{c:1})}</button>`;
 /* Ce que les amis ont regardé en dernier, sur la page Amis. Un titre vu par plusieurs amis n'est montré qu'une fois. */
 const recentsA=()=>{const M=new Map();for(const c of am()?.recents||[])M.has(c.id)?M.get(c.id).push(c):M.set(c.id,[c]);return [...M.values()].slice(0,12)};
@@ -1237,7 +1242,7 @@ async function chargeTitreA(id){const o={run:true,l:titresA.get(id)?.l};titresA.
 
 const sousAmis=()=>{const a=am(),n=nDem(),c=nCons(),m=a?.amis.length;return n||c?[n?n+(n>1?' demandes reçues':' demande reçue'):'',c?nConseils(c):''].filter(Boolean).join(', '):m?m+(m>1?' amis':' ami')+", inviter quelqu'un":"Inviter quelqu'un, voir ce que tes amis regardent"};
 const lienAppli=()=>`<div><button class="lien" data-a="invite">Envoyer juste le lien de l'appli</button><p class="dim">Sans devenir amis : chacun a sa liste et son compte.${sansRelais&&key?' Le lien contient ta clé TMDB.':''}</p></div>`;
-const PARTAGE="<p class=\"dim\">Tes amis voient les titres que tu as commencés ou notés, l'épisode où tu en es, tes notes et tes trophées. Ils ne voient ni ton adresse mail, ni les titres que tu n'as pas commencés.</p>";
+const PARTAGE="<p class=\"dim\">Tes amis voient les titres que tu as commencés ou notés, l'épisode où tu en es, tes notes et tes trophées. Ils ne voient ni ton adresse mail, ni les titres que tu n'as pas commencés, sauf dans une liste que tu partages avec eux.</p>";
 const champPseudo=v=>`<label for="pseudo">Ton pseudo<small>C'est le nom que tes amis verront.</small><input id="pseudo" maxlength="30" autocomplete="nickname" value="${esc(v)}"></label>`;
 function carteInvit(){const c=LS.get('ms-ami');if(!c)return '';const a=am();
   if(!ses)return `<div class="carte"><h2>Un ami t'invite</h2><p>Connecte-toi ou crée ton compte : tu pourras ensuite répondre à son invitation.</p><div class="acts"><button class="btn" data-a="vers">Mon compte</button><button class="btn alt" style="background:var(--ln)" data-a="invitnon">Non merci</button></div></div>`;
@@ -1275,7 +1280,7 @@ const agit=async(b,f)=>{b.disabled=true;dire('');try{await f()}catch(e){b.disabl
 const litPseudo=async()=>{const v=$('pseudo').value.trim();if(v.length<2)throw Error('pseudo_invalide');const moi=await rpc('tv_ami_profil',{p_pseudo:v});if(am()){amis.moi={trophees:{},...amis.moi,...moi};publieT()}};
 const lienA=()=>(ANCIEN?NEUF:location.origin+location.pathname)+'#ami='+am().moi.code;
 Object.assign(A,{
-  titreami(b){const i=b.dataset.id;if(shows[i])return open(i);const c=[...(am()?.recents||[]),...(listesA.get(idA())?.l||[])].find(c=>c.id===i),[t,id]=split(i);voir(connus.get(i)||{t,id:+id,y:'',syn:'',img:'',bd:'',v:0,n:0,title:c?.title||'Sans titre',...vigs[i]})},
+  titreami(b){const i=b.dataset.id;if(shows[i])return open(i);const c=[...(am()?.recents||[]),...(listesA.get(idA())?.l||[]),...(recuesL.get(sous)?.l||[])].find(c=>c.id===i),[t,id]=split(i);voir(connus.get(i)||{t,id:+id,y:'',syn:'',img:'',bd:'',v:0,n:0,title:c?.title||'Sans titre',...vigs[i]})},
   ami(b){typeA='';nA=30;va('compte',b.dataset.v)},
   vacons(){sansFenetre(()=>va('compte','amis'))},
   cons(){const L=am()?.amis||[];consF={id:vueId(),ami:L.length===1?L[0].id:'',mot:''};detail();$('dlg').querySelector('[data-a=consami]')?.focus()},
@@ -1301,6 +1306,49 @@ Object.assign(A,{
 function prendLien(){const m=LIENA.exec(location.hash);if(!m)return false;LS.set('ms-ami',m[1]);invit=null;history.replaceState(null,'',location.pathname);return true}
 function apresEntree(){invit=null;if(LS.get('ms-ami'))va('compte','amis');else chargeAmis()}
 addEventListener('hashchange',()=>{if(!prendLien())return;tab='compte';sous='amis';conf='';cmsg='';history.replaceState({tab,sous},'');document.querySelectorAll('dialog[open]').forEach(d=>d.close());render();scrollTo(0,0)});
+
+/* --- liste partagée : une de mes listes montrée à un ami, ou la sienne montrée à moi ---
+   Rien n'est recopié : la base lit la liste de son propriétaire au moment où on l'ouvre, et vérifie l'accord. Seul le propriétaire la modifie. */
+Object.assign(DIT,{liste_absente:"Cette liste n'est pas encore sur ton compte. Réessaie dans un instant.",plus_partagee:"Cette liste n'est plus partagée avec toi.",trop_partages:'Tu partages déjà 50 listes avec cet ami, le maximum.'});
+const SOUSR=/^de-([0-9a-f-]{36})-(liste[1-9]\d{0,8})$/;
+let recuesL=new Map(),partV=0,partRun='',nR=30; /* recuesL : contenu des listes ouvertes. partV change à chaque partage fait ici : une réponse demandée avant ne l'efface pas. */
+const nomAmi=i=>String(am()?.amis.find(x=>x.id===i)?.pseudo||''),nomR=s=>nomNet(String(s??'').replace(/[\u202a-\u202e\u2066-\u2069]/g,''))||'Sans nom';
+const nomsA=l=>{const n=l.map(i=>esc(nomAmi(i)));return n.length<3?n.join(' et '):`${n[0]}, ${n[1]} et ${n.length-2} autre${n.length>3?'s':''}`};
+const partsL=id=>(Array.isArray(am()?.partages)?amis.partages:[]).filter(x=>x.liste===id&&nomAmi(x.ami)).map(x=>x.ami),avecL=id=>{const P=partsL(id);return P.length?', partagée avec '+nomsA(P):''};
+const recues=()=>(Array.isArray(am()?.listes)?amis.listes:[]).map(x=>({cle:'de-'+x?.ami+'-'+x?.liste,n:nomR(x?.n),nb:ent(x?.nb),pseudo:nomAmi(x?.ami),debut:cartesA(x?.debut)})).filter(x=>SOUSR.test(x.cle)&&x.pseudo);
+const nomRecu=()=>recuesL.get(sous)?.n||recues().find(x=>x.cle===sous)?.n||'Liste partagée';
+/* Chez moi : à qui montrer cette liste. */
+function partageL(id){const a=am(),P=partsL(id),carte=(t,h)=>`<div class="carte" style="margin-bottom:22px;max-width:620px"><h2 style="font-size:17px">${t}</h2>${h}</div>`;
+  if(!ses)return carte('Partager cette liste','<p>Il faut un compte pour montrer une liste à un ami.</p><div class="acts"><button class="btn" data-a="vers">Mon compte</button></div>');
+  chargeAmis();if(!a)return carte('Partager cette liste',`<p class="dim" role="status">${amisErr?esc(amisErr):'Chargement…'}</p>${amisErr?'<div class="acts"><button class="btn alt" style="background:var(--ln)" data-a="amisre">Réessayer</button></div>':''}`);
+  if(!a.amis.length)return carte('Partager cette liste',`<p>Invite d'abord un ami, tu pourras ensuite lui montrer cette liste.</p><div class="acts"><button class="btn" data-a="vacons">Inviter un ami</button></div>`);
+  return carte('Partager avec',`<div class="choix" role="group" aria-label="Partager avec">${a.amis.map(x=>{const o=P.includes(x.id);return `<button class="chip ${o?'on':''}" style="${o?'':'background:var(--ln)'}${partRun===x.id?';opacity:.6':''}" data-a="lpart" data-v="${esc(x.id)}" aria-pressed="${o}">${o?ic('M5 12.500l5 5L19.500 7',18,3):''}${esc(x.pseudo)}</button>`}).join('')}</div>
+    <p class="dim">${P.length?`${nomsA(P)} ${P.length>1?'voient':'voit'} cette liste et ce que tu y ajoutes. Toi seul peux la modifier.`:'La personne choisie verra cette liste et ce que tu y ajoutes. Toi seul pourras la modifier.'}</p>`)}
+/* Chez l'ami : la liste reçue. */
+function listeRecue(){type='listes';if(!ses)return vide('Liste partagée','Connecte-toi à ton compte pour la revoir.',false);
+  chargeAmis();const o=recuesL.get(sous);if(!o||!o.run&&!o.err&&Date.now()-o.le>6e4)chargeRecue(sous);
+  if(!o?.l)return o?.mort?vide("Cette liste n'est plus partagée","Ton ami a arrêté le partage ou supprimé la liste.",false):`<div class="cpt"><p role="status">${o?.err?esc(o.err):'Chargement…'}</p>${o?.err?'<div class="acts"><button class="btn alt" data-a="recuere">Réessayer</button></div>':''}</div>`;
+  const L=o.l,l=L.slice(0,Math.ceil(nR/colG)*colG);chargeVigs(l);
+  return `<p class="dim" style="margin-bottom:16px">${nTitres(L.length)}, partagée par ${esc(o.pseudo)}</p><div class="grid" id="recu">${l.map(c=>{const x=vig(c),t=esc(x.title);return `<div class="prise"><button class="aff" data-a="titreami" data-id="${c.id}"><span class="post">${art(x,undefined,1)}${shows[c.id]?dansL:''}</span><b class="nom">${t}</b>${duree(c.id,{c:1})}</button>${shows[c.id]?'<span class="dim">Dans ta liste</span>':`<button class="lien" data-a="prends" data-id="${c.id}" aria-label="Ajouter ${t} à ma liste" ${adding.has(c.id)?'disabled':''}>${ic('M12 5v14M5 12h14',16,2.8)}Ajouter</button>`}</div>`}).join('')}</div>
+    ${L.length>l.length?'<button class="btn alt large plus" data-a="plusrecu">Voir plus</button>':''}<div style="margin-top:28px"><button class="btn ${conf==='lquitte'?'':'alt'}" data-a="lquitte">${conf==='lquitte'?'Confirmer : ne plus suivre':'Ne plus suivre cette liste'}</button>${conf==='lquitte'?`<p class="dim" style="margin-top:8px">Pour la revoir, il faudra que ${esc(o.pseudo)} la partage à nouveau avec toi.</p>`:''}</div>`}
+async function chargeRecue(c){const [,ami,liste]=SOUSR.exec(c),o={...recuesL.get(c),run:true,err:''},uid=ses?.uid;recuesL.set(c,o);
+  try{const r=await rpc('tv_liste_ami',{p_ami:ami,p_liste:liste});if(ses?.uid!==uid)return recuesL.delete(c);o.l=cartesA(r.titres);o.n=nomR(r.n);o.pseudo=String(r.pseudo||'');o.mort=false}
+  catch(e){o.err=dit(e);if(o.mort=e.message==='plus_partagee'){delete o.l;amisLe=0}}
+  o.le=Date.now();o.run=false;if(tab==='series'&&sous===c)render()}
+Object.assign(A,{
+  lpartage(){conf=conf==='partage'?'':'partage';render()},plusrecu(){nR+=30;render()},recuere(){recuesL.delete(sous);render()},
+  async lpart(b){const id=sous,f=b.dataset.v,n=nomAmi(f),oui=!partsL(id).includes(f);if(partRun||!mesL[id]||!n)return;partRun=f;render();
+    /* La base ne peut montrer qu'une liste qu'elle a déjà : une liste toute neuve est envoyée d'abord. */
+    try{if(oui&&aEnvoyer().includes(id)){await synchro();if(aEnvoyer().includes(id))throw Error(erreur||'liste_absente')}
+      await rpc('tv_liste_partager',{p_ami:f,p_liste:id,p_oui:oui});partV++;
+      if(am())amis.partages=[...(amis.partages||[]).filter(x=>x.ami!==f||x.liste!==id),...(oui?[{ami:f,liste:id}]:[])];toast(oui?n+' voit maintenant cette liste':n+' ne voit plus cette liste')}
+    catch(e){toast(dit(e));if(e.message==='plus_ami')chargeAmis(true)}
+    partRun='';render()},
+  async prends(b){const i=b.dataset.id,clavier=document.activeElement===b;if(shows[i]||adding.has(i))return;adding.add(i);b.disabled=true;
+    try{await add(...split(i));toast(shows[i].title+' : ajouté',shows[i].film?'Ouvrir':"Dire où j'en suis",()=>shows[i]&&open(i))}catch(e){toast(why(e))}
+    adding.delete(i);render();if(clavier&&!ouverte())$('main').querySelector(`.prise [data-id=${i}]`)?.focus({preventScroll:true})},
+  lquitte(b){if(conf!=='lquitte'){conf='lquitte';return render()}const c=sous,[,ami,liste]=SOUSR.exec(c),n=nomRecu();b.disabled=true;
+    return rpc('tv_liste_quitter',{p_ami:ami,p_liste:liste}).then(()=>{partV++;if(am())amis.listes=(amis.listes||[]).filter(x=>x.ami!==ami||x.liste!==liste);recuesL.delete(c);conf='';if(sous===c&&tab==='series'){if(history.state?.p)history.back();else va('series')}toast('Tu ne suis plus « '+n+' »')},e=>{conf='';render();toast(dit(e))})}});
 
 /* --- trophées : recalculés à partir de ce qui est coché, rien à enregistrer ni à synchroniser ---
    Chaque trophée : clé, nom, couleur de fond, dix paliers, unité, explication. Les amis ne reçoivent que les niveaux. */
